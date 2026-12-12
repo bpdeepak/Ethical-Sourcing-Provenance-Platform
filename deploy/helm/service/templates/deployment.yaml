@@ -6,6 +6,8 @@ metadata:
     {{- include "service.labels" . | nindent 4 }}
 spec:
   replicas: {{ .Values.replicaCount }}
+  # Cold starts wait on dependencies; keep the deadline above the init timeout.
+  progressDeadlineSeconds: 900
   selector:
     matchLabels:
       {{- include "service.selectorLabels" . | nindent 6 }}
@@ -28,6 +30,59 @@ spec:
         runAsGroup: 10001
         seccompProfile:
           type: RuntimeDefault
+      {{- if or .Values.waitFor .Values.waitForDb }}
+      initContainers:
+        - name: wait-for
+          image: "{{ .Values.waitImage.repository }}:{{ .Values.waitImage.tag }}"
+          imagePullPolicy: {{ .Values.waitImage.pullPolicy }}
+          command:
+            - bash
+            - -c
+            - |
+              deadline=$((SECONDS + TIMEOUT))
+              for hp in $WAIT_FOR; do
+                until timeout 2 bash -c "exec 3<>/dev/tcp/${hp%:*}/${hp##*:}" 2>/dev/null; do
+                  [ "$SECONDS" -lt "$deadline" ] || { echo "timed out after ${TIMEOUT}s waiting for $hp" >&2; exit 1; }
+                  sleep 2
+                done
+                echo "$hp is accepting connections"
+              done
+              if [ -n "$DB_HOST" ]; then
+                until psql -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" -d "$DB_NAME" -qtAc 'select 1' >/dev/null 2>&1; do
+                  [ "$SECONDS" -lt "$deadline" ] || { echo "timed out after ${TIMEOUT}s waiting for login as $DB_USER to database $DB_NAME on $DB_HOST:$DB_PORT" >&2; exit 1; }
+                  sleep 2
+                done
+                echo "login to $DB_NAME as $DB_USER works"
+              fi
+          env:
+            - name: TIMEOUT
+              value: {{ .Values.waitTimeoutSeconds | quote }}
+            - name: WAIT_FOR
+              value: {{ join " " (default (list) .Values.waitFor) | quote }}
+            {{- with .Values.waitForDb }}
+            - name: DB_HOST
+              value: {{ .host | quote }}
+            - name: DB_PORT
+              value: {{ .port | quote }}
+            - name: DB_NAME
+              value: {{ .name | quote }}
+            - name: DB_USER
+              value: {{ .user | quote }}
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $.Values.secretName }}
+                  key: {{ .passwordKey }}
+            {{- end }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {memory: 64Mi}
+      {{- end }}
       containers:
         - name: app
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
