@@ -10,8 +10,8 @@ dependencies {
     implementation(platform(libs.findLibrary("spring-cloud-bom").get()))
     testImplementation(platform(libs.findLibrary("testcontainers-bom").get()))
 
-    // Optional until the starter module exists (added by a later task)
-    findProject(":libs:platform-starter")?.let { implementation(it) }
+    annotationProcessor(platform(libs.findLibrary("spring-boot-bom").get()))
+    implementation(project(":libs:platform-starter"))
 
     testImplementation(libs.findLibrary("spring-boot-starter-test").get())
     testImplementation(libs.findLibrary("spring-security-test").get())
