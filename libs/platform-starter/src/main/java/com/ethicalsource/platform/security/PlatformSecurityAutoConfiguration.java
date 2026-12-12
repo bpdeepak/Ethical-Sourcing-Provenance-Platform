@@ -11,6 +11,7 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.method.support.HandlerMethodArgumentResolver;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
@@ -29,11 +30,17 @@ public class PlatformSecurityAutoConfiguration {
         return PlatformJwtDecoders.create(props);
     }
 
+    // A service may define its own AuthenticationEntryPoint bean (e.g. to wrap this one with extra behaviour).
+    @Bean
+    @ConditionalOnMissingBean(AuthenticationEntryPoint.class)
+    AuthenticationEntryPoint platformAuthenticationEntryPoint() {
+        return new ProblemAuthenticationEntryPoint();
+    }
+
     @Bean
     @ConditionalOnMissingBean(SecurityFilterChain.class)
-    SecurityFilterChain platformSecurityFilterChain(HttpSecurity http, PlatformSecurityProperties props)
-            throws Exception {
-        var entryPoint = new ProblemAuthenticationEntryPoint();
+    SecurityFilterChain platformSecurityFilterChain(HttpSecurity http, PlatformSecurityProperties props,
+            AuthenticationEntryPoint entryPoint) throws Exception {
         var publicPaths = props.publicPaths().toArray(String[]::new);
         return http
                 .csrf(AbstractHttpConfigurer::disable) // bearer-only API, no cookies to forge

@@ -3,7 +3,6 @@ package com.ethicalsource.gateway;
 import io.github.bucket4j.Bandwidth;
 import io.github.bucket4j.BucketConfiguration;
 import io.github.bucket4j.ConsumptionProbe;
-import io.github.bucket4j.EstimationProbe;
 import io.github.bucket4j.distributed.ExpirationAfterWriteStrategy;
 import io.github.bucket4j.distributed.proxy.ProxyManager;
 import io.github.bucket4j.redis.lettuce.cas.LettuceBasedProxyManager;
@@ -50,11 +49,6 @@ class RedisBuckets implements AutoCloseable {
 
     Optional<ConsumptionProbe> consume(String key, RateLimitProperties.Limit limit) {
         return call(m -> m.builder().build(key, config(limit)).tryConsumeAndReturnRemaining(1));
-    }
-
-    /** Looks at the bucket without taking a token. */
-    Optional<EstimationProbe> estimate(String key, RateLimitProperties.Limit limit) {
-        return call(m -> m.builder().build(key, config(limit)).estimateAbilityToConsume(1));
     }
 
     private <T> Optional<T> call(Function<ProxyManager<String>, T> operation) {

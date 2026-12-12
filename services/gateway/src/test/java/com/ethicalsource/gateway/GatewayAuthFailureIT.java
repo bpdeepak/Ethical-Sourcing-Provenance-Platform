@@ -6,7 +6,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.ArrayList;
 import java.util.UUID;
+import java.util.concurrent.Executors;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -29,6 +35,60 @@ class GatewayAuthFailureIT {
     }
 
     @Autowired MockMvc mvc;
+
+    @BeforeEach
+    void stubUpstream() {
+        GatewayTestInfra.SUPPLIER.resetAll();
+        GatewayTestInfra.SUPPLIER.stubFor(com.github.tomakehurst.wiremock.client.WireMock.get("/api/suppliers/me")
+                .willReturn(aResponse().withBody("{}")));
+    }
+
+    @Test
+    void validUserFromSameIpIsNotBlockedWhileFailureBucketIsEmpty() throws Exception {
+        var ip = freshIp();
+        for (int i = 0; i < 3; i++) {
+            mvc.perform(badToken(ip)).andExpect(status().isUnauthorized());
+        }
+        mvc.perform(badToken(ip)).andExpect(status().isTooManyRequests());
+
+        var token = GatewayTestInfra.token("user-" + UUID.randomUUID());
+        mvc.perform(get("/api/suppliers/me").header("X-Forwarded-For", ip)
+                .header("Authorization", "Bearer " + token)).andExpect(status().isOk());
+    }
+
+    @Test
+    void upstream401DoesNotSpendAuthFailureTokens() throws Exception {
+        GatewayTestInfra.SUPPLIER.stubFor(com.github.tomakehurst.wiremock.client.WireMock.get("/api/suppliers/me")
+                .willReturn(aResponse().withStatus(401)));
+        var ip = freshIp();
+        var token = GatewayTestInfra.token("user-" + UUID.randomUUID());
+
+        for (int i = 0; i < 6; i++) {
+            mvc.perform(get("/api/suppliers/me").header("X-Forwarded-For", ip)
+                    .header("Authorization", "Bearer " + token)).andExpect(status().isUnauthorized());
+        }
+
+        // The bucket is untouched, so the first real failure from this IP is still a plain 401.
+        mvc.perform(badToken(ip)).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void concurrentFailuresDoNotOvershootBurst() throws Exception {
+        var ip = freshIp();
+        var statuses = new ArrayList<java.util.concurrent.Future<Integer>>();
+        try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
+            for (int i = 0; i < 6; i++) {
+                statuses.add(executor.submit(() -> mvc.perform(badToken(ip)).andReturn().getResponse().getStatus()));
+            }
+        }
+        var codes = new ArrayList<Integer>();
+        for (var f : statuses) {
+            codes.add(f.get());
+        }
+
+        assertThat(codes.stream().filter(c -> c == 401).count()).isLessThanOrEqualTo(3);
+        assertThat(codes.stream().filter(c -> c == 429).count()).isGreaterThanOrEqualTo(3);
+    }
 
     @Test
     void invalidTokenFloodFromOneIpIs429() throws Exception {

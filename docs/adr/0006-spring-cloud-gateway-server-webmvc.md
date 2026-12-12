@@ -23,10 +23,11 @@ Use **Gateway Server WebMVC** on virtual threads (Java 25).
   `Retry-After`, a non-problem 429 body, and cannot pick limits by authentication state.
   Key = JWT `sub`, else client IP; `X-Forwarded-For` is honoured only when the direct peer is
   in `ESP_RATELIMIT_TRUSTED_PROXIES`.
-- A second limiter runs before the security chain and counts failed authentications (401) per client IP
-  (default 10/s, burst 20, `ESP_RATELIMIT_AUTHFAIL_*`). An IP with an empty bucket gets 429 before any token
-  is validated, so invalid-token floods are throttled. It is keyed on failures, not requests, so honest users
-  sharing a NAT are not held to the low anonymous limit.
+- Authentication failures are limited per client IP (default 10/s, burst 20, `ESP_RATELIMIT_AUTHFAIL_*`).
+  The gateway's `AuthenticationEntryPoint` takes one token with a single atomic Redis call each time its own
+  security chain rejects a request, and answers 429 instead of 401 once the bucket is empty. Valid callers
+  and upstream 401s never touch this bucket, so users sharing a NAT are not affected by someone else's flood.
+  The starter exposes its entry point as an overridable bean for this.
 - Redis outages fail open and are bounded: 500ms connect timeout, no command queueing while disconnected,
   and a cooldown (default 5s) during which Redis is skipped, so a dead Redis costs one slow call per
   interval. Logging is once per 30s without stack traces, and the counter `esp.ratelimit.failopen` shows it.
@@ -46,7 +47,5 @@ Use **Gateway Server WebMVC** on virtual threads (Java 25).
 
 - One request holds one virtual thread while proxying; fine at this scale, watch connection
   pool limits to upstreams under heavy load.
-- While one IP's auth-failure bucket is empty, even valid requests from that IP get 429 (the check
-  precedes token validation). That only happens during a flood from that address, and it recovers
-  as the bucket refills.
+- Invalid-token floods still reach JWT validation (cheap, JWKS is cached) before being turned into 429s; accepted.
 - Newer features of the WebFlux server arrive first; check the WebMVC docs before relying on one.
