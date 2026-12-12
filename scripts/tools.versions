@@ -1,0 +1,6 @@
+# Single source of truth for local CLI versions; consumed by scripts/tools.sh.
+KIND_VERSION=0.33.0
+KUBECTL_VERSION=1.37.4
+HELM_VERSION=4.3.3
+TILT_VERSION=0.38.0
+KUBECONFORM_VERSION=0.8.0
