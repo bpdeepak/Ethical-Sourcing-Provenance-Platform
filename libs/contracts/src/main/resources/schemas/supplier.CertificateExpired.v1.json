@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CertificateExpired v1 payload",
+  "type": "object",
+  "required": ["certificateId", "supplierId", "standard", "validTo"],
+  "additionalProperties": false,
+  "properties": {
+    "certificateId": { "type": "string", "minLength": 1 },
+    "supplierId": { "type": "string", "pattern": "^SUP-[0-9]{3,}$" },
+    "standard": { "type": "string", "minLength": 1 },
+    "validTo": { "type": "string", "format": "date" }
+  }
+}

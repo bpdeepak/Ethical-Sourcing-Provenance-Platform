@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SupplierReinstated v1 payload",
+  "type": "object",
+  "required": ["supplierId", "reason"],
+  "additionalProperties": false,
+  "properties": {
+    "supplierId": { "type": "string", "pattern": "^SUP-[0-9]{3,}$" },
+    "reason": { "type": "string", "minLength": 1 }
+  }
+}

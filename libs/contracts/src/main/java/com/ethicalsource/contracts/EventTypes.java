@@ -1,0 +1,15 @@
+package com.ethicalsource.contracts;
+
+public final class EventTypes {
+
+    public static final String SUPPLIER_REGISTERED = "supplier.SupplierRegistered";
+    public static final String SUPPLIER_APPROVED = "supplier.SupplierApproved";
+    public static final String SUPPLIER_REJECTED = "supplier.SupplierRejected";
+    public static final String SUPPLIER_BANNED = "supplier.SupplierBanned";
+    public static final String SUPPLIER_REINSTATED = "supplier.SupplierReinstated";
+    public static final String TRUST_SCORE_CHANGED = "supplier.TrustScoreChanged";
+    public static final String CERTIFICATE_VERIFIED = "supplier.CertificateVerified";
+    public static final String CERTIFICATE_EXPIRED = "supplier.CertificateExpired";
+
+    private EventTypes() {}
+}

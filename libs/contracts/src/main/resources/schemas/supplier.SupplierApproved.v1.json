@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SupplierApproved v1 payload",
+  "type": "object",
+  "required": ["supplierId"],
+  "additionalProperties": false,
+  "properties": {
+    "supplierId": { "type": "string", "pattern": "^SUP-[0-9]{3,}$" }
+  }
+}
