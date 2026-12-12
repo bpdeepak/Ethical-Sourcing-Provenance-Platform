@@ -3,3 +3,4 @@ name: esp
 
 include:
   - deploy/compose/infra.yaml
+  - deploy/compose/services.yaml

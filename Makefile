@@ -1,7 +1,7 @@
 # Put pinned CLI tools (.tools/bin) first on PATH for every recipe
 export PATH := $(CURDIR)/.tools/bin:$(PATH)
 
-.PHONY: tools test infra-up down token
+.PHONY: tools test infra-up up up-full smoke logs down token
 
 tools:
 	./scripts/tools.sh
@@ -12,6 +12,22 @@ test:
 # Core infrastructure only; use `docker compose --profile full up -d --wait` for Grafana/OTel
 infra-up:
 	docker compose up -d --wait
+
+# Whole stack (infra + gateway + supplier); .env is created from the template on first run
+up:
+	cp -n .env.example .env || true
+	docker compose up -d --build --wait
+
+# Adds Grafana/Tempo and turns on OTel export in the services
+up-full:
+	cp -n .env.example .env || true
+	ESP_OTEL_ENABLED=true docker compose --profile full up -d --build --wait
+
+smoke:
+	./scripts/smoke.sh http://localhost:$${GATEWAY_HOST_PORT:-8080} http://localhost:$${KEYCLOAK_HOST_PORT:-8180}
+
+logs:
+	docker compose logs -f --tail=100
 
 down:
 	docker compose down -v

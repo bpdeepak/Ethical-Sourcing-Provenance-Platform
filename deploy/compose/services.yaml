@@ -1,0 +1,72 @@
+# Application services. Paths are relative to this file; the repo root is ../..
+# Images are tagged esp/<service>:latest so kind can load the same tags (Task 8).
+
+x-java-service: &java-service
+  restart: unless-stopped
+  mem_limit: 512m
+  environment: &java-env
+    # Overrides compose.env so `make up-full` can turn OTel export on.
+    ESP_OTEL_ENABLED: ${ESP_OTEL_ENABLED:-false}
+  healthcheck:
+    # No curl in the JRE image, and CMD-SHELL is dash (no /dev/tcp): run bash explicitly.
+    test:
+      - CMD
+      - bash
+      - -c
+      - >-
+        exec 3<>/dev/tcp/127.0.0.1/8080 &&
+        printf 'GET /actuator/health/readiness HTTP/1.0\r\nHost: localhost\r\n\r\n' >&3 &&
+        read -r status <&3 &&
+        [[ "$$status" == *' 200 '* ]]
+    interval: 10s
+    timeout: 5s
+    retries: 20
+    start_period: 20s
+
+services:
+  supplier:
+    <<: *java-service
+    image: esp/supplier:latest
+    build:
+      context: ../..
+      dockerfile: deploy/docker/java-service.Dockerfile
+      args:
+        SERVICE: supplier
+    env_file:
+      - ../config/common.env
+      - ../config/env/compose.env
+      - ../config/supplier.env
+      - path: ../../.env
+        required: false
+    environment:
+      <<: *java-env
+      SPRING_DATASOURCE_PASSWORD: ${SUPPLIER_DB_PASSWORD:?set SUPPLIER_DB_PASSWORD in .env}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+
+  gateway:
+    <<: *java-service
+    image: esp/gateway:latest
+    build:
+      context: ../..
+      dockerfile: deploy/docker/java-service.Dockerfile
+      args:
+        SERVICE: gateway
+    env_file:
+      - ../config/common.env
+      - ../config/env/compose.env
+      - ../config/gateway.env
+      - path: ../../.env
+        required: false
+    ports:
+      - "127.0.0.1:${GATEWAY_HOST_PORT:-8080}:8080"
+    depends_on:
+      redis:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+      supplier:
+        condition: service_healthy
