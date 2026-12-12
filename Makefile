@@ -50,5 +50,6 @@ kind-down:
 	kind delete cluster --name esp
 
 # Tilt inner loop on kind; needs `make kind-up` once. Pinned so it can never touch another cluster.
+# `tilt down` uninstalls the whole esp release, databases included; rerun `make kind-deploy` after.
 dev:
 	tilt up --context kind-esp

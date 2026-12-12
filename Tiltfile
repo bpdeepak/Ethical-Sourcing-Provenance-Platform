@@ -25,6 +25,7 @@ for svc in SERVICES:
 local_resource(
     'secrets',
     cmd='./scripts/kind-secrets.sh',
+    deps=[os.getenv('ENV_FILE', '.env')],
     labels=['setup'],
 )
 
@@ -36,6 +37,9 @@ local_resource(
     labels=['setup'],
 )
 
+# local() reads are not watched, so watch the files to reload the Tiltfile when they change.
+watch_file('deploy/config/common.env')
+watch_file('deploy/config/env/kind.env')
 # Same checksum as kind-deploy.sh: rolls pods when the shared env files change.
 shared_sum = str(local(
     'cat deploy/config/common.env deploy/config/env/kind.env | sha256sum | cut -c1-16',

@@ -22,6 +22,9 @@ kind get clusters 2>/dev/null | grep -qx "$CLUSTER" || { echo "cluster '$CLUSTER
 kubectl() { command kubectl --context "$CTX" "$@"; }
 helm() { command helm --kube-context "$CTX" "$@"; }
 
+# Secrets first so a missing env key fails before the slow image build.
+"$ROOT/scripts/kind-secrets.sh"
+
 if [[ "${SKIP_BUILD:-0}" != 1 ]]; then
   for svc in "${SERVICES[@]}"; do
     docker build -f deploy/docker/java-service.Dockerfile --build-arg "SERVICE=$svc" -t "esp/$svc:latest" .
@@ -30,8 +33,6 @@ fi
 for svc in "${SERVICES[@]}"; do
   kind load docker-image "esp/$svc:latest" --name "$CLUSTER"
 done
-
-"$ROOT/scripts/kind-secrets.sh"
 
 helm dependency build deploy/helm/esp >/dev/null
 
