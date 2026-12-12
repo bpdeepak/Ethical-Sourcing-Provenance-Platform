@@ -1,7 +1,7 @@
 # Put pinned CLI tools (.tools/bin) first on PATH for every recipe
 export PATH := $(CURDIR)/.tools/bin:$(PATH)
 
-.PHONY: tools test infra-up up up-full smoke logs down token kind-up kind-deploy kind-smoke kind-down
+.PHONY: tools test infra-up up up-full smoke logs down token kind-up kind-deploy kind-smoke kind-down dev
 
 tools:
 	./scripts/tools.sh
@@ -48,3 +48,7 @@ kind-smoke:
 
 kind-down:
 	kind delete cluster --name esp
+
+# Tilt inner loop on kind; needs `make kind-up` once. Pinned so it can never touch another cluster.
+dev:
+	tilt up --context kind-esp
