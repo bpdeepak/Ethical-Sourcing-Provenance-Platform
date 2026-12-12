@@ -21,9 +21,9 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
         "spring.kafka.producer.properties.delivery.timeout.ms=3000",
         "spring.kafka.producer.properties.request.timeout.ms=1000",
         "spring.kafka.producer.properties.max.block.ms=1000",
-        "namastack.outbox.retry.policy=fixed",
-        "namastack.outbox.retry.fixed.delay=1s",
-        "namastack.outbox.retry.max-retries=100"})
+        "namastack.outbox.enabled=true",
+        "namastack.outbox.retry.exponential.initial-delay=500ms",
+        "namastack.outbox.retry.exponential.max-delay=2s"})
 @AutoConfigureMockMvc
 @Testcontainers
 class OutboxResilienceIT extends KafkaOutboxITSupport {

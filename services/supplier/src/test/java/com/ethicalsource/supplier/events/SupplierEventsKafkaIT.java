@@ -18,6 +18,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 @SpringBootTest(properties = {
         "esp.security.issuer=http://localhost:8180/realms/esp",
         "esp.security.jwk-set-uri=http://localhost:1/certs",
+        "namastack.outbox.enabled=true",
         "ESP_OTEL_ENABLED=false"})
 @AutoConfigureMockMvc
 @Testcontainers

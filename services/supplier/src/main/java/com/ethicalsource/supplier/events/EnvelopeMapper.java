@@ -74,6 +74,8 @@ public class EnvelopeMapper {
         return payload;
     }
 
+    // TODO(phase 7): traceparent is null on the outbox poller thread. Namastack's OutboxContextProvider can store it
+    // in outbox_record.context, but Modulith's Kafka handler drops the record metadata before mapping runs.
     private @Nullable String currentTraceparent() {
         Tracer current = tracer.get();
         Span span = current == null ? null : current.currentSpan();

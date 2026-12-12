@@ -20,6 +20,14 @@ spring:
           enabled: false
 namastack:
   outbox:
+    retry:
+      policy: exponential
+      # records go FAILED for good after max-retries: ~60 x 60s caps cover a Kafka outage of about an hour
+      max-retries: 60
+      exponential:
+        initial-delay: 1s
+        multiplier: 2.0
+        max-delay: 60s
     jdbc:
       schema-initialization:
         enabled: false
