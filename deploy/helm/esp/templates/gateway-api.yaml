@@ -1,0 +1,58 @@
+# The Envoy Service is created by Envoy Gateway itself; the EnvoyProxy resource pins it to NodePort 30080,
+# which kind maps to host port 8088 (deploy/kind/cluster.yaml).
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: EnvoyProxy
+metadata:
+  name: esp
+  labels:
+    {{- include "esp.infraLabels" (dict "name" "envoy-proxy" "root" $) | nindent 4 }}
+spec:
+  provider:
+    type: Kubernetes
+    kubernetes:
+      envoyDeployment:
+        container:
+          resources:
+            requests: {cpu: 50m, memory: 96Mi}
+            limits: {memory: 256Mi}
+      envoyService:
+        type: NodePort
+        patch:
+          type: StrategicMerge
+          value:
+            spec:
+              # Envoy Gateway defaults to Local, which drops traffic arriving on the node that has no Envoy pod.
+              externalTrafficPolicy: Cluster
+              ports:
+                - port: 80
+                  nodePort: {{ .Values.gatewayApi.nodePort }}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: GatewayClass
+metadata:
+  name: {{ .Values.gatewayApi.className }}
+  labels:
+    {{- include "esp.infraLabels" (dict "name" "envoy-gateway" "root" $) | nindent 4 }}
+spec:
+  controllerName: gateway.envoyproxy.io/gatewayclass-controller
+  parametersRef:
+    group: gateway.envoyproxy.io
+    kind: EnvoyProxy
+    name: esp
+    namespace: {{ .Release.Namespace }}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: esp
+  labels:
+    {{- include "esp.infraLabels" (dict "name" "envoy-gateway" "root" $) | nindent 4 }}
+spec:
+  gatewayClassName: {{ .Values.gatewayApi.className }}
+  listeners:
+    - name: http
+      protocol: HTTP
+      port: 80
+      allowedRoutes:
+        namespaces:
+          from: Same

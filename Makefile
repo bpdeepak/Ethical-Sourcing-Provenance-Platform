@@ -1,7 +1,7 @@
 # Put pinned CLI tools (.tools/bin) first on PATH for every recipe
 export PATH := $(CURDIR)/.tools/bin:$(PATH)
 
-.PHONY: tools test infra-up up up-full smoke logs down token
+.PHONY: tools test infra-up up up-full smoke logs down token kind-up kind-deploy kind-smoke kind-down
 
 tools:
 	./scripts/tools.sh
@@ -35,3 +35,16 @@ down:
 # Usage: make token TOKEN_USER=officer@demo.esp
 token:
 	@./scripts/get-token.sh "$(TOKEN_USER)"
+
+# kind: ENV_FILE=<path> overrides the secrets file (default .env)
+kind-up:
+	./scripts/kind-up.sh
+
+kind-deploy:
+	./scripts/kind-deploy.sh
+
+kind-smoke:
+	./scripts/smoke.sh http://esp.localhost:8088 http://auth.esp.localhost:8088
+
+kind-down:
+	kind delete cluster --name esp

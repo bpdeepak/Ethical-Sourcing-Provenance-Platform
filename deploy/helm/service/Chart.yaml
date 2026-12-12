@@ -1,0 +1,6 @@
+apiVersion: v2
+name: service
+description: Generic Spring Boot service for the ESP platform (Deployment, Service, ConfigMap, optional HTTPRoute)
+type: application
+version: 0.1.0
+appVersion: latest

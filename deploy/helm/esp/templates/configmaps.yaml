@@ -1,0 +1,13 @@
+# Shared env files: one ConfigMap each so a key in env/*.env can override common.env at the consumer (envFrom order).
+{{- range $name, $text := dict "esp-common" .Values.config.common "esp-env" .Values.config.env }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $name }}
+  labels:
+    app.kubernetes.io/instance: {{ $.Release.Name }}
+    app.kubernetes.io/part-of: esp
+data:
+  {{- include "service.envData" $text | nindent 2 }}
+{{- end }}

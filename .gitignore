@@ -42,3 +42,6 @@ __pycache__/
 
 # OS
 .DS_Store
+
+# Helm dependency archives (rebuilt by kind-deploy.sh)
+deploy/helm/*/charts/*.tgz
