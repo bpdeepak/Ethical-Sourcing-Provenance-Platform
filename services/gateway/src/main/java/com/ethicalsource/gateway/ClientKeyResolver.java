@@ -2,6 +2,7 @@ package com.ethicalsource.gateway;
 
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -34,11 +35,12 @@ class ClientKeyResolver {
     // Walk X-Forwarded-For from the right: the first hop that is not our own proxy is the real client.
     String clientIp(HttpServletRequest request) {
         var peer = request.getRemoteAddr();
-        var forwarded = request.getHeader("X-Forwarded-For");
-        if (forwarded == null || !isTrusted(peer)) {
+        var lines = Collections.list(request.getHeaders("X-Forwarded-For"));
+        if (lines.isEmpty() || !isTrusted(peer)) {
             return peer;
         }
-        var hops = Arrays.stream(forwarded.split(",")).map(String::trim).filter(s -> !s.isEmpty()).toList();
+        // A repeated header is one logical list; reading only the first line would let a client hide behind it.
+        var hops = lines.stream().flatMap(line -> Arrays.stream(line.split(","))).map(String::trim).filter(s -> !s.isEmpty()).toList();
         for (int i = hops.size() - 1; i >= 0; i--) {
             if (!isTrusted(hops.get(i))) {
                 return hops.get(i);
