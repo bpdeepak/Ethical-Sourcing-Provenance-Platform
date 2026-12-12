@@ -1,0 +1,33 @@
+package com.ethicalsource.platform.security;
+
+import java.util.Collection;
+import java.util.EnumSet;
+import java.util.Map;
+import java.util.Set;
+import org.jspecify.annotations.Nullable;
+import org.springframework.security.oauth2.jwt.Jwt;
+
+/** The authenticated caller, derived from the access token. */
+public record CurrentUser(String userId, Set<Role> roles, @Nullable String supplierId) {
+
+    public CurrentUser {
+        roles = Set.copyOf(roles);
+    }
+
+    public static CurrentUser from(Jwt jwt) {
+        return new CurrentUser(jwt.getSubject(), rolesOf(jwt), jwt.getClaimAsString("supplier_id"));
+    }
+
+    static Set<Role> rolesOf(Jwt jwt) {
+        var roles = EnumSet.noneOf(Role.class);
+        if (jwt.getClaim("realm_access") instanceof Map<?, ?> realmAccess
+                && realmAccess.get("roles") instanceof Collection<?> names) {
+            names.forEach(n -> Role.fromClaim(String.valueOf(n)).ifPresent(roles::add));
+        }
+        return roles;
+    }
+
+    public boolean has(Role role) {
+        return roles.contains(role);
+    }
+}
