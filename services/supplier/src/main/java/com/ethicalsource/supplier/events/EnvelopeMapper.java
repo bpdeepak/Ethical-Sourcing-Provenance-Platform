@@ -1,0 +1,93 @@
+package com.ethicalsource.supplier.events;
+
+import com.ethicalsource.contracts.EventEnvelope;
+import com.ethicalsource.contracts.EventTypes;
+import com.ethicalsource.supplier.supplier.events.SupplierApproved;
+import com.ethicalsource.supplier.supplier.events.SupplierBanned;
+import com.ethicalsource.supplier.supplier.events.SupplierRegistered;
+import com.ethicalsource.supplier.supplier.events.SupplierReinstated;
+import com.ethicalsource.supplier.supplier.events.SupplierRejected;
+import io.micrometer.tracing.Span;
+import io.micrometer.tracing.TraceContext;
+import io.micrometer.tracing.Tracer;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.function.Supplier;
+import org.jspecify.annotations.Nullable;
+
+/** Wraps domain events in the versioned contract envelope; the payload omits eventId and occurredAt. */
+public class EnvelopeMapper {
+
+    static final String PRODUCER = "supplier-service";
+    static final int VERSION = 1;
+
+    private static final Map<Class<?>, String> TYPES = Map.of(
+            SupplierRegistered.class, EventTypes.SUPPLIER_REGISTERED,
+            SupplierApproved.class, EventTypes.SUPPLIER_APPROVED,
+            SupplierRejected.class, EventTypes.SUPPLIER_REJECTED,
+            SupplierBanned.class, EventTypes.SUPPLIER_BANNED,
+            SupplierReinstated.class, EventTypes.SUPPLIER_REINSTATED);
+
+    private final Supplier<@Nullable Tracer> tracer;
+
+    // Lazy: the externalization config is built before the Tracer bean exists
+    public EnvelopeMapper(Supplier<@Nullable Tracer> tracer) {
+        this.tracer = tracer;
+    }
+
+    public EventEnvelope<Object> toEnvelope(Object event) {
+        String type = typeOf(event);
+        return switch (event) {
+            case SupplierRegistered e -> envelope(e.eventId(), type, e.occurredAt(), e.supplierId(),
+                    payload("supplierId", e.supplierId(), "name", e.name(), "country", e.country()));
+            case SupplierApproved e -> envelope(e.eventId(), type, e.occurredAt(), e.supplierId(),
+                    payload("supplierId", e.supplierId()));
+            case SupplierRejected e -> envelope(e.eventId(), type, e.occurredAt(), e.supplierId(),
+                    payload("supplierId", e.supplierId(), "reason", e.reason()));
+            case SupplierBanned e -> envelope(e.eventId(), type, e.occurredAt(), e.supplierId(),
+                    payload("supplierId", e.supplierId(), "reason", e.reason(), "automatic", e.automatic()));
+            case SupplierReinstated e -> envelope(e.eventId(), type, e.occurredAt(), e.supplierId(),
+                    payload("supplierId", e.supplierId(), "reason", e.reason()));
+            default -> throw unmapped(event);
+        };
+    }
+
+    public String typeOf(Object event) {
+        String type = TYPES.get(event.getClass());
+        if (type == null) {
+            throw unmapped(event);
+        }
+        return type;
+    }
+
+    private EventEnvelope<Object> envelope(java.util.UUID eventId, String type, java.time.Instant occurredAt,
+            String subject, Map<String, Object> payload) {
+        return new EventEnvelope<>(eventId, type, VERSION, occurredAt, currentTraceparent(), PRODUCER, subject,
+                payload);
+    }
+
+    private static Map<String, Object> payload(Object... keysAndValues) {
+        Map<String, Object> payload = new LinkedHashMap<>();
+        for (int i = 0; i < keysAndValues.length; i += 2) {
+            payload.put((String) keysAndValues[i], keysAndValues[i + 1]);
+        }
+        return payload;
+    }
+
+    private @Nullable String currentTraceparent() {
+        Tracer current = tracer.get();
+        Span span = current == null ? null : current.currentSpan();
+        if (span == null) {
+            return null;
+        }
+        TraceContext ctx = span.context();
+        if (ctx.traceId().isEmpty() || ctx.spanId().isEmpty()) {
+            return null;
+        }
+        return "00-%s-%s-%s".formatted(ctx.traceId(), ctx.spanId(), Boolean.TRUE.equals(ctx.sampled()) ? "01" : "00");
+    }
+
+    private static IllegalStateException unmapped(Object event) {
+        return new IllegalStateException("No envelope mapping for event " + event.getClass().getName());
+    }
+}

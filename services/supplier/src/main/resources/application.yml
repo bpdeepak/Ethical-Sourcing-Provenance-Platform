@@ -6,6 +6,23 @@ spring:
     password: ${SUPPLIER_DB_PASSWORD:}
   flyway:
     enabled: true
+  kafka:
+    producer:
+      acks: all
+      properties:
+        enable.idempotence: true
+  modulith:
+    events:
+      externalization:
+        mode: outbox
+      jdbc:
+        schema-initialization:
+          enabled: false
+namastack:
+  outbox:
+    jdbc:
+      schema-initialization:
+        enabled: false
 esp:
   security:
     public-paths: /api/suppliers/v3/api-docs/**

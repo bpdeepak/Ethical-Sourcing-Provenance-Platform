@@ -1,0 +1,62 @@
+package com.ethicalsource.supplier.events;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.time.Duration;
+import org.awaitility.Awaitility;
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.testcontainers.DockerClientFactory;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.kafka.KafkaContainer;
+import org.testcontainers.postgresql.PostgreSQLContainer;
+
+@SpringBootTest(properties = {
+        "esp.security.issuer=http://localhost:8180/realms/esp",
+        "esp.security.jwk-set-uri=http://localhost:1/certs",
+        "ESP_OTEL_ENABLED=false",
+        "spring.kafka.producer.properties.delivery.timeout.ms=3000",
+        "spring.kafka.producer.properties.request.timeout.ms=1000",
+        "spring.kafka.producer.properties.max.block.ms=1000",
+        "namastack.outbox.retry.policy=fixed",
+        "namastack.outbox.retry.fixed.delay=1s",
+        "namastack.outbox.retry.max-retries=100"})
+@AutoConfigureMockMvc
+@Testcontainers
+class OutboxResilienceIT extends KafkaOutboxITSupport {
+
+    @Container
+    @ServiceConnection
+    static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:18-alpine");
+
+    @Container
+    @ServiceConnection
+    static KafkaContainer kafka = new KafkaContainer(KAFKA_IMAGE);
+
+    @Test
+    void eventsCommittedWhileKafkaIsDownAreDeliveredInOrderAfterItRecovers() throws Exception {
+        var docker = DockerClientFactory.instance().client();
+        docker.pauseContainerCmd(kafka.getContainerId()).exec();
+        String id;
+        try {
+            id = createSupplier("Resilient Textiles");
+            approve(id);
+
+            assertThat(jdbc.sql("SELECT count(*) FROM outbox_record WHERE record_key = :id AND completed_at IS NULL")
+                    .param("id", id).query(Long.class).single()).isEqualTo(2L);
+        } finally {
+            docker.unpauseContainerCmd(kafka.getContainerId()).exec();
+        }
+
+        var records = consume(kafka, id, 2, Duration.ofSeconds(30));
+
+        assertThat(records).extracting(r -> json.readTree(r.value()).get("type").asString())
+                .containsExactly("supplier.SupplierRegistered", "supplier.SupplierApproved");
+        Awaitility.await().atMost(Duration.ofSeconds(30)).untilAsserted(() ->
+                assertThat(jdbc.sql("SELECT count(*) FROM outbox_record WHERE record_key = :id AND completed_at IS NOT NULL")
+                        .param("id", id).query(Long.class).single()).isEqualTo(2L));
+    }
+}
