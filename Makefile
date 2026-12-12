@@ -1,7 +1,10 @@
+CHART_FILES := --set-file config.common=deploy/config/common.env --set-file config.env=deploy/config/env/kind.env \
+	--set-file gateway.config.service=deploy/config/gateway.env --set-file supplier.config.service=deploy/config/supplier.env
+
 # Put pinned CLI tools (.tools/bin) first on PATH for every recipe
 export PATH := $(CURDIR)/.tools/bin:$(PATH)
 
-.PHONY: tools test infra-up up up-full smoke logs down token kind-up kind-deploy kind-smoke kind-down dev
+.PHONY: tools test infra-up up up-full smoke logs down token kind-up kind-deploy kind-smoke kind-down dev chart-check
 
 tools:
 	./scripts/tools.sh
@@ -48,6 +51,13 @@ kind-smoke:
 
 kind-down:
 	kind delete cluster --name esp
+
+# Offline chart gate shared by `make` and CI; --set-file flags mirror kind-deploy.sh (required values).
+chart-check:
+	helm dependency build deploy/helm/esp
+	helm lint deploy/helm/esp --set-file keycloak.realm=deploy/keycloak/realm-esp.json $(CHART_FILES)
+	helm template esp deploy/helm/esp --set-file keycloak.realm=deploy/keycloak/realm-esp.json $(CHART_FILES) \
+		| kubeconform -strict -ignore-missing-schemas -summary
 
 # Tilt inner loop on kind; needs `make kind-up` once. Pinned so it can never touch another cluster.
 # `tilt down` uninstalls the whole esp release, databases included; rerun `make kind-deploy` after.

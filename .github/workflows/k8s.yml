@@ -1,0 +1,61 @@
+name: k8s
+
+on:
+  pull_request:
+    paths:
+      - 'deploy/**'
+      - 'services/**'
+      - 'libs/**'
+      - 'scripts/**'
+      - 'Makefile'
+      - '.github/workflows/k8s.yml'
+  schedule:
+    - cron: '17 2 * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: k8s-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  chart:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        with:
+          path: .tools
+          key: tools-${{ runner.os }}-${{ hashFiles('scripts/tools.versions', 'scripts/tools.sh') }}
+      - run: make tools
+      - run: make chart-check
+
+  kind:
+    needs: chart
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        with:
+          path: .tools
+          key: tools-${{ runner.os }}-${{ hashFiles('scripts/tools.versions', 'scripts/tools.sh') }}
+      - run: make tools
+      - run: cp .env.example .env
+      - run: make kind-up
+      - run: make kind-deploy
+      # curl resolves *.localhost to loopback itself, so no /etc/hosts entry is needed
+      - run: make kind-smoke
+      - name: Dump cluster state
+        if: failure()
+        run: |
+          export PATH="$PWD/.tools/bin:$PATH"
+          k="kubectl --context kind-esp -n esp"
+          $k get pods -o wide || true
+          $k get events --sort-by=.lastTimestamp || true
+          for p in $($k get pods -o name); do
+            echo "=== $p"
+            $k logs "$p" --all-containers --tail=100 || true
+          done
