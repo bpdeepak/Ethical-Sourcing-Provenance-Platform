@@ -17,12 +17,12 @@ infra-up:
 
 # Whole stack (infra + gateway + supplier); .env is created from the template on first run
 up:
-	cp -n .env.example .env || true
+	test -f .env || cp .env.example .env
 	docker compose up -d --build --wait
 
 # Adds Grafana/Tempo and turns on OTel export in the services
 up-full:
-	cp -n .env.example .env || true
+	test -f .env || cp .env.example .env
 	ESP_OTEL_ENABLED=true docker compose --profile full up -d --build --wait
 
 smoke:
@@ -31,8 +31,9 @@ smoke:
 logs:
 	docker compose logs -f --tail=100
 
+# The full profile is named so otel-lgtm, started by up-full, is stopped too.
 down:
-	docker compose down -v
+	docker compose --profile full down -v
 
 # Usage: make token TOKEN_USER=officer@demo.esp
 token:

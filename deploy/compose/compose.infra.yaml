@@ -1,4 +1,4 @@
-# Shared infrastructure. Paths are relative to the root compose.yaml (the include's project directory).
+# Shared infrastructure. Relative paths resolve against this file's own directory (deploy/compose), not the root compose.yaml.
 # Every published port is bound to 127.0.0.1 and overridable via .env.
 
 services:
