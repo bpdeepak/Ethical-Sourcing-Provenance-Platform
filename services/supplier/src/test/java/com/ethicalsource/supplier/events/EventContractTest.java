@@ -3,6 +3,8 @@ package com.ethicalsource.supplier.events;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ethicalsource.contracts.ContractSchemas;
+import com.ethicalsource.supplier.certificate.events.CertificateExpired;
+import com.ethicalsource.supplier.certificate.events.CertificateVerified;
 import com.ethicalsource.supplier.supplier.events.SupplierApproved;
 import com.ethicalsource.supplier.supplier.events.SupplierBanned;
 import com.ethicalsource.supplier.supplier.events.SupplierRegistered;
@@ -10,6 +12,7 @@ import com.ethicalsource.supplier.supplier.events.SupplierReinstated;
 import com.ethicalsource.supplier.supplier.events.SupplierRejected;
 import io.micrometer.tracing.Tracer;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -33,7 +36,10 @@ class EventContractTest {
             new SupplierApproved(ID, AT, "SUP-001"),
             new SupplierRejected(ID, AT, "SUP-001", "incomplete"),
             new SupplierBanned(ID, AT, "SUP-001", "Trust score below 40", true),
-            new SupplierReinstated(ID, AT, "SUP-001", "resolved"));
+            new SupplierReinstated(ID, AT, "SUP-001", "resolved"),
+            new CertificateVerified(ID, AT, ID, "SUP-001", "GOTS", List.of("COTTON", "WOOL"),
+                    LocalDate.parse("2026-01-01"), LocalDate.parse("2027-01-01")),
+            new CertificateExpired(ID, AT, ID, "SUP-001", "GOTS", LocalDate.parse("2026-12-01")));
 
     @Test
     void everyExternalizedEventHasASampleThatMapsToAValidEnvelope() throws Exception {

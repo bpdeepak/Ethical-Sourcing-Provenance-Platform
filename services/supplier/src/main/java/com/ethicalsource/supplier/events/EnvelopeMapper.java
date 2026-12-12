@@ -2,6 +2,8 @@ package com.ethicalsource.supplier.events;
 
 import com.ethicalsource.contracts.EventEnvelope;
 import com.ethicalsource.contracts.EventTypes;
+import com.ethicalsource.supplier.certificate.events.CertificateExpired;
+import com.ethicalsource.supplier.certificate.events.CertificateVerified;
 import com.ethicalsource.supplier.supplier.events.SupplierApproved;
 import com.ethicalsource.supplier.supplier.events.SupplierBanned;
 import com.ethicalsource.supplier.supplier.events.SupplierRegistered;
@@ -26,7 +28,9 @@ public class EnvelopeMapper {
             SupplierApproved.class, EventTypes.SUPPLIER_APPROVED,
             SupplierRejected.class, EventTypes.SUPPLIER_REJECTED,
             SupplierBanned.class, EventTypes.SUPPLIER_BANNED,
-            SupplierReinstated.class, EventTypes.SUPPLIER_REINSTATED);
+            SupplierReinstated.class, EventTypes.SUPPLIER_REINSTATED,
+            CertificateVerified.class, EventTypes.CERTIFICATE_VERIFIED,
+            CertificateExpired.class, EventTypes.CERTIFICATE_EXPIRED);
 
     private final Supplier<@Nullable Tracer> tracer;
 
@@ -48,6 +52,13 @@ public class EnvelopeMapper {
                     payload("supplierId", e.supplierId(), "reason", e.reason(), "automatic", e.automatic()));
             case SupplierReinstated e -> envelope(e.eventId(), type, e.occurredAt(), e.supplierId(),
                     payload("supplierId", e.supplierId(), "reason", e.reason()));
+            case CertificateVerified e -> envelope(e.eventId(), type, e.occurredAt(), e.supplierId(),
+                    payload("certificateId", e.certificateId().toString(), "supplierId", e.supplierId(),
+                            "standard", e.standard(), "materials", e.materials(),
+                            "validFrom", e.validFrom().toString(), "validTo", e.validTo().toString()));
+            case CertificateExpired e -> envelope(e.eventId(), type, e.occurredAt(), e.supplierId(),
+                    payload("certificateId", e.certificateId().toString(), "supplierId", e.supplierId(),
+                            "standard", e.standard(), "validTo", e.validTo().toString()));
             default -> throw unmapped(event);
         };
     }

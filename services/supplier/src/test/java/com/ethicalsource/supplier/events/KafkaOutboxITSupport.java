@@ -22,10 +22,10 @@ import org.testcontainers.kafka.KafkaContainer;
 import tools.jackson.databind.ObjectMapper;
 
 /** Shared helpers for ITs that drive the supplier API and read the resulting Kafka records. */
-abstract class KafkaOutboxITSupport {
+public abstract class KafkaOutboxITSupport {
 
     static final String TOPIC = "supplier.events.v1";
-    static final String KAFKA_IMAGE = "apache/kafka:4.4.0";
+    public static final String KAFKA_IMAGE = "apache/kafka:4.4.0";
 
     static final RequestPostProcessor OFFICER = jwt().jwt(j -> j.subject("user-1")
             .claim("realm_access", Map.of("roles", List.of("officer"))));
@@ -48,7 +48,7 @@ abstract class KafkaOutboxITSupport {
     }
 
     /** Reads from the start of the topic until {@code count} records with the given key were seen. */
-    static List<ConsumerRecord<String, String>> consume(KafkaContainer kafka, String key, int count,
+    public static List<ConsumerRecord<String, String>> consume(KafkaContainer kafka, String key, int count,
             Duration timeout) {
         var props = Map.<String, Object>of(
                 ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, kafka.getBootstrapServers(),
