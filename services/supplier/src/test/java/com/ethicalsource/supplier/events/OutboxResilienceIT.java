@@ -45,8 +45,15 @@ class OutboxResilienceIT extends KafkaOutboxITSupport {
             id = createSupplier("Resilient Textiles");
             approve(id);
 
-            assertThat(jdbc.sql("SELECT count(*) FROM outbox_record WHERE record_key = :id AND completed_at IS NULL")
-                    .param("id", id).query(Long.class).single()).isEqualTo(2L);
+            // more failed attempts than Namastack's default max-retries (3) proves the shipped limit is higher
+            Awaitility.await().atMost(Duration.ofSeconds(20)).untilAsserted(() ->
+                    assertThat(maxFailureCount(id)).isGreaterThan(3));
+            var rows = jdbc.sql("SELECT status, completed_at FROM outbox_record WHERE record_key = :id")
+                    .param("id", id).query().listOfRows();
+            assertThat(rows).hasSize(2).allSatisfy(row -> {
+                assertThat(row.get("status")).isNotEqualTo("FAILED");
+                assertThat(row.get("completed_at")).isNull();
+            });
         } finally {
             docker.unpauseContainerCmd(kafka.getContainerId()).exec();
         }
@@ -58,5 +65,10 @@ class OutboxResilienceIT extends KafkaOutboxITSupport {
         Awaitility.await().atMost(Duration.ofSeconds(30)).untilAsserted(() ->
                 assertThat(jdbc.sql("SELECT count(*) FROM outbox_record WHERE record_key = :id AND completed_at IS NOT NULL")
                         .param("id", id).query(Long.class).single()).isEqualTo(2L));
+    }
+
+    private int maxFailureCount(String id) {
+        return jdbc.sql("SELECT coalesce(max(failure_count), 0) FROM outbox_record WHERE record_key = :id")
+                .param("id", id).query(Integer.class).single();
     }
 }
