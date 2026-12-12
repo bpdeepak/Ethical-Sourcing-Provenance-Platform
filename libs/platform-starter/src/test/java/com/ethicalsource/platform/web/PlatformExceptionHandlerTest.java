@@ -19,10 +19,13 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 @SpringBootTest(properties = {
         "esp.security.issuer=http://localhost:8180/realms/esp",
@@ -41,8 +44,21 @@ class PlatformExceptionHandlerTest {
             }
         }
 
+        @RestControllerAdvice
+        static class ServiceAdvice {
+            @ExceptionHandler(IllegalArgumentException.class)
+            ResponseEntity<String> teapot(IllegalArgumentException ex) {
+                return ResponseEntity.status(HttpStatus.I_AM_A_TEAPOT).body("service");
+            }
+        }
+
         @RestController
         static class Probe {
+            @GetMapping("/teapot")
+            String teapot() {
+                throw new IllegalArgumentException("service-handled");
+            }
+
             @GetMapping("/probe")
             String banned() {
                 throw new BannedException();
@@ -101,5 +117,10 @@ class PlatformExceptionHandlerTest {
                 .andExpect(jsonPath("$.type").value("https://errors.ethicalsource.dev/validation-failed"))
                 .andExpect(jsonPath("$.errors[0].field").value("name"))
                 .andExpect(jsonPath("$.traceId").exists());
+    }
+
+    @Test
+    void serviceAdviceTakesPrecedence() throws Exception {
+        mvc.perform(get("/teapot").with(jwt())).andExpect(status().isIAmATeapot());
     }
 }

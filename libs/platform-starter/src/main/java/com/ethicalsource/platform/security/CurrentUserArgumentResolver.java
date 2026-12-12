@@ -1,6 +1,7 @@
 package com.ethicalsource.platform.security;
 
 import org.springframework.core.MethodParameter;
+import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -23,6 +24,7 @@ public class CurrentUserArgumentResolver implements HandlerMethodArgumentResolve
         if (auth != null && auth.getPrincipal() instanceof Jwt jwt) {
             return CurrentUser.from(jwt);
         }
-        throw new IllegalStateException("CurrentUser requested on a request without a JWT principal");
+        // An AuthenticationException lets the entry point answer 401 instead of a 500.
+        throw new AuthenticationCredentialsNotFoundException("No JWT principal");
     }
 }
