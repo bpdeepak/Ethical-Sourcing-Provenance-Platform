@@ -9,6 +9,7 @@ import com.ethicalsource.supplier.supplier.events.SupplierBanned;
 import com.ethicalsource.supplier.supplier.events.SupplierRegistered;
 import com.ethicalsource.supplier.supplier.events.SupplierReinstated;
 import com.ethicalsource.supplier.supplier.events.SupplierRejected;
+import com.ethicalsource.supplier.supplier.events.TrustScoreChanged;
 import io.micrometer.tracing.Span;
 import io.micrometer.tracing.TraceContext;
 import io.micrometer.tracing.Tracer;
@@ -30,7 +31,8 @@ public class EnvelopeMapper {
             SupplierBanned.class, EventTypes.SUPPLIER_BANNED,
             SupplierReinstated.class, EventTypes.SUPPLIER_REINSTATED,
             CertificateVerified.class, EventTypes.CERTIFICATE_VERIFIED,
-            CertificateExpired.class, EventTypes.CERTIFICATE_EXPIRED);
+            CertificateExpired.class, EventTypes.CERTIFICATE_EXPIRED,
+            TrustScoreChanged.class, EventTypes.TRUST_SCORE_CHANGED);
 
     private final Supplier<@Nullable Tracer> tracer;
 
@@ -59,6 +61,9 @@ public class EnvelopeMapper {
             case CertificateExpired e -> envelope(e.eventId(), type, e.occurredAt(), e.supplierId(),
                     payload("certificateId", e.certificateId().toString(), "supplierId", e.supplierId(),
                             "standard", e.standard(), "validTo", e.validTo().toString()));
+            case TrustScoreChanged e -> envelope(e.eventId(), type, e.occurredAt(), e.supplierId(),
+                    payload("supplierId", e.supplierId(), "previousScore", e.previousScore(),
+                            "newScore", e.newScore(), "reason", e.reason(), "cause", e.cause().name()));
             default -> throw unmapped(event);
         };
     }

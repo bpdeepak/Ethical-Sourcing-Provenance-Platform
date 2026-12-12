@@ -7,6 +7,7 @@ import com.ethicalsource.supplier.supplier.events.SupplierBanned;
 import com.ethicalsource.supplier.supplier.events.SupplierRegistered;
 import com.ethicalsource.supplier.supplier.events.SupplierReinstated;
 import com.ethicalsource.supplier.supplier.events.SupplierRejected;
+import com.ethicalsource.supplier.supplier.events.TrustScoreChanged;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -27,6 +28,8 @@ import org.springframework.data.relational.core.mapping.MappedCollection;
 public class Supplier {
 
     static final int INITIAL_TRUST_SCORE = 70;
+    /** Approved suppliers whose score drops below this are banned automatically. */
+    public static final int BAN_THRESHOLD = 40;
 
     @Id
     private String id;
@@ -93,6 +96,22 @@ public class Supplier {
         bannedReason = null;
         Instant now = touch();
         events.add(new SupplierReinstated(UUID.randomUUID(), now, id, reason));
+    }
+
+    public TrustAdjustment adjustTrust(int delta, String reason, TrustCause cause) {
+        int previous = trustScore;
+        int next = Math.max(0, Math.min(100, previous + delta));
+        var adjustment = new TrustAdjustment(previous, next);
+        if (!adjustment.changed()) {
+            return adjustment;
+        }
+        trustScore = next;
+        Instant now = touch();
+        events.add(new TrustScoreChanged(UUID.randomUUID(), now, id, previous, next, reason, cause));
+        if (next < BAN_THRESHOLD && status == SupplierStatus.APPROVED) {
+            ban("Trust score fell below " + BAN_THRESHOLD, true);
+        }
+        return adjustment;
     }
 
     public void updateProfile(String name, String contactEmail) {

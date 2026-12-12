@@ -10,6 +10,8 @@ import com.ethicalsource.supplier.supplier.events.SupplierBanned;
 import com.ethicalsource.supplier.supplier.events.SupplierRegistered;
 import com.ethicalsource.supplier.supplier.events.SupplierReinstated;
 import com.ethicalsource.supplier.supplier.events.SupplierRejected;
+import com.ethicalsource.supplier.supplier.events.TrustScoreChanged;
+import com.ethicalsource.supplier.supplier.TrustCause;
 import io.micrometer.tracing.Tracer;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -39,7 +41,9 @@ class EventContractTest {
             new SupplierReinstated(ID, AT, "SUP-001", "resolved"),
             new CertificateVerified(ID, AT, ID, "SUP-001", "GOTS", List.of("COTTON", "WOOL"),
                     LocalDate.parse("2026-01-01"), LocalDate.parse("2027-01-01")),
-            new CertificateExpired(ID, AT, ID, "SUP-001", "GOTS", LocalDate.parse("2026-12-01")));
+            new CertificateExpired(ID, AT, ID, "SUP-001", "GOTS", LocalDate.parse("2026-12-01")),
+            new TrustScoreChanged(ID, AT, "SUP-001", 70, 60, "Certificate GOTS expired",
+                    TrustCause.CERTIFICATE_EXPIRED));
 
     @Test
     void everyExternalizedEventHasASampleThatMapsToAValidEnvelope() throws Exception {
