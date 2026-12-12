@@ -42,7 +42,7 @@ class PlatformJwtDecodersTest {
                 .withHeader("Content-Type", "application/json")
                 .withBody(new JWKSet(key.toPublicJWK()).toString())));
         var props = new PlatformSecurityProperties(
-                URI.create(ISSUER), URI.create(jwks.baseUrl() + "/certs"), null, List.of());
+                URI.create(ISSUER), URI.create(jwks.baseUrl() + "/certs"), null, List.of(), null, null);
         decoder = PlatformJwtDecoders.create(props);
     }
 
@@ -103,5 +103,40 @@ class PlatformJwtDecodersTest {
         var t = token(null, ISSUER, List.of("esp-api"), inOneHour());
 
         assertThatThrownBy(() -> decoder.decode(t)).isInstanceOf(JwtValidationException.class);
+    }
+
+    @Test
+    void failsFastWithPropertyNameWhenIssuerIsMissing() {
+        var props = new PlatformSecurityProperties(null, URI.create("http://localhost:1/certs"), null, List.of(), null, null);
+
+        assertThatThrownBy(() -> PlatformJwtDecoders.create(props))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("esp.security.issuer");
+    }
+
+    @Test
+    void failsFastWithPropertyNameWhenJwkSetUriIsMissing() {
+        var props = new PlatformSecurityProperties(URI.create(ISSUER), null, null, List.of(), null, null);
+
+        assertThatThrownBy(() -> PlatformJwtDecoders.create(props))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("esp.security.jwk-set-uri");
+    }
+
+    @Test
+    void slowJwksEndpointIsCutOffByTheReadTimeout() throws Exception {
+        var slow = new WireMockServer(WireMockConfiguration.options().dynamicPort());
+        slow.start();
+        try {
+            slow.stubFor(get(urlEqualTo("/certs")).willReturn(aResponse().withFixedDelay(5_000).withBody("{}")));
+            var props = new PlatformSecurityProperties(URI.create(ISSUER), URI.create(slow.baseUrl() + "/certs"), null,
+                    List.of(), null, java.time.Duration.ofMillis(300));
+            var t = token(ISSUER, List.of("esp-api"), inOneHour());
+            var started = System.nanoTime();
+
+            assertThatThrownBy(() -> PlatformJwtDecoders.create(props).decode(t))
+                    .isNotInstanceOf(org.springframework.security.oauth2.jwt.BadJwtException.class);
+            assertThat(java.time.Duration.ofNanos(System.nanoTime() - started)).isLessThan(java.time.Duration.ofSeconds(3));
+        } finally {
+            slow.stop();
+        }
     }
 }

@@ -18,6 +18,7 @@ class PlatformDefaultsEnvironmentPostProcessorTest {
     @Test
     void defaultsAreAppliedWhenNotSet() {
         var env = run(new MockEnvironment());
+        assertThat(env.getProperty("spring.threads.virtual.enabled")).isEqualTo("true");
         assertThat(env.getProperty("management.tracing.sampling.probability")).isEqualTo("1.0");
         assertThat(env.getProperty("server.shutdown")).isEqualTo("graceful");
         assertThat(env.getProperty("management.endpoint.health.probes.enabled")).isEqualTo("true");
