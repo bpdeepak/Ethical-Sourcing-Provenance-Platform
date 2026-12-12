@@ -1,0 +1,15 @@
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: esp
+networking:
+  # Explicit so ESP_RATELIMIT_TRUSTED_PROXIES in deploy/config/env/kind.env can name it.
+  podSubnet: 10.244.0.0/16
+nodes:
+  - role: control-plane
+    extraPortMappings:
+      # Envoy Gateway's NodePort service -> host 8088 (loopback only).
+      - containerPort: 30080
+        hostPort: 8088
+        listenAddress: 127.0.0.1
+        protocol: TCP
+  - role: worker

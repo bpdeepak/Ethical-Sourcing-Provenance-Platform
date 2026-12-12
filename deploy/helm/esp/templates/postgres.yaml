@@ -1,0 +1,59 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: postgres
+  labels:
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/part-of: esp
+spec:
+  instances: 1
+  imageName: {{ .Values.postgres.image }}
+  enableSuperuserAccess: true
+  # Created by kind-deploy.sh from POSTGRES_PASSWORD and <NAME>_DB_PASSWORD (basic-auth secrets).
+  superuserSecret:
+    name: postgres-superuser
+  storage:
+    size: {{ .Values.postgres.storage }}
+  resources:
+    {{- toYaml .Values.postgres.resources | nindent 4 }}
+  managed:
+    roles:
+      {{- range .Values.postgres.databases }}
+      - name: {{ . }}
+        ensure: present
+        login: true
+        passwordSecret:
+          name: postgres-role-{{ . | replace "_" "-" }}
+      {{- end }}
+{{- range .Values.postgres.databases }}
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: postgres-{{ . | replace "_" "-" }}
+  labels:
+    app.kubernetes.io/instance: {{ $.Release.Name }}
+    app.kubernetes.io/part-of: esp
+spec:
+  cluster:
+    name: postgres
+  name: {{ . }}
+  owner: {{ . }}
+{{- end }}
+---
+# Logical host `postgres` (CNPG's own read-write service is postgres-rw) so deploy/config/*.env work unchanged.
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  labels:
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/part-of: esp
+spec:
+  selector:
+    cnpg.io/cluster: postgres
+    cnpg.io/instanceRole: primary
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: 5432

@@ -1,0 +1,5 @@
+# Strimzi watches only its own namespace by default; the Kafka CR lives in `esp`.
+watchAnyNamespace: true
+resources:
+  requests: {cpu: 100m, memory: 256Mi}
+  limits: {memory: 384Mi}

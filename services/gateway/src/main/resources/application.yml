@@ -1,0 +1,30 @@
+spring:
+  application:
+    name: gateway
+  http:
+    clients:
+      connect-timeout: 2s
+      read-timeout: 30s
+esp:
+  security:
+    public-paths: /api/public/**
+  routes:
+    supplier-url: ${SUPPLIER_URL:http://supplier:8080}
+  cors:
+    allowed-origins: ${ESP_CORS_ALLOWED_ORIGINS:}
+  ratelimit:
+    trusted-proxies: ${ESP_RATELIMIT_TRUSTED_PROXIES:}
+    authenticated:
+      rate: ${ESP_RATELIMIT_AUTHENTICATED_RATE:50}
+      burst: ${ESP_RATELIMIT_AUTHENTICATED_BURST:100}
+    anonymous:
+      rate: ${ESP_RATELIMIT_ANONYMOUS_RATE:10}
+      burst: ${ESP_RATELIMIT_ANONYMOUS_BURST:20}
+    authfail:
+      rate: ${ESP_RATELIMIT_AUTHFAIL_RATE:10}
+      burst: ${ESP_RATELIMIT_AUTHFAIL_BURST:20}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

@@ -1,0 +1,16 @@
+# Architecture decision records
+
+One file per significant decision, using [the template](0000-template.md). All are accepted.
+
+| # | Decision |
+| --- | --- |
+| [0001](0001-record-architecture-decisions.md) | Record architecture decisions |
+| [0002](0002-gradle-multi-project.md) | Gradle multi-project build with convention plugins |
+| [0003](0003-keycloak-identity-provider.md) | Keycloak as identity provider |
+| [0004](0004-one-config-source-for-compose-and-kubernetes.md) | One config source for Compose and Kubernetes |
+| [0005](0005-database-per-service-on-shared-instance.md) | Database per service on one shared Postgres instance |
+| [0006](0006-spring-cloud-gateway-server-webmvc.md) | Spring Cloud Gateway Server WebMVC for the edge gateway |
+| [0007](0007-platform-service-discovery-no-eureka.md) | Platform service discovery, no Eureka or Config Server |
+| [0008](0008-container-images.md) | Container images: multi-stage Dockerfile with layered jars |
+| [0009](0009-gateway-api-envoy-gateway.md) | Gateway API with Envoy Gateway for the cluster edge |
+| [0010](0010-operators-strimzi-cloudnativepg.md) | Operators for Kafka and Postgres on Kubernetes |

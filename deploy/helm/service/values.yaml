@@ -1,0 +1,36 @@
+# Set per service by the umbrella chart. fullnameOverride is required: it must equal the logical hostname.
+fullnameOverride: ""
+image:
+  repository: ""
+  tag: latest
+  # Images are loaded into kind, never pulled.
+  pullPolicy: IfNotPresent
+replicaCount: 1
+port: 8080
+# ConfigMaps shared by all services (common and per-environment env files), applied before this service's own.
+sharedConfigMaps: []
+config:
+  # Contents of this service's env file (KEY=VALUE lines).
+  service: ""
+# Secret keys this service may read, injected one by one (least privilege); the env var name equals the key.
+secretName: esp-secrets
+secretEnv: []
+podAnnotations: {}
+# host:port dependencies the pod waits for before starting; an initContainer renders only when something is set.
+waitFor: []
+# Also wait for an authenticated login (CNPG creates roles after the port opens): {host, port, name, user, passwordKey}.
+waitForDb: {}
+# One shared deadline for all waits; must stay below the deploy script's 600s rollout wait.
+waitTimeoutSeconds: 420
+# Needs bash and psql; reuses the CNPG image the node already holds.
+waitImage:
+  repository: ghcr.io/cloudnative-pg/postgresql
+  tag: "18"
+  pullPolicy: IfNotPresent
+resources:
+  requests: {cpu: 100m, memory: 384Mi}
+  limits: {memory: 640Mi}
+route:
+  enabled: false
+  hostnames: []
+  gatewayName: esp

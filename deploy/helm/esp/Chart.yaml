@@ -1,0 +1,15 @@
+apiVersion: v2
+name: esp
+description: ESP platform skeleton on kind - infrastructure plus the gateway and supplier services
+type: application
+version: 0.1.0
+appVersion: latest
+dependencies:
+  - name: service
+    alias: gateway
+    version: 0.1.0
+    repository: file://../service
+  - name: service
+    alias: supplier
+    version: 0.1.0
+    repository: file://../service

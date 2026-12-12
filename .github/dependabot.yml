@@ -1,0 +1,28 @@
+# Not covered by Dependabot: scripts/tools.versions (CLI tools and operator chart versions); bump by hand.
+version: 2
+updates:
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: docker
+    directories:
+      - /deploy/docker
+    schedule:
+      interval: weekly
+  # Only files named like compose*.yaml are scanned, hence compose.infra.yaml / compose.services.yaml
+  - package-ecosystem: docker-compose
+    directories:
+      - /deploy/compose
+    schedule:
+      interval: weekly
+  # Reads Chart.yaml dependencies and image/repository keys in values.yaml
+  - package-ecosystem: helm
+    directories:
+      - /deploy/helm/esp
+    schedule:
+      interval: weekly

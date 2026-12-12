@@ -1,67 +1,171 @@
 # Ethical Sourcing & Provenance Platform
 
-## Executive Summary
-Standard Supply Chain Management (SCM) systems often focus merely on quantity. This project elevates the concept to **Provenance and Ethical Sourcing**. The core abstract idea is to build a system that tracks the *lineage* of a product—from raw material extraction to the final consumer—ensuring compliance with ethical standards (e.g., fair labor, carbon footprint).
+A microservices platform that traces a product from raw material to finished good and keeps the
+chain ethical: supplier trust scores, certificates, audits and compliance rules, with a public
+consumer view of a product's journey. It is a portfolio project built on Java 25, Spring Boot 4.2,
+Spring Cloud Gateway, Keycloak, PostgreSQL 18 and Kafka, with planned Python ML and LLM features.
+It runs on Docker Compose for quick local use and on a kind (Kubernetes) cluster as a
+production-like showcase. The full design is in
+[the design spec](docs/superpowers/specs/2026-12-12-provenance-platform-rebuild-design.md).
 
-This domain addresses the "Abstract Idea" requirement by implementing a **Digital Ledger** pattern using Microservices. It requires strict data integrity, traceability, and cross-service communication, making it an ideal candidate for demonstrating the Spring Cloud ecosystem.
+## Status: phase 1 of 8 (foundation)
 
-## Microservices Architecture
+Most of the domain is not built yet. This is what exists today:
 
-### Core Services
-1.  **Supplier Identity Service (supplier-service):** Manages profiles of raw material providers. Handles strict validation (KYC) and assigns "Trust Scores".
-2.  **Provenance Tracker Service (lineage-service):** The core "ledger". Records every hop in the supply chain using a graph-like data model.
-3.  **Compliance & Audit Service (audit-service):** Asynchronous observer that listens for transaction events and logs immutable audit trails.
+- Login through Keycloak (realm `esp`, three demo roles, JWT bearer tokens).
+- An API gateway (Spring Cloud Gateway Server WebMVC) with JWT validation, Redis-backed rate
+  limiting, CORS and request ids.
+- A minimal supplier service with one endpoint, `GET /api/suppliers/me`, which echoes the
+  caller's identity. It has no business logic and no tables yet.
+- Two ways to run it: Docker Compose, and a kind cluster with Helm, Envoy Gateway (Gateway API),
+  Strimzi and CloudNativePG. Tilt gives a fast inner loop on kind.
+- Ten ADRs ([index](docs/adr/README.md)) and GitHub Actions workflows for build, tests,
+  a Compose smoke test, chart checks and a kind smoke test.
 
-### Infrastructure Services
-*   **Discovery Service:** Netflix Eureka Server.
-*   **Gateway Service:** Spring Cloud Gateway.
-*   **Observability:** Zipkin Server + Spring Cloud Sleuth.
+Not used yet: Kafka, MinIO and Mailpit run, and so do five of the six service databases, but no
+service talks to them. Provenance, compliance, document-AI, risk-ML and notification services,
+the frontend, and all ML and LLM features are planned for phases 2 to 8.
 
-## Getting Started
+The CI workflow files are committed but have not run on GitHub yet, so there are no badges and
+no claim that they pass. Verified locally on Linux x86_64: `./gradlew check`, the Compose stack with `smoke.sh`
+(through a scratch env file, not `make up`), `make chart-check`, and `make kind-deploy` with `make kind-smoke`.
+Not verified in this round: `make up-full`, `make dev` (Tilt), and anything on macOS.
 
-### Prerequisites
-*   Java 17+
-*   Maven
-*   Docker & Docker Compose
-*   Node.js (for frontend)
+## Quick start (Docker Compose)
 
-### Installation & Run
+You need Docker with Compose v2, `make`, `curl` and `python3`. No JDK: the images build inside
+Docker.
 
-1.  **Clone the repository**
-    ```bash
-    git clone <repository-url>
-    cd MS-SCM/ethical-sourcing-platform
-    ```
-
-2.  **Start Services with Docker Compose**
-    ```bash
-    docker-compose up -d --build
-    ```
-
-cd discovery-service && ./mvnw clean package -DskipTests
-cd ../gateway-service && ./mvnw clean package -DskipTests
-cd ../supplier-service && ./mvnw clean package -DskipTests
-cd ../provenance-service && ./mvnw clean package -DskipTests
-cd ../audit-service && ./mvnw clean package -DskipTests
-cd ..
-
-
-
-
-3.  **Access Services**
-    *   Discovery Service (Eureka): `http://localhost:8761`
-    *   Gateway: `http://localhost:8080`
-    *   Zipkin: `http://localhost:9411`
-    *   Swagger UI (Lineage Service): `http://localhost:8080/lineage-service/swagger-ui.html` (via Gateway)
-
-### Frontend
-Navigate to `ethical-sourcing-platform/frontend-app` and run:
 ```bash
-npm install
-npm run dev
+make up      # copies .env.example to .env on first run, builds images, starts the stack
+make smoke   # 4 checks against the gateway; prints "smoke passed"
+make down    # stops the stack AND deletes its volumes (databases, MinIO data)
 ```
 
-## License
-MIT
+The first `make up` takes a few minutes. Other targets: `make logs`, `make up-full` (adds
+Grafana and OpenTelemetry export), `make token TOKEN_USER=officer@demo.esp` (prints an access
+token).
 
-the testing of the project has benn underwhelming, we are just doing some curl commands, we should use some java testing frameworks to implement some robust testing mechanism
+The Keycloak admin console (http://localhost:8180) and the MinIO console log in with the values you
+set in `.env`: `KEYCLOAK_ADMIN_USER` (default `admin`) and `KEYCLOAK_ADMIN_PASSWORD`, and `MINIO_ROOT_USER`
+and `MINIO_ROOT_PASSWORD`. On kind the Keycloak admin user is `admin` with the same
+`KEYCLOAK_ADMIN_PASSWORD`.
+
+Try it by hand:
+
+```bash
+TOKEN=$(make -s token TOKEN_USER=supplier.cotton@demo.esp)
+curl -H "Authorization: Bearer $TOKEN" http://localhost:8080/api/suppliers/me
+```
+
+### Demo logins
+
+These users are intentional demo data in the committed Keycloak realm
+([`deploy/keycloak/realm-esp.json`](deploy/keycloak/realm-esp.json)). All use the password
+`demo1234`. Never reuse this realm in production.
+
+| User | Role | Notes |
+| --- | --- | --- |
+| `officer@demo.esp` | `officer` | no supplier id |
+| `supplier.cotton@demo.esp` | `supplier` | `supplier_id` claim `SUP-001` |
+| `auditor@demo.esp` | `auditor` | no supplier id |
+
+The `esp-dev` client used by `make token` allows the password grant for dev and smoke tests only.
+Details: [`deploy/keycloak/README.md`](deploy/keycloak/README.md).
+
+### URLs and ports (Compose)
+
+All ports bind to `127.0.0.1`.
+
+| What | URL / address | Override in `.env` |
+| --- | --- | --- |
+| Gateway (API) | http://localhost:8080 | `GATEWAY_HOST_PORT` |
+| Keycloak | http://localhost:8180 | `KEYCLOAK_HOST_PORT` (see note below) |
+| Mailpit UI | http://localhost:8025 | `MAILPIT_HOST_PORT` |
+| MinIO console | http://localhost:9001 | `MINIO_CONSOLE_HOST_PORT` |
+| Grafana (`make up-full` only) | http://localhost:3000 | `GRAFANA_HOST_PORT` |
+| PostgreSQL | `localhost:5432` | `POSTGRES_HOST_PORT` |
+| Kafka (from the host) | `localhost:29092` | `KAFKA_HOST_PORT` |
+| Redis | `localhost:6379` | `REDIS_HOST_PORT` |
+
+Things a new user may trip over:
+
+- **Port already in use.** Set the variable from the table in `.env` (for example
+  `GATEWAY_HOST_PORT=18080`). `make smoke` reads the same variables from your shell, so run
+  `GATEWAY_HOST_PORT=18080 make smoke`.
+- **Changing `KEYCLOAK_HOST_PORT`** also needs `ESP_SECURITY_ISSUER` in
+  [`deploy/config/env/compose.env`](deploy/config/env/compose.env) changed to match. Tokens carry
+  the public URL as issuer, and the services check it.
+- **`make down` deletes volumes**, so all database and MinIO data is lost. Use
+  `docker compose down` to keep it.
+- **Memory:** `docker stats` right after startup showed about 2.1 GB across the Compose core containers
+  (Keycloak about 1.1 GB, gateway and supplier about 230 MB each). Grafana (`make up-full`) adds more; not re-measured.
+
+## Kubernetes (kind)
+
+Needs Docker and `make tools`, which downloads pinned, checksum-verified `kind`, `kubectl`,
+`helm`, `tilt` and `kubeconform` into `.tools/bin` (nothing is installed globally).
+`scripts/tools.sh` supports Linux x86_64 and macOS arm64; the macOS path is untested.
+
+```bash
+make tools
+make kind-up       # creates cluster "esp", installs Envoy Gateway, Strimzi, CloudNativePG
+make kind-deploy   # builds images, loads them into kind, installs the Helm chart (needs .env)
+make kind-smoke    # same 4 checks, through Envoy Gateway
+make kind-down     # deletes the cluster
+```
+
+`make kind-deploy` reads secrets from `.env` (`cp .env.example .env` if you have not run
+`make up`). Entry points: API at http://esp.localhost:8088, Keycloak at
+http://auth.esp.localhost:8088. Same demo logins. `*.localhost` names resolve to loopback in most browsers and on many systems; if `curl` or your
+OS does not resolve them, add `127.0.0.1 esp.localhost auth.esp.localhost` to `/etc/hosts`. Measured memory of the
+whole cluster: about 5.3 GiB.
+
+Inner loop with [Tilt](https://tilt.dev):
+
+```bash
+make dev     # tilt up, pinned to context kind-esp; needs make kind-up first
+```
+
+- `tilt down` uninstalls the whole `esp` release, databases included. Run `make kind-deploy`
+  again afterwards.
+- A low host `fs.inotify.max_user_instances` can make Tilt show no logs for some pods. Builds
+  and file watching still work. Raising the sysctl fixes it.
+
+`make chart-check` runs the offline `helm lint` and `kubeconform` gate that CI also uses.
+
+## Tests
+
+```bash
+make test    # ./gradlew check; needs JDK 25 and Docker (Testcontainers)
+```
+
+
+## Repository layout
+
+| Path | Contents |
+| --- | --- |
+| `services/gateway`, `services/supplier` | The two Spring Boot services |
+| `libs/platform-starter` | Shared starter: JWT security, Problem Details errors, defaults |
+| `build-logic/` | Gradle convention plugins (see ADR 0002) |
+| `deploy/compose/` | Compose files for infrastructure and services (`compose.yaml` includes them) |
+| `deploy/config/` | Env files shared by Compose and Helm (ADR 0004) |
+| `deploy/helm/` | `esp` umbrella chart and reusable `service` chart |
+| `deploy/kind/` | kind cluster config and operator values |
+| `deploy/keycloak/` | Realm export and notes |
+| `scripts/` | Smoke test, token helper, kind and tool scripts |
+| `docs/architecture/` | [Architecture overview](docs/architecture/overview.md) |
+| `docs/adr/` | Architecture decision records ([index](docs/adr/README.md)) |
+| `docs/superpowers/` | Design spec and implementation plan |
+| `docs/history/` | Original 2025 project brief, kept for reference |
+
+## Documentation
+
+- [Architecture overview](docs/architecture/overview.md): what runs today, and the target design.
+- [Design spec](docs/superpowers/specs/2026-12-12-provenance-platform-rebuild-design.md): the
+  eight phases and the reasoning behind them.
+- [ADR index](docs/adr/README.md).
+
+## License
+
+MIT, see [LICENSE](LICENSE).

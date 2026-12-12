@@ -1,0 +1,13 @@
+.git
+.gradle
+.tools
+.superpowers
+.idea
+.vscode
+**/build
+**/node_modules
+frontend
+docs
+deploy
+.env
+.env.*

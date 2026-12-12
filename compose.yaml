@@ -1,0 +1,6 @@
+# Root entry point: `docker compose up -d --wait` starts the core profile.
+name: esp
+
+include:
+  - deploy/compose/compose.infra.yaml
+  - deploy/compose/compose.services.yaml
