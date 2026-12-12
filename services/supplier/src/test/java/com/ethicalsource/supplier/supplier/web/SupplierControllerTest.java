@@ -18,6 +18,7 @@ import com.ethicalsource.supplier.supplier.SupplierService;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
@@ -94,5 +95,16 @@ class SupplierControllerTest {
                                 {"reason":""}"""))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors[0].field").value("reason"));
+    }
+
+    @Test
+    void optimisticLockFailureIs409Problem() throws Exception {
+        when(service.approve(any(), any())).thenThrow(new OptimisticLockingFailureException("stale"));
+
+        mvc.perform(post("/api/suppliers/SUP-001/approve").with(token("officer")))
+                .andExpect(status().isConflict())
+                .andExpect(header().string("Content-Type", "application/problem+json"))
+                .andExpect(jsonPath("$.type").value("https://errors.ethicalsource.dev/concurrent-modification"))
+                .andExpect(jsonPath("$.detail").value("The supplier was changed by someone else; reload and retry"));
     }
 }

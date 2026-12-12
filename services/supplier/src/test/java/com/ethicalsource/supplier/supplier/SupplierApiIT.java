@@ -13,6 +13,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
@@ -72,6 +74,31 @@ class SupplierApiIT {
         mvc.perform(post("/api/suppliers/{id}/approve", id).with(OFFICER))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.type").value(org.hamcrest.Matchers.endsWith("illegal-state-transition")));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "true,  reject,    APPROVED",
+            "false, ban,       PENDING",
+            "true,  reinstate, APPROVED"})
+    void outOfOrderLifecycleCommandIs409AndChangesNothing(boolean approveFirst, String command,
+            String expectedStatus) throws Exception {
+        var id = create("Order " + command);
+        if (approveFirst) {
+            mvc.perform(post("/api/suppliers/{id}/approve", id).with(OFFICER)).andExpect(status().isOk());
+        }
+        var before = json.readTree(mvc.perform(get("/api/suppliers/{id}", id).with(OFFICER))
+                .andReturn().getResponse().getContentAsString());
+
+        mvc.perform(post("/api/suppliers/{id}/{command}", id, command).with(OFFICER)
+                        .contentType(MediaType.APPLICATION_JSON).content("""
+                                {"reason":"because"}"""))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.type").value(org.hamcrest.Matchers.endsWith("illegal-state-transition")));
+
+        mvc.perform(get("/api/suppliers/{id}", id).with(OFFICER))
+                .andExpect(jsonPath("$.status").value(expectedStatus))
+                .andExpect(jsonPath("$.version").value(before.get("version").asLong()));
     }
 
     @Test
