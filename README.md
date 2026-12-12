@@ -27,7 +27,9 @@ service talks to them. Provenance, compliance, document-AI, risk-ML and notifica
 the frontend, and all ML and LLM features are planned for phases 2 to 8.
 
 The CI workflow files are committed but have not run on GitHub yet, so there are no badges and
-no claim that they pass. I ran the commands below locally.
+no claim that they pass. Verified locally on Linux x86_64: `./gradlew check`, the Compose stack with `smoke.sh`
+(through a scratch env file, not `make up`), `make chart-check`, and `make kind-deploy` with `make kind-smoke`.
+Not verified in this round: `make up-full`, `make dev` (Tilt), and anything on macOS.
 
 ## Quick start (Docker Compose)
 
@@ -43,6 +45,11 @@ make down    # stops the stack AND deletes its volumes (databases, MinIO data)
 The first `make up` takes a few minutes. Other targets: `make logs`, `make up-full` (adds
 Grafana and OpenTelemetry export), `make token TOKEN_USER=officer@demo.esp` (prints an access
 token).
+
+The Keycloak admin console (http://localhost:8180) and the MinIO console log in with the values you
+set in `.env`: `KEYCLOAK_ADMIN_USER` (default `admin`) and `KEYCLOAK_ADMIN_PASSWORD`, and `MINIO_ROOT_USER`
+and `MINIO_ROOT_PASSWORD`. On kind the Keycloak admin user is `admin` with the same
+`KEYCLOAK_ADMIN_PASSWORD`.
 
 Try it by hand:
 
@@ -91,7 +98,8 @@ Things a new user may trip over:
   the public URL as issuer, and the services check it.
 - **`make down` deletes volumes**, so all database and MinIO data is lost. Use
   `docker compose down` to keep it.
-- **Memory:** the Compose core stack uses about 1.7 GB; Grafana adds about 1.7 GB.
+- **Memory:** `docker stats` right after startup showed about 2.1 GB across the Compose core containers
+  (Keycloak about 1.1 GB, gateway and supplier about 230 MB each). Grafana (`make up-full`) adds more; not re-measured.
 
 ## Kubernetes (kind)
 
@@ -109,7 +117,9 @@ make kind-down     # deletes the cluster
 
 `make kind-deploy` reads secrets from `.env` (`cp .env.example .env` if you have not run
 `make up`). Entry points: API at http://esp.localhost:8088, Keycloak at
-http://auth.esp.localhost:8088. Same demo logins. The cluster needs about 5.3 GiB of memory.
+http://auth.esp.localhost:8088. Same demo logins. `*.localhost` names resolve to loopback in most browsers and on many systems; if `curl` or your
+OS does not resolve them, add `127.0.0.1 esp.localhost auth.esp.localhost` to `/etc/hosts`. Measured memory of the
+whole cluster: about 5.3 GiB.
 
 Inner loop with [Tilt](https://tilt.dev):
 
@@ -130,8 +140,6 @@ make dev     # tilt up, pinned to context kind-esp; needs make kind-up first
 make test    # ./gradlew check; needs JDK 25 and Docker (Testcontainers)
 ```
 
-Two gateway tests (`GatewayRateLimitIT`, `GatewayAuthFailureIT`) depend on a 1 token per second
-refill and may be timing-sensitive on a slow machine.
 
 ## Repository layout
 

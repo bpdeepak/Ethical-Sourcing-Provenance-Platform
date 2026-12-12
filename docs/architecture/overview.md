@@ -18,7 +18,7 @@ flowchart LR
 
     client --> compose_port
     client --> envoy
-    client -- "login: token request" --> kc
+    client -- "login: token request<br/>(Compose: localhost:8180)" --> kc
 
     compose_port --> gw
     envoy --> gw
@@ -79,8 +79,10 @@ Notes on the picture:
 
 ## Target design (planned, not built)
 
-This is the design spec's architecture. Everything below except Keycloak, the gateway and the
-supplier service's identity endpoint is future work.
+This is the design spec's architecture, simplified: it omits some edges (every service validates tokens
+against Keycloak and reads its own database). Everything below except Keycloak, the gateway, the supplier
+service's identity endpoint and the infrastructure that already runs (Postgres, Redis, Kafka, MinIO, Mailpit,
+Grafana LGTM) is future work.
 
 ```mermaid
 flowchart TB
@@ -111,6 +113,10 @@ flowchart TB
 
     prov -- "sync: eligibility check" --> sup
     doc -- "tools over read APIs" --> prov
+    doc -- "tools over read APIs" --> sup
+    doc -- "tools over read APIs" --> comp
+    doc --> redis
+    svc -. "validate tokens (signing keys)" .-> kc
 
     kafka{{"Kafka (KRaft)<br/>transactional outbox, idempotent consumers"}}
     svc <-- "events" --> kafka

@@ -13,7 +13,9 @@ the servlet-based `spring-cloud-starter-gateway-server-webmvc`.
 
 Use **Gateway Server WebMVC** on virtual threads (Java 25).
 
-- Virtual threads make blocking proxy I/O cheap, which removes the main reason to go reactive.
+- Virtual threads make blocking proxy I/O cheap, which removes the main reason to go reactive. They are
+  switched on for both services by `spring.threads.virtual.enabled=true` in the platform starter defaults,
+  and a test asserts that a request runs on a virtual thread.
 - It is the same programming model as every service: servlet filters, Spring Security's
   servlet chain, `platform-starter` (JWT validation, problem+json) reused unchanged.
 - Routes are `RouterFunction` beans with upstream URLs bound from properties, so tests point
@@ -31,6 +33,13 @@ Use **Gateway Server WebMVC** on virtual threads (Java 25).
 - Redis outages fail open and are bounded: 500ms connect timeout, no command queueing while disconnected,
   and a cooldown (default 5s) during which Redis is skipped, so a dead Redis costs one slow call per
   interval. Logging is once per 30s without stack traces, and the counter `esp.ratelimit.failopen` shows it.
+- The gateway's Kubernetes pod waits only for Keycloak (`waitFor: keycloak:8080`). Redis and the supplier service
+  are not waited for: the gateway fails open on Redis and answers 503 `upstream-unavailable` for a down
+  supplier, so an outage of either must not block gateway restarts.
+- When Keycloak's key endpoint is unreachable, the starter answers 503 `identity-provider-unavailable`
+  (see ADR 0003). That 503 does not spend the caller's authentication-failure tokens.
+- `X-Forwarded-For` lines are joined in order before the right-to-left walk, so a client cannot hide a
+  spoofed value in a second header line.
 - Upstream connection failures surface as 503 `upstream-unavailable` problem+json; the
   WebMVC proxy otherwise rethrows them as raw I/O exceptions.
 - CORS is a `CorsConfigurationSource` bean named `corsConfigurationSource`; Spring Security

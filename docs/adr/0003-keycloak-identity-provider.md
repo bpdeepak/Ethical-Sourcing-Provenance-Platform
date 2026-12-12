@@ -22,6 +22,13 @@ Use Keycloak 26.8 with a committed realm export for repeatable local and kind se
   from our realm, not that it was meant for this API; any other client in the realm could
   otherwise replay its tokens here.
 
+- Services bound the key fetch with 2s connect and read timeouts (`esp.security.jwks-connect-timeout`,
+  `esp.security.jwks-read-timeout`). When the key endpoint cannot be reached (Keycloak down or restarting,
+  cold key cache or unknown key id) the answer is `503` `application/problem+json` of type
+  `identity-provider-unavailable`, logged once per 30s without a stack trace. Bad or missing tokens stay
+  `401`. The gateway does not count a 503 as a client authentication failure.
+- Keycloak runs `start-dev` with its embedded database; production mode is later work.
+
 ## Alternatives
 
 - Spring Authorization Server: fewer moving parts, but it is a library to build and operate,
@@ -31,3 +38,7 @@ Use Keycloak 26.8 with a committed realm export for repeatable local and kind se
 
 - One more heavy container (Keycloak plus its database) in Compose and kind.
 - Demo realm users carry intentional demo passwords.
+- `start-dev` uses the embedded H2 database, so on kind nothing survives a Keycloak pod restart except the
+  imported realm (sessions and admin changes are lost). The admin console is also reachable through Envoy at
+  `auth.esp.localhost:8088`, which production mode would not allow. Moving to `start` with PostgreSQL, TLS and a
+  restricted admin route is later work.

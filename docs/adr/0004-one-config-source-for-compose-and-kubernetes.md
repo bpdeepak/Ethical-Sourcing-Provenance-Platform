@@ -18,8 +18,10 @@ Services address dependencies by logical hostname (`postgres`, `kafka`, `keycloa
   origins and whether OpenTelemetry export is on.
 - `<service>.env`: per-service settings such as database URLs.
 
-Compose loads them through `env_file` in the order common, env overlay, service, `.env`.
-On kind the same files feed ConfigMaps, so a value is edited in one place.
+Compose loads them through `env_file` in the order common, env overlay, service. Services do not
+load `.env`: each secret a service needs is passed explicitly through `environment:` interpolation
+(`${SUPPLIER_DB_PASSWORD}`), and on kind through a `secretKeyRef`. On kind the same files feed
+ConfigMaps, so a value is edited in one place.
 
 Hostnames resolve natively on Compose (service names). On kind each logical name is a
 Kubernetes Service (or an `ExternalName` alias to the real one) in the application namespace,
