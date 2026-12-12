@@ -45,7 +45,8 @@ public class PlatformSecurityAutoConfiguration {
                 .oauth2ResourceServer(o -> o
                         .authenticationEntryPoint(entryPoint)
                         .jwt(j -> j.jwtAuthenticationConverter(new KeycloakJwtAuthenticationConverter())))
-                .exceptionHandling(e -> e.authenticationEntryPoint(entryPoint))
+                .exceptionHandling(e -> e.authenticationEntryPoint(entryPoint)
+                        .accessDeniedHandler(new ProblemAccessDeniedHandler()))
                 .build();
     }
 

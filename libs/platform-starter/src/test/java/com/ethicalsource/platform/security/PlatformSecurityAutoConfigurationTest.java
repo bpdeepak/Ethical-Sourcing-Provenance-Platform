@@ -29,6 +29,9 @@ import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -39,12 +42,19 @@ class PlatformSecurityAutoConfigurationTest {
 
     @SpringBootConfiguration
     @EnableAutoConfiguration
+    @EnableMethodSecurity
     static class TestApp {
         @RestController
         static class Probe {
             @GetMapping("/probe")
             String probe(CurrentUser user) {
                 return "user=" + user.userId() + ",supplier=" + user.supplierId();
+            }
+
+            @GetMapping("/probe-officer")
+            @PreAuthorize("hasRole('OFFICER')")
+            String officerOnly() {
+                return "ok";
             }
         }
     }
@@ -109,7 +119,16 @@ class PlatformSecurityAutoConfigurationTest {
 
     @Test
     void healthIsPublic() throws Exception {
-        mvc.perform(get("/actuator/health")).andExpect(status().isNotFound());
+        mvc.perform(get("/actuator/health")).andExpect(status().isOk());
+    }
+
+    @Test
+    void forbiddenIsProblemJson() throws Exception {
+        mvc.perform(get("/probe-officer").with(jwt().authorities(new SimpleGrantedAuthority("ROLE_SUPPLIER"))))
+                .andExpect(status().isForbidden())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.type").value("https://errors.ethicalsource.dev/forbidden"))
+                .andExpect(jsonPath("$.status").value(403));
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.ethicalsource.platform.security;
 
+import com.ethicalsource.platform.web.ProblemTypes;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
@@ -12,7 +13,7 @@ import org.springframework.security.web.AuthenticationEntryPoint;
 
 public class ProblemAuthenticationEntryPoint implements AuthenticationEntryPoint {
 
-    public static final String TYPE = "https://errors.ethicalsource.dev/unauthorized";
+    public static final String TYPE = ProblemTypes.BASE + "unauthorized";
 
     @Override
     public void commence(HttpServletRequest request, HttpServletResponse response,
