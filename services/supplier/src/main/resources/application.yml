@@ -1,0 +1,13 @@
+spring:
+  application:
+    name: supplier-service
+  datasource:
+    # Compose/kind supply the URL and username via env; the password var is the one in .env.
+    password: ${SUPPLIER_DB_PASSWORD:}
+  flyway:
+    enabled: true
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
