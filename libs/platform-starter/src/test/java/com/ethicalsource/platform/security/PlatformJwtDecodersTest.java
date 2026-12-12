@@ -52,7 +52,12 @@ class PlatformJwtDecodersTest {
     }
 
     private static String token(String issuer, List<String> audience, Date expiry) throws Exception {
-        var claims = new JWTClaimsSet.Builder().subject("u-1").issuer(issuer).expirationTime(expiry);
+        return token("u-1", issuer, audience, expiry);
+    }
+
+    private static String token(String subject, String issuer, List<String> audience, Date expiry)
+            throws Exception {
+        var claims = new JWTClaimsSet.Builder().subject(subject).issuer(issuer).expirationTime(expiry);
         if (audience != null) {
             claims.audience(audience);
         }
@@ -89,6 +94,13 @@ class PlatformJwtDecodersTest {
     @Test
     void rejectsExpiredToken() throws Exception {
         var t = token(ISSUER, List.of("esp-api"), new Date(System.currentTimeMillis() - 3_600_000));
+
+        assertThatThrownBy(() -> decoder.decode(t)).isInstanceOf(JwtValidationException.class);
+    }
+
+    @Test
+    void rejectsTokenWithoutSubject() throws Exception {
+        var t = token(null, ISSUER, List.of("esp-api"), inOneHour());
 
         assertThatThrownBy(() -> decoder.decode(t)).isInstanceOf(JwtValidationException.class);
     }

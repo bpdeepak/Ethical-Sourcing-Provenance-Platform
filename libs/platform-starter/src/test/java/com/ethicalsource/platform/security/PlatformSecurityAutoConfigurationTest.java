@@ -6,7 +6,23 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.github.tomakehurst.wiremock.WireMockServer;
+import com.github.tomakehurst.wiremock.client.WireMock;
+import com.github.tomakehurst.wiremock.core.WireMockConfiguration;
+import com.nimbusds.jose.JOSEException;
+import com.nimbusds.jose.JWSAlgorithm;
+import com.nimbusds.jose.JWSHeader;
+import com.nimbusds.jose.crypto.RSASSASigner;
+import com.nimbusds.jose.jwk.JWKSet;
+import com.nimbusds.jose.jwk.RSAKey;
+import com.nimbusds.jose.jwk.gen.RSAKeyGenerator;
+import com.nimbusds.jwt.JWTClaimsSet;
+import com.nimbusds.jwt.SignedJWT;
+import java.util.Date;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.SpringBootConfiguration;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
@@ -17,9 +33,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-@SpringBootTest(properties = {
-        "esp.security.issuer=http://localhost:8180/realms/esp",
-        "esp.security.jwk-set-uri=http://localhost:1/unreachable"})
+@SpringBootTest(properties = "esp.security.issuer=http://localhost:8180/realms/esp")
 @AutoConfigureMockMvc
 class PlatformSecurityAutoConfigurationTest {
 
@@ -35,8 +49,48 @@ class PlatformSecurityAutoConfigurationTest {
         }
     }
 
+    private static final RSAKey KEY = generateKey();
+    private static final WireMockServer JWKS = new WireMockServer(WireMockConfiguration.options().dynamicPort());
+
+    static {
+        JWKS.start();
+        JWKS.stubFor(WireMock.get(WireMock.urlEqualTo("/certs")).willReturn(WireMock.aResponse()
+                .withHeader("Content-Type", "application/json")
+                .withBody(new JWKSet(KEY.toPublicJWK()).toString())));
+    }
+
+    private static RSAKey generateKey() {
+        try {
+            return new RSAKeyGenerator(2048).keyID("k1").generate();
+        } catch (JOSEException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    @DynamicPropertySource
+    static void jwkSetUri(DynamicPropertyRegistry registry) {
+        registry.add("esp.security.jwk-set-uri", () -> JWKS.baseUrl() + "/certs");
+    }
+
+    @AfterAll
+    static void stopJwks() {
+        JWKS.stop();
+    }
+
     @Autowired
     MockMvc mvc;
+
+    @Test
+    void tokenWithoutSubjectGets401ProblemJson() throws Exception {
+        var claims = new JWTClaimsSet.Builder().issuer("http://localhost:8180/realms/esp")
+                .audience("esp-api").expirationTime(new Date(System.currentTimeMillis() + 3_600_000)).build();
+        var jwt = new SignedJWT(new JWSHeader.Builder(JWSAlgorithm.RS256).keyID("k1").build(), claims);
+        jwt.sign(new RSASSASigner(KEY));
+
+        mvc.perform(get("/probe").header("Authorization", "Bearer " + jwt.serialize()))
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
+    }
 
     @Test
     void unauthenticatedRequestGets401ProblemJson() throws Exception {

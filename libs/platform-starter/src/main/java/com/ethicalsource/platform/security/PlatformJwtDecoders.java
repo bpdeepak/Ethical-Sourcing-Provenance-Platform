@@ -21,8 +21,12 @@ public final class PlatformJwtDecoders {
                 ? OAuth2TokenValidatorResult.success()
                 : OAuth2TokenValidatorResult.failure(
                         new OAuth2Error("invalid_token", "Required audience is missing", null));
+        // A token without sub cannot name a principal; reject it here so it is a 401, not a 500 later.
+        OAuth2TokenValidator<Jwt> subject = jwt -> jwt.getSubject() != null && !jwt.getSubject().isBlank()
+                ? OAuth2TokenValidatorResult.success()
+                : OAuth2TokenValidatorResult.failure(new OAuth2Error("invalid_token", "Subject is missing", null));
         decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(
-                JwtValidators.createDefaultWithIssuer(props.issuer().toString()), audience));
+                JwtValidators.createDefaultWithIssuer(props.issuer().toString()), audience, subject));
         return decoder;
     }
 }
