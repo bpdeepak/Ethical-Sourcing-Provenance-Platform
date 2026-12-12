@@ -44,12 +44,11 @@ for svc in "${SERVICES[@]}"; do
   extra+=(--set-string "$svc.podAnnotations.imageId=$id")
 done
 
+chart_flags=()
+while IFS= read -r flag; do chart_flags+=("$flag"); done < <("$ROOT/scripts/chart-flags.sh")
+
 helm upgrade --install esp deploy/helm/esp --namespace "$NS" \
-  --set-file config.common=deploy/config/common.env \
-  --set-file config.env=deploy/config/env/kind.env \
-  --set-file gateway.config.service=deploy/config/gateway.env \
-  --set-file supplier.config.service=deploy/config/supplier.env \
-  --set-file keycloak.realm=deploy/keycloak/realm-esp.json \
+  "${chart_flags[@]}" \
   "${extra[@]}"
 
 # Helm does not wait on operator custom resources, so wait for them explicitly.

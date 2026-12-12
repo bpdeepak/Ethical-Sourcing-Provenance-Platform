@@ -2,5 +2,5 @@
 name: esp
 
 include:
-  - deploy/compose/infra.yaml
-  - deploy/compose/services.yaml
+  - deploy/compose/compose.infra.yaml
+  - deploy/compose/compose.services.yaml

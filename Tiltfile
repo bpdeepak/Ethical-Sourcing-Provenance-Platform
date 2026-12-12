@@ -38,6 +38,7 @@ local_resource(
 )
 
 # local() reads are not watched, so watch the files to reload the Tiltfile when they change.
+watch_file('scripts/chart-flags.sh')
 watch_file('deploy/config/common.env')
 watch_file('deploy/config/env/kind.env')
 # Same checksum as kind-deploy.sh: rolls pods when the shared env files change.
@@ -46,13 +47,7 @@ shared_sum = str(local(
     quiet=True,
 )).strip()
 
-flags = [
-    '--set-file=config.common=' + ROOT + '/deploy/config/common.env',
-    '--set-file=config.env=' + ROOT + '/deploy/config/env/kind.env',
-    '--set-file=gateway.config.service=' + ROOT + '/deploy/config/gateway.env',
-    '--set-file=supplier.config.service=' + ROOT + '/deploy/config/supplier.env',
-    '--set-file=keycloak.realm=' + ROOT + '/deploy/keycloak/realm-esp.json',
-]
+flags = str(local('./scripts/chart-flags.sh ' + ROOT, quiet=True)).strip().split('\n')
 for svc in SERVICES:
     flags.append('--set-string=%s.podAnnotations.sharedConfig=%s' % (svc, shared_sum))
 

@@ -8,6 +8,11 @@ on:
       - 'libs/**'
       - 'scripts/**'
       - 'Makefile'
+      - 'gradle/**'
+      - 'build-logic/**'
+      - 'gradlew'
+      - 'settings.gradle.kts'
+      - '.dockerignore'
       - '.github/workflows/k8s.yml'
   schedule:
     - cron: '17 2 * * *'
@@ -17,7 +22,7 @@ permissions:
 
 concurrency:
   group: k8s-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   chart:
@@ -52,10 +57,16 @@ jobs:
         if: failure()
         run: |
           export PATH="$PWD/.tools/bin:$PATH"
-          k="kubectl --context kind-esp -n esp"
-          $k get pods -o wide || true
-          $k get events --sort-by=.lastTimestamp || true
-          for p in $($k get pods -o name); do
+          kc() { kubectl --context kind-esp "$@"; }
+          for ns in envoy-gateway-system strimzi-system cnpg-system esp; do
+            echo "##### namespace $ns"
+            kc -n "$ns" get pods -o wide || true
+            kc -n "$ns" get events --sort-by=.lastTimestamp || true
+          done
+          # Status of the operator resources; never `get secret`
+          kc -n esp get clusters.postgresql.cnpg.io,kafkas.kafka.strimzi.io,gateways.gateway.networking.k8s.io -o wide || true
+          kc -n esp describe clusters.postgresql.cnpg.io,kafkas.kafka.strimzi.io,gateways.gateway.networking.k8s.io || true
+          for p in $(kc -n esp get pods -o name); do
             echo "=== $p"
-            $k logs "$p" --all-containers --tail=100 || true
+            kc -n esp logs "$p" --all-containers --tail=100 || true
           done

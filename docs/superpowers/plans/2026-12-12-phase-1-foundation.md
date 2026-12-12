@@ -230,7 +230,7 @@ docs/adr/0000-template.md … docs/adr/0010-*.md   docs/history/{BLUEPRINT.MD,IM
 ### Task 4: Shared config, Keycloak realm and Compose infrastructure
 
 **Files:**
-- Create: `compose.yaml`, `deploy/compose/infra.yaml`, `deploy/postgres/init/01-databases.sh`,
+- Create: `compose.yaml`, `deploy/compose/compose.infra.yaml`, `deploy/postgres/init/01-databases.sh`,
   `deploy/keycloak/realm-esp.json`, `deploy/config/common.env`, `deploy/config/env/compose.env`,
   `deploy/config/env/kind.env`, `.env.example`, `scripts/get-token.sh`,
   `docs/adr/0004-one-config-source-for-compose-and-kubernetes.md`,
@@ -360,7 +360,7 @@ docs/adr/0000-template.md … docs/adr/0010-*.md   docs/history/{BLUEPRINT.MD,IM
 ### Task 7: Container images and the one-command Compose stack
 
 **Files:**
-- Create: `deploy/docker/java-service.Dockerfile`, `deploy/compose/services.yaml`,
+- Create: `deploy/docker/java-service.Dockerfile`, `deploy/compose/compose.services.yaml`,
   `scripts/smoke.sh`, `.dockerignore`, `docs/adr/0008-container-images.md`
 - Modify: `compose.yaml` (include services), `Makefile` (`up`, `smoke`, `logs`)
 
