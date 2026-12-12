@@ -6,6 +6,12 @@ spring:
     password: ${SUPPLIER_DB_PASSWORD:}
   flyway:
     enabled: true
+esp:
+  security:
+    public-paths: /api/suppliers/v3/api-docs/**
+springdoc:
+  api-docs:
+    path: /api/suppliers/v3/api-docs
 management:
   endpoints:
     web:

@@ -1,0 +1,204 @@
+package com.ethicalsource.supplier.supplier;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.postgresql.PostgreSQLContainer;
+import tools.jackson.databind.ObjectMapper;
+
+@SpringBootTest(properties = {
+        "esp.security.issuer=http://localhost:8180/realms/esp",
+        "esp.security.jwk-set-uri=http://localhost:1/certs",
+        "ESP_OTEL_ENABLED=false"})
+@AutoConfigureMockMvc
+@Testcontainers
+class SupplierApiIT {
+
+    @Container
+    @ServiceConnection
+    static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:18-alpine");
+
+    @Autowired MockMvc mvc;
+    @Autowired JdbcClient jdbc;
+    @Autowired ObjectMapper json;
+
+    private static RequestPostProcessor token(String role, String supplierId) {
+        return jwt().jwt(j -> {
+            j.subject("user-1").claim("realm_access", Map.of("roles", List.of(role)));
+            if (supplierId != null) {
+                j.claim("supplier_id", supplierId);
+            }
+        });
+    }
+
+    private static final RequestPostProcessor OFFICER = token("officer", null);
+
+    private String create(String name) throws Exception {
+        var body = mvc.perform(post("/api/suppliers").with(OFFICER).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"%s","country":"IN","contactEmail":"a@acme.example"}""".formatted(name)))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        return json.readTree(body).get("id").asString();
+    }
+
+    @Test
+    void officerCreatesThenApprovesAndSecondApproveConflicts() throws Exception {
+        var id = create("Approve Me");
+
+        mvc.perform(post("/api/suppliers/{id}/approve", id).with(OFFICER))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("APPROVED"));
+        mvc.perform(post("/api/suppliers/{id}/approve", id).with(OFFICER))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.type").value(org.hamcrest.Matchers.endsWith("illegal-state-transition")));
+    }
+
+    @Test
+    void banAndReinstateCarryReason() throws Exception {
+        var id = create("Ban Me");
+        mvc.perform(post("/api/suppliers/{id}/approve", id).with(OFFICER)).andExpect(status().isOk());
+
+        mvc.perform(post("/api/suppliers/{id}/ban", id).with(OFFICER).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"reason":"forced labour"}"""))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("BANNED"))
+                .andExpect(jsonPath("$.bannedReason").value("forced labour"));
+        mvc.perform(post("/api/suppliers/{id}/reinstate", id).with(OFFICER)
+                        .contentType(MediaType.APPLICATION_JSON).content("""
+                                {"reason":"resolved"}"""))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("APPROVED"))
+                .andExpect(jsonPath("$.bannedReason").doesNotExist());
+    }
+
+    @Test
+    void supplierReadsOwnRecordButNotAnothers() throws Exception {
+        var own = create("Own Ltd");
+        var other = create("Other Ltd");
+        var owner = token("supplier", own);
+
+        mvc.perform(get("/api/suppliers/{id}", own).with(owner))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(own));
+        mvc.perform(get("/api/suppliers/{id}", other).with(owner))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void supplierCannotAddSiteToAnotherSupplier() throws Exception {
+        var own = create("Mine Ltd");
+        var other = create("Theirs Ltd");
+        int before = jdbc.sql("SELECT count(*) FROM site").query(Integer.class).single();
+
+        mvc.perform(post("/api/suppliers/{id}/sites", other).with(token("supplier", own))
+                        .contentType(MediaType.APPLICATION_JSON).content(SITE))
+                .andExpect(status().isForbidden());
+
+        assertThat(jdbc.sql("SELECT count(*) FROM site").query(Integer.class).single()).isEqualTo(before);
+    }
+
+    private static final String SITE = """
+            {"name":"Farm 1","kind":"FARM","latitude":12.97,"longitude":77.59}""";
+
+    @Test
+    void ownerManagesSitesAndProfile() throws Exception {
+        var id = create("Sites Ltd");
+        var owner = token("supplier", id);
+
+        var created = mvc.perform(post("/api/suppliers/{id}/sites", id).with(owner)
+                        .contentType(MediaType.APPLICATION_JSON).content(SITE))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.kind").value("FARM"))
+                .andReturn().getResponse().getContentAsString();
+        var siteId = json.readTree(created).get("id").asString();
+
+        mvc.perform(put("/api/suppliers/{id}/sites/{s}", id, siteId).with(owner)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"Mill 1","kind":"MILL","latitude":1.5,"longitude":2.5}"""))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Mill 1"));
+        mvc.perform(put("/api/suppliers/{id}/profile", id).with(owner)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"Renamed Ltd","contactEmail":"new@x.example"}"""))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Renamed Ltd"))
+                .andExpect(jsonPath("$.sites[0].name").value("Mill 1"));
+        mvc.perform(delete("/api/suppliers/{id}/sites/{s}", id, siteId).with(owner))
+                .andExpect(status().isNoContent());
+        mvc.perform(get("/api/suppliers/{id}", id).with(owner))
+                .andExpect(jsonPath("$.sites").isEmpty());
+    }
+
+    @Test
+    void outOfRangeLatitudeIs400() throws Exception {
+        var id = create("Range Ltd");
+        mvc.perform(post("/api/suppliers/{id}/sites", id).with(OFFICER).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"X","kind":"FARM","latitude":91,"longitude":0}"""))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].field").value("latitude"));
+    }
+
+    @Test
+    void unknownSupplierIs404() throws Exception {
+        mvc.perform(get("/api/suppliers/SUP-999").with(OFFICER)).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void listFiltersByNameAndStatus() throws Exception {
+        create("Zebra Textiles");
+        mvc.perform(get("/api/suppliers").param("q", "zEBRA").param("status", "PENDING").with(token("auditor", null)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].name").value("Zebra Textiles"))
+                .andExpect(jsonPath("$.content[0].status").value("PENDING"))
+                .andExpect(jsonPath("$.page.totalElements").value(1));
+    }
+
+    @Test
+    void auditorCanListButNotApprove() throws Exception {
+        var id = create("Audit Target");
+        var auditor = token("auditor", null);
+
+        mvc.perform(get("/api/suppliers").with(auditor)).andExpect(status().isOk());
+        mvc.perform(post("/api/suppliers/{id}/approve", id).with(auditor)).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void meEndpointStillWorks() throws Exception {
+        mvc.perform(get("/api/suppliers/me").with(token("supplier", "SUP-001")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.supplierId").value("SUP-001"));
+    }
+
+    @Test
+    void apiDocsArePublic() throws Exception {
+        mvc.perform(get("/api/suppliers/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.openapi").exists());
+    }
+}

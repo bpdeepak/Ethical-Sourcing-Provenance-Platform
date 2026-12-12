@@ -6,6 +6,7 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-data-jdbc")
     implementation("org.springframework.boot:spring-boot-starter-flyway")
     implementation("org.flywaydb:flyway-database-postgresql")
+    implementation(libs.springdoc.webmvc.api)
     runtimeOnly("org.postgresql:postgresql")
     compileOnly("org.jspecify:jspecify")
 

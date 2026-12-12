@@ -7,6 +7,7 @@ wiremock = "3.13.2"
 testcontainers-keycloak = "4.4.1"
 bucket4j = "8.23.0"
 json-schema-validator = "3.0.9"
+springdoc = "3.2.1"
 
 [libraries]
 spring-boot-gradle-plugin = { module = "org.springframework.boot:spring-boot-gradle-plugin", version.ref = "spring-boot" }
@@ -22,6 +23,7 @@ testcontainers-keycloak = { module = "com.github.dasniko:testcontainers-keycloak
 bucket4j-lettuce = { module = "com.bucket4j:bucket4j_jdk17-lettuce", version.ref = "bucket4j" }
 wiremock = { module = "org.wiremock:wiremock-standalone", version.ref = "wiremock" }
 json-schema-validator = { module = "com.networknt:json-schema-validator", version.ref = "json-schema-validator" }
+springdoc-webmvc-api = { module = "org.springdoc:springdoc-openapi-starter-webmvc-api", version.ref = "springdoc" }
 
 [plugins]
 spring-boot = { id = "org.springframework.boot", version.ref = "spring-boot" }
