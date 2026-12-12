@@ -21,10 +21,13 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultMatcher;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 @SpringBootTest(properties = {
         "esp.ratelimit.authfail.burst=3", "esp.ratelimit.authfail.rate=1",
+        // An hour per token: nothing refills during a run, however slow the runner is.
+        "esp.ratelimit.authfail.period=1h",
         "esp.ratelimit.trusted-proxies=127.0.0.1"})
 @AutoConfigureMockMvc
 class GatewayAuthFailureIT {
@@ -99,7 +102,7 @@ class GatewayAuthFailureIT {
 
         mvc.perform(badToken(ip))
                 .andExpect(status().isTooManyRequests())
-                .andExpect(header().exists("Retry-After"))
+                .andExpect(retryAfterIsAboutAnHour())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.type").value("https://errors.ethicalsource.dev/rate-limit-exceeded"))
                 .andExpect(header().exists("X-Request-Id"));
@@ -137,6 +140,12 @@ class GatewayAuthFailureIT {
         }
         mvc.perform(get("/api/suppliers/me").header("X-Forwarded-For", ip)
                 .header("Authorization", "Bearer " + token)).andExpect(status().is(org.hamcrest.Matchers.not(429)));
+    }
+
+    // One token refills per hour, so the wait must be close to 3600s (the filter adds a second of rounding).
+    private static ResultMatcher retryAfterIsAboutAnHour() {
+        return result -> assertThat(Long.parseLong(result.getResponse().getHeaderValue("Retry-After").toString()))
+                .isBetween(3_000L, 3_601L);
     }
 
     private static MockHttpServletRequestBuilder badToken(String ip) {

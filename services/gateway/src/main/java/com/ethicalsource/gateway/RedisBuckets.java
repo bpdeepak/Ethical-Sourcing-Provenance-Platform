@@ -98,7 +98,7 @@ class RedisBuckets implements AutoCloseable {
     private static BucketConfiguration config(RateLimitProperties.Limit limit) {
         return BucketConfiguration.builder()
                 .addLimit(Bandwidth.builder().capacity(limit.burst())
-                        .refillGreedy(limit.rate(), Duration.ofSeconds(1)).build())
+                        .refillGreedy(limit.rate(), limit.period()).build())
                 .build();
     }
 
