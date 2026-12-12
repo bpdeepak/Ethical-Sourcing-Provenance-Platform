@@ -120,7 +120,7 @@ class PlatformExceptionHandlerTest {
     }
 
     @Test
-    void serviceAdviceTakesPrecedence() throws Exception {
+    void serviceAdviceBeatsAutoConfiguredHandler() throws Exception {
         mvc.perform(get("/teapot").with(jwt())).andExpect(status().isIAmATeapot());
     }
 }
