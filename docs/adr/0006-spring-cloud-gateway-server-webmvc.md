@@ -22,7 +22,14 @@ Use **Gateway Server WebMVC** on virtual threads (Java 25).
   not the built-in `rateLimit` filter. The built-in one has one capacity/period pair, no
   `Retry-After`, a non-problem 429 body, and cannot pick limits by authentication state.
   Key = JWT `sub`, else client IP; `X-Forwarded-For` is honoured only when the direct peer is
-  in `ESP_RATELIMIT_TRUSTED_PROXIES`. If Redis is down the limiter fails open and logs an error.
+  in `ESP_RATELIMIT_TRUSTED_PROXIES`.
+- A second limiter runs before the security chain and counts failed authentications (401) per client IP
+  (default 10/s, burst 20, `ESP_RATELIMIT_AUTHFAIL_*`). An IP with an empty bucket gets 429 before any token
+  is validated, so invalid-token floods are throttled. It is keyed on failures, not requests, so honest users
+  sharing a NAT are not held to the low anonymous limit.
+- Redis outages fail open and are bounded: 500ms connect timeout, no command queueing while disconnected,
+  and a cooldown (default 5s) during which Redis is skipped, so a dead Redis costs one slow call per
+  interval. Logging is once per 30s without stack traces, and the counter `esp.ratelimit.failopen` shows it.
 - Upstream connection failures surface as 503 `upstream-unavailable` problem+json; the
   WebMVC proxy otherwise rethrows them as raw I/O exceptions.
 - CORS is a `CorsConfigurationSource` bean named `corsConfigurationSource`; Spring Security
@@ -39,6 +46,7 @@ Use **Gateway Server WebMVC** on virtual threads (Java 25).
 
 - One request holds one virtual thread while proxying; fine at this scale, watch connection
   pool limits to upstreams under heavy load.
-- Throttling happens after JWT validation, so floods of invalid tokens are not rate-limited
-  by this filter; the edge proxy should cap those.
+- While one IP's auth-failure bucket is empty, even valid requests from that IP get 429 (the check
+  precedes token validation). That only happens during a flood from that address, and it recovers
+  as the bucket refills.
 - Newer features of the WebFlux server arrive first; check the WebMVC docs before relying on one.

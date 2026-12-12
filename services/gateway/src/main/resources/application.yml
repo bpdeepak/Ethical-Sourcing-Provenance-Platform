@@ -20,6 +20,9 @@ esp:
     anonymous:
       rate: ${ESP_RATELIMIT_ANONYMOUS_RATE:10}
       burst: ${ESP_RATELIMIT_ANONYMOUS_BURST:20}
+    authfail:
+      rate: ${ESP_RATELIMIT_AUTHFAIL_RATE:10}
+      burst: ${ESP_RATELIMIT_AUTHFAIL_BURST:20}
 management:
   endpoints:
     web:

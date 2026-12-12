@@ -1,16 +1,11 @@
 package com.ethicalsource.gateway;
 
-import io.github.bucket4j.distributed.ExpirationAfterWriteStrategy;
-import io.github.bucket4j.distributed.proxy.ProxyManager;
-import io.github.bucket4j.redis.lettuce.cas.LettuceBasedProxyManager;
+import io.lettuce.core.ClientOptions;
 import io.lettuce.core.RedisClient;
 import io.lettuce.core.RedisURI;
-import io.lettuce.core.codec.ByteArrayCodec;
-import io.lettuce.core.codec.RedisCodec;
-import io.lettuce.core.codec.StringCodec;
+import io.lettuce.core.SocketOptions;
+import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Duration;
-import java.util.concurrent.atomic.AtomicReference;
-import java.util.function.Supplier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
@@ -21,40 +16,41 @@ import org.springframework.context.annotation.Configuration;
 @EnableConfigurationProperties(RateLimitProperties.class)
 class RateLimitConfig {
 
-    // Spring Security's chain sits at -100; the limiter must run after it to see the JWT.
+    // Spring Security's chain sits at -100: the auth-failure check runs before it, the per-caller limit after.
+    private static final int REQUEST_ID = -200;
+    private static final int AUTH_FAILURE = -150;
     private static final int AFTER_SECURITY = 0;
-    private static final int BEFORE_SECURITY = -200;
 
     @Bean
     RedisClient redisClient(@Value("${spring.data.redis.host:localhost}") String host,
             @Value("${spring.data.redis.port:6379}") int port) {
-        return RedisClient.create(RedisURI.builder().withHost(host).withPort(port)
+        var client = RedisClient.create(RedisURI.builder().withHost(host).withPort(port)
                 .withTimeout(Duration.ofSeconds(1)).build());
-    }
-
-    // Connects on first use, so the gateway boots (and stays healthy) while Redis is down.
-    @Bean
-    Supplier<ProxyManager<String>> rateLimitProxyManager(RedisClient client) {
-        var holder = new AtomicReference<ProxyManager<String>>();
-        return () -> {
-            var existing = holder.get();
-            if (existing != null) {
-                return existing;
-            }
-            var connection = client.connect(RedisCodec.of(StringCodec.UTF8, ByteArrayCodec.INSTANCE));
-            ProxyManager<String> created = LettuceBasedProxyManager.builderFor(connection)
-                    .withExpirationStrategy(ExpirationAfterWriteStrategy
-                            .basedOnTimeForRefillingBucketUpToMax(Duration.ofMinutes(1)))
-                    .build();
-            return holder.compareAndSet(null, created) ? created : holder.get();
-        };
+        // Short connect timeout and no command queueing keep a dead Redis from stalling request threads.
+        client.setOptions(ClientOptions.builder()
+                .socketOptions(SocketOptions.builder().connectTimeout(Duration.ofMillis(500)).build())
+                .disconnectedBehavior(ClientOptions.DisconnectedBehavior.REJECT_COMMANDS)
+                .build());
+        return client;
     }
 
     @Bean
-    FilterRegistrationBean<RateLimitFilter> rateLimitFilter(Supplier<ProxyManager<String>> proxyManager,
-            RateLimitProperties props) {
+    RedisBuckets redisBuckets(RedisClient client, RateLimitProperties props, MeterRegistry registry) {
+        return new RedisBuckets(client, props.redisCooldown(), registry);
+    }
+
+    @Bean
+    FilterRegistrationBean<AuthFailureFilter> authFailureFilter(RedisBuckets buckets, RateLimitProperties props) {
         var registration = new FilterRegistrationBean<>(
-                new RateLimitFilter(proxyManager, props, new ClientKeyResolver(props.trustedProxies())));
+                new AuthFailureFilter(buckets, props, new ClientKeyResolver(props.trustedProxies())));
+        registration.setOrder(AUTH_FAILURE);
+        return registration;
+    }
+
+    @Bean
+    FilterRegistrationBean<RateLimitFilter> rateLimitFilter(RedisBuckets buckets, RateLimitProperties props) {
+        var registration = new FilterRegistrationBean<>(
+                new RateLimitFilter(buckets, props, new ClientKeyResolver(props.trustedProxies())));
         registration.setOrder(AFTER_SECURITY);
         return registration;
     }
@@ -62,7 +58,7 @@ class RateLimitConfig {
     @Bean
     FilterRegistrationBean<RequestIdFilter> requestIdFilter() {
         var registration = new FilterRegistrationBean<>(new RequestIdFilter());
-        registration.setOrder(BEFORE_SECURITY);
+        registration.setOrder(REQUEST_ID);
         return registration;
     }
 }
