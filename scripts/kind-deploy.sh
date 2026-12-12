@@ -60,10 +60,13 @@ kubectl -n "$NS" create secret generic esp-secrets --from-env-file="$tmp/esp-sec
 
 # CNPG reads role passwords from kubernetes.io/basic-auth secrets.
 basic_auth() { # <secret-name> <username> <password-key>
+  printf '%s' "$2" >"$tmp/username"
+  printf '%s' "$(env_value "$3")" >"$tmp/password"
   kubectl -n "$NS" create secret generic "$1" --type=kubernetes.io/basic-auth \
-    --from-literal=username="$2" --from-literal=password="$(env_value "$3")" \
+    --from-file=username="$tmp/username" --from-file=password="$tmp/password" \
     --dry-run=client -o yaml | kubectl apply -f -
   kubectl -n "$NS" label secret "$1" cnpg.io/reload=true --overwrite >/dev/null
+  rm -f "$tmp/username" "$tmp/password"
 }
 basic_auth postgres-superuser postgres POSTGRES_PASSWORD
 for db in "${DB_NAMES[@]}"; do basic_auth "$(role_secret "$db")" "$db" "$(db_key "$db")"; done
