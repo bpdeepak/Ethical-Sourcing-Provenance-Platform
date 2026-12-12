@@ -19,7 +19,8 @@ services:
       - postgres-data:/var/lib/postgresql
       - ../postgres/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d postgres"]
+      # -h forces TCP, which only comes up after the init scripts finish.
+      test: ["CMD-SHELL", "pg_isready -h localhost -U postgres -d risk_ml"]
       interval: 5s
       timeout: 3s
       retries: 20
