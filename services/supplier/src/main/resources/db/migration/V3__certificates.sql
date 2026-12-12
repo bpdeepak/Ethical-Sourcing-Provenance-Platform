@@ -13,9 +13,12 @@ CREATE TABLE certificate (
     verified_by         varchar(100),
     created_at          timestamptz  NOT NULL,
     version             bigint       NOT NULL,
-    CONSTRAINT certificate_dates_chk CHECK (valid_to > valid_from),
-    CONSTRAINT certificate_standard_number_uq UNIQUE (standard, certificate_number)
+    CONSTRAINT certificate_dates_chk CHECK (valid_to > valid_from)
 );
 
 CREATE INDEX certificate_supplier_id_idx ON certificate (supplier_id);
 CREATE INDEX certificate_status_valid_to_idx ON certificate (status, valid_to);
+
+-- Only live claims reserve a number, so a rejected or expired one cannot squat it
+CREATE UNIQUE INDEX certificate_live_number_uq ON certificate (standard, certificate_number)
+    WHERE status IN ('PENDING_VERIFICATION', 'VERIFIED');

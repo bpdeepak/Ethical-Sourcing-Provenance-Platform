@@ -22,6 +22,10 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 public class CertificateService {
 
+    // Statuses that reserve a (standard, number); mirrors the partial unique index in V3
+    private static final List<CertificateStatus> LIVE =
+            List.of(CertificateStatus.PENDING_VERIFICATION, CertificateStatus.VERIFIED);
+
     private final CertificateRepository certificates;
     private final SupplierRepository suppliers;
     private final Clock clock;
@@ -43,7 +47,7 @@ public class CertificateService {
                     "Supplier " + supplierId + " is rejected and cannot submit certificates");
         }
         var number = certificateNumber.strip();
-        if (certificates.existsByStandardAndCertificateNumber(standard, number)) {
+        if (certificates.existsByStandardAndCertificateNumberAndStatusIn(standard, number, LIVE)) {
             throw duplicate(standard, number);
         }
         var certificate = Certificate.submit(supplierId, standard, number, issuer, materials, validFrom, validTo,

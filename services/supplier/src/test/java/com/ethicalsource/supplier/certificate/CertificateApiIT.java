@@ -172,6 +172,19 @@ class CertificateApiIT {
     }
 
     @Test
+    void rejectedCertificateNumberCanBeSubmittedAgainByAnotherSupplier() throws Exception {
+        var squatter = createSupplier("Squatter Ltd");
+        var real = createSupplier("Real Ltd");
+        var cert = submit(squatter, "FREE-1");
+        mvc.perform(post("/api/suppliers/{id}/certificates/{c}/reject", squatter, cert).with(OFFICER)
+                        .contentType(MediaType.APPLICATION_JSON).content("""
+                                {"reason":"not theirs"}"""))
+                .andExpect(status().isOk());
+
+        submit(real, "FREE-1");
+    }
+
+    @Test
     void officerVerifiesOnceThenConflictsAndEventReachesKafka() throws Exception {
         var sup = createSupplier("Verify Ltd");
         var cert = submit(sup, "V-1");
@@ -183,7 +196,8 @@ class CertificateApiIT {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.type").value(Matchers.endsWith("illegal-state-transition")));
 
-        var records = KafkaOutboxITSupport.consume(kafka, sup, 2, Duration.ofSeconds(30));
+        var records = KafkaOutboxITSupport.consume(kafka, sup, 3, Duration.ofSeconds(10));
+        // Asking for 3 and waiting out the window proves the rejected re-verify emitted nothing
         assertThat(records).hasSize(2);
         var envelope = json.readTree(records.get(1).value());
         assertThat(envelope.get("type").asString()).isEqualTo("supplier.CertificateVerified");
