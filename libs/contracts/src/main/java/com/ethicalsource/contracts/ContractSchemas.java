@@ -2,6 +2,7 @@ package com.ethicalsource.contracts;
 
 import com.networknt.schema.dialect.Dialects;
 import com.networknt.schema.Error;
+import com.networknt.schema.OutputFormat;
 import com.networknt.schema.Schema;
 import com.networknt.schema.SchemaLocation;
 import com.networknt.schema.SchemaRegistry;
@@ -25,12 +26,18 @@ public final class ContractSchemas {
         Schema payloadSchema = load(type + ".v" + version + ".json", true);
         Schema envelopeSchema = load("envelope.v1.json", false);
 
-        List<String> errors = messages(envelopeSchema.validate(envelope));
+        List<String> errors = messages(check(envelopeSchema, envelope));
         JsonNode payload = envelope.get("payload");
         if (payload != null && payload.isObject()) {
-            messages(payloadSchema.validate(payload)).stream().map(m -> "payload: " + m).forEach(errors::add);
+            messages(check(payloadSchema, payload)).stream().map(m -> "payload: " + m).forEach(errors::add);
         }
         return errors;
+    }
+
+    // 2020-12 treats format as an annotation unless assertions are switched on
+    private static List<Error> check(Schema schema, JsonNode node) {
+        return schema.validate(node, OutputFormat.DEFAULT,
+                ctx -> ctx.executionConfig(cfg -> cfg.formatAssertionsEnabled(true)));
     }
 
     private static List<String> messages(List<Error> errors) {

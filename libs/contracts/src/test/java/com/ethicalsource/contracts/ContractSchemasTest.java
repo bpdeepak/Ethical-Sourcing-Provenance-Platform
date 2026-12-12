@@ -83,6 +83,30 @@ class ContractSchemasTest {
     }
 
     @Test
+    void malformedEventIdIsRejected() throws IOException {
+        ObjectNode envelope = (ObjectNode) read("SupplierApproved");
+        envelope.put("eventId", "not-a-uuid");
+
+        assertThat(ContractSchemas.validate("supplier.SupplierApproved", 1, envelope)).isNotEmpty();
+    }
+
+    @Test
+    void malformedOccurredAtIsRejected() throws IOException {
+        ObjectNode envelope = (ObjectNode) read("SupplierApproved");
+        envelope.put("occurredAt", "yesterday");
+
+        assertThat(ContractSchemas.validate("supplier.SupplierApproved", 1, envelope)).isNotEmpty();
+    }
+
+    @Test
+    void malformedCertificateDateIsRejected() throws IOException {
+        ObjectNode envelope = (ObjectNode) read("CertificateVerified");
+        ((ObjectNode) envelope.get("payload")).put("validTo", "tomorrow");
+
+        assertThat(ContractSchemas.validate("supplier.CertificateVerified", 1, envelope)).isNotEmpty();
+    }
+
+    @Test
     void unknownVersionThrows() throws IOException {
         JsonNode envelope = read("SupplierApproved");
 
