@@ -16,6 +16,7 @@ class TrustEventsListener {
         this.service = service;
     }
 
+    // The event must be published inside a transaction, or this listener never fires and the event is dropped.
     // No transaction of its own: each retry attempt in apply() is the only transaction and connection in flight.
     // The registry still tracks and completes @TransactionalEventListener methods.
     @Async

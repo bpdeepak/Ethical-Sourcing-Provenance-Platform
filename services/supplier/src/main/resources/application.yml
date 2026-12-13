@@ -18,6 +18,11 @@ spring:
       jdbc:
         schema-initialization:
           enabled: false
+      # Crashed in-flight publications become FAILED so the resubmitter can pick them up
+      staleness:
+        published: 5m
+        processing: 5m
+        resubmitted: 5m
 namastack:
   outbox:
     retry:
@@ -32,6 +37,10 @@ namastack:
       schema-initialization:
         enabled: false
 esp:
+  trust:
+    resubmit:
+      interval: 5m
+      min-age: 5m
   security:
     public-paths: /api/suppliers/v3/api-docs/**
 springdoc:
