@@ -1,13 +1,16 @@
 package com.ethicalsource.provenance.ethics;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.TreeSet;
 import java.util.UUID;
 import java.util.concurrent.Callable;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -27,10 +30,13 @@ public class EligibilityGate {
 
     private final SupplierEligibilityClient client;
     private final CircuitBreakerFactory<?, ?> breakers;
+    private final Duration deadline;
 
-    EligibilityGate(SupplierEligibilityClient client, CircuitBreakerFactory<?, ?> breakers) {
+    EligibilityGate(SupplierEligibilityClient client, CircuitBreakerFactory<?, ?> breakers,
+            SupplierClientProperties props) {
         this.client = client;
         this.breakers = breakers;
+        this.deadline = props.gateTimeout();
     }
 
     private sealed interface Lookup {
@@ -51,6 +57,11 @@ public class EligibilityGate {
 
     /** Returns normally when every call says eligible; throws 422 on any rejection, 503 if any call failed. */
     public void require(EthicalSubject subject) {
+        // A subject that names nothing to check must not pass by default.
+        if (subject.actorSupplierId() == null || subject.siteId() == null || subject.materials().isEmpty()) {
+            throw new IllegalStateException("EthicalSubject needs an actor, a site and at least one material: "
+                    + subject);
+        }
         CircuitBreaker breaker = breakers.create("supplier");
         List<String> materials = new TreeSet<>(subject.materials()).stream().toList();
         String recipient = subject.recipientSupplierId();
@@ -59,20 +70,23 @@ public class EligibilityGate {
         for (String material : materials) {
             tasks.add(() -> actorOutcome(breaker, subject.actorSupplierId(), material, subject.siteId()));
         }
-        if (recipient != null && !materials.isEmpty()) {
+        if (recipient != null) {
             tasks.add(() -> recipientOutcome(breaker, recipient, materials.getFirst()));
         }
 
         var reasons = new TreeSet<String>();
         boolean unavailable = false;
         try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
-            for (Future<Outcome> f : executor.invokeAll(tasks)) {
+            for (Future<Outcome> f : executor.invokeAll(tasks, deadline.toNanos(), TimeUnit.NANOSECONDS)) {
                 try {
                     Outcome outcome = f.get();
                     unavailable |= outcome.failed();
                     reasons.addAll(outcome.reasons());
                 } catch (ExecutionException e) {
                     log.warn("Eligibility check failed unexpectedly", e.getCause());
+                    unavailable = true;
+                } catch (CancellationException e) {
+                    log.warn("Eligibility check exceeded the {} gate deadline", deadline);
                     unavailable = true;
                 }
             }

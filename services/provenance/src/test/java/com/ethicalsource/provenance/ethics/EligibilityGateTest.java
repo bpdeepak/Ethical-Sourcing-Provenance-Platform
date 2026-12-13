@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
 import io.github.resilience4j.timelimiter.TimeLimiterRegistry;
 import java.net.SocketTimeoutException;
+import java.time.Duration;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -20,6 +21,8 @@ import org.springframework.web.client.ResourceAccessException;
 class EligibilityGateTest {
 
     private static final UUID SITE = UUID.randomUUID();
+    private static final SupplierClientProperties PROPS = new SupplierClientProperties("http://unused",
+            Duration.ofSeconds(1), Duration.ofSeconds(2), Duration.ofMillis(300));
 
     private record Subject(String actorSupplierId, Set<String> materials, UUID siteId, String recipientSupplierId)
             implements EthicalSubject {}
@@ -41,7 +44,7 @@ class EligibilityGateTest {
         var props = new Resilience4JConfigurationProperties();
         props.setDisableTimeLimiter(true);
         return new EligibilityGate(client, new Resilience4JCircuitBreakerFactory(CircuitBreakerRegistry.ofDefaults(),
-                TimeLimiterRegistry.ofDefaults(), null, props));
+                TimeLimiterRegistry.ofDefaults(), null, props), PROPS);
     }
 
     @Test
@@ -114,5 +117,38 @@ class EligibilityGateTest {
         gate.require(new Subject("SUP-1", Set.of("COTTON"), SITE, "SUP-2"));
 
         assertThat(sites).containsEntry("SUP-1", SITE).containsEntry("SUP-2", new UUID(0, 0));
+    }
+
+    @Test
+    void emptyMaterialsIsAProgrammingErrorNotAPass() {
+        var gate = gate((id, m, s) -> answer(true));
+
+        assertThatThrownBy(() -> gate.require(new Subject("SUP-1", Set.of(), SITE, "SUP-2")))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void missingSiteOrActorIsAProgrammingError() {
+        var gate = gate((id, m, s) -> answer(true));
+
+        assertThatThrownBy(() -> gate.require(new Subject("SUP-1", Set.of("COTTON"), null, null)))
+                .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> gate.require(new Subject(null, Set.of("COTTON"), SITE, null)))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void callsPastTheGateDeadlineFailClosed() {
+        var gate = gate((id, m, s) -> {
+            try {
+                Thread.sleep(5_000);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new IllegalStateException(e);
+            }
+            return answer(true);
+        });
+
+        assertThatThrownBy(() -> gate.require(subject("COTTON"))).isInstanceOf(SupplierUnavailableException.class);
     }
 }

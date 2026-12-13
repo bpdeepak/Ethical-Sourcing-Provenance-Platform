@@ -7,6 +7,7 @@ import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
 import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
 import static com.github.tomakehurst.wiremock.client.WireMock.get;
 import static com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor;
+import static com.github.tomakehurst.wiremock.client.WireMock.post;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathMatching;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -26,6 +27,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.security.oauth2.client.OAuth2AuthorizedClientService;
 import org.springframework.test.web.servlet.MvcResult;
 import tools.jackson.databind.JsonNode;
 
@@ -36,6 +38,7 @@ class EthicalCheckIT extends ProvenanceIT {
     @Autowired JdbcClient jdbc;
     @Autowired CircuitBreakerRegistry breakers;
     @Autowired HikariDataSource dataSource;
+    @Autowired OAuth2AuthorizedClientService authorizedClients;
 
     @BeforeEach
     @AfterEach
@@ -223,5 +226,22 @@ class EthicalCheckIT extends ProvenanceIT {
                 assertThat(f.get().getResponse().getStatus()).isEqualTo(503);
             }
         }
+    }
+
+    @Test
+    void hungTokenEndpointFailsClosedQuickly() throws Exception {
+        stubEligible("SUP-E14");
+        // The service token is cached across tests, so force a fresh fetch.
+        authorizedClients.removeAuthorizedClient("esp-provenance", "esp-provenance");
+        WIREMOCK.stubFor(post(urlPathEqualTo("/realms/esp/protocol/openid-connect/token")).atPriority(1)
+                .willReturn(aResponse().withFixedDelay(5000).withStatus(200)));
+        long start = System.nanoTime();
+
+        MvcResult r = create("SUP-E14", createBody(UUID.randomUUID(), 5));
+
+        assertThat(r.getResponse().getStatus()).isEqualTo(503);
+        assertThat((System.nanoTime() - start) / 1_000_000).isLessThan(4000);
+        assertThat(events("SUP-E14")).isZero();
+        authorizedClients.removeAuthorizedClient("esp-provenance", "esp-provenance");
     }
 }
