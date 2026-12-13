@@ -70,4 +70,33 @@ class VisibilityIT extends ProvenanceIT {
         read(officer(), cotton).andExpect(status().isOk());
         read(officer(), java.util.UUID.randomUUID().toString()).andExpect(status().isNotFound());
     }
+
+    @Test
+    void formerHoldersSeeOnlyHistoryUpToTheirOwnLastEvent() throws Exception {
+        String bale = create(mvc, json, supplier("SUP-V1"), "cotton");
+        ship(mvc, json, supplier("SUP-V1"), bale, "SUP-V2");
+        receive(mvc, json, supplier("SUP-V2"), bale);
+        ship(mvc, json, supplier("SUP-V2"), bale, "SUP-V3");
+        receive(mvc, json, supplier("SUP-V3"), bale);
+
+        var first = detail(supplier("SUP-V1"), bale);
+        var former = detail(supplier("SUP-V2"), bale);
+        var holder = detail(supplier("SUP-V3"), bale);
+        var officerView = detail(officer(), bale);
+
+        org.assertj.core.api.Assertions.assertThat(first.get("events")).hasSize(2);
+        org.assertj.core.api.Assertions.assertThat(first.get("asset").get("holderSupplierId").isNull()).isTrue();
+        org.assertj.core.api.Assertions.assertThat(first.get("asset").get("consignedTo").isNull()).isTrue();
+        org.assertj.core.api.Assertions.assertThat(former.get("events")).hasSize(4);
+        org.assertj.core.api.Assertions.assertThat(former.get("asset").get("holderSupplierId").isNull()).isTrue();
+        org.assertj.core.api.Assertions.assertThat(holder.get("events")).hasSize(5);
+        org.assertj.core.api.Assertions.assertThat(holder.get("asset").get("holderSupplierId").asString())
+                .isEqualTo("SUP-V3");
+        org.assertj.core.api.Assertions.assertThat(officerView.get("events")).hasSize(5);
+    }
+
+    private tools.jackson.databind.JsonNode detail(RequestPostProcessor who, String id) throws Exception {
+        return json.readTree(read(who, id).andExpect(status().isOk()).andReturn().getResponse()
+                .getContentAsString());
+    }
 }

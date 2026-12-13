@@ -24,7 +24,8 @@ public class AssetQueries {
     public static final int DEFAULT_PAGE_SIZE = 20;
     public static final int MAX_PAGE_SIZE = 100;
 
-    public record AssetSummary(UUID id, String material, BigDecimal quantity, String unit, String holderSupplierId,
+    public record AssetSummary(UUID id, String material, BigDecimal quantity, String unit,
+            @Nullable String holderSupplierId,
             UUID siteId, AssetStatus status, @Nullable String consignedTo, String headHash, Instant createdAt) {}
 
     public record EventView(UUID eventId, LedgerType type, String actorSupplierId, @Nullable UUID siteId,
@@ -52,22 +53,35 @@ public class AssetQueries {
         }
     }
 
+    /** Former holders see only history up to their own last event, and no custody beyond themselves. */
     public AssetDetail get(CurrentUser user, UUID assetId) {
         requireVisible(user, assetId);
         AssetSummary asset = jdbc.sql(SELECT_ASSET + " WHERE id = :id").param("id", assetId)
                 .query(AssetQueries::summary).single();
-        List<EventView> events = jdbc.sql("""
-                SELECT e.id, e.type, e.actor_supplier_id, e.site_id, e.occurred_at, e.hash, e.prev_hashes, ea.role
+        record Row(long seq, EventView view) {}
+        List<Row> rows = jdbc.sql("""
+                SELECT e.seq, e.id, e.type, e.actor_supplier_id, e.site_id, e.occurred_at, e.hash, e.prev_hashes,
+                    ea.role
                 FROM ledger_event e JOIN ledger_event_asset ea ON ea.event_id = e.id
                 WHERE ea.asset_id = :id ORDER BY e.seq DESC""").param("id", assetId)
-                .query((rs, i) -> new EventView(rs.getObject("id", UUID.class),
+                .query((rs, i) -> new Row(rs.getLong("seq"), new EventView(rs.getObject("id", UUID.class),
                         LedgerType.valueOf(rs.getString("type")), rs.getString("actor_supplier_id"),
                         rs.getObject("site_id", UUID.class),
                         rs.getObject("occurred_at", OffsetDateTime.class).toInstant(), rs.getString("hash").strip(),
                         List.of((String[]) rs.getArray("prev_hashes").getArray()),
-                        AssetRole.valueOf(rs.getString("role"))))
+                        AssetRole.valueOf(rs.getString("role")))))
                 .list();
-        return new AssetDetail(asset, events);
+        String self = user.supplierId();
+        boolean full = user.has(Role.OFFICER) || self.equals(asset.holderSupplierId())
+                || self.equals(asset.consignedTo());
+        if (full) {
+            return new AssetDetail(asset, rows.stream().map(Row::view).toList());
+        }
+        long cutoff = rows.stream().filter(r -> self.equals(r.view().actorSupplierId())).mapToLong(Row::seq)
+                .max().orElse(Long.MIN_VALUE);
+        var redacted = new AssetSummary(asset.id(), asset.material(), asset.quantity(), asset.unit(), null,
+                asset.siteId(), asset.status(), null, asset.headHash(), asset.createdAt());
+        return new AssetDetail(redacted, rows.stream().filter(r -> r.seq() <= cutoff).map(Row::view).toList());
     }
 
     public AssetPage list(CurrentUser user, @Nullable String holder, @Nullable String status,
