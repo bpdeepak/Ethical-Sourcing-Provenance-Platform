@@ -18,6 +18,7 @@ dependencies {
     runtimeOnly("org.postgresql:postgresql")
     compileOnly("org.jspecify:jspecify")
 
+    testImplementation(testFixtures(project(":libs:platform-starter")))
     testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
     testImplementation("org.springframework.boot:spring-boot-testcontainers")
     testImplementation("org.springframework.boot:spring-boot-starter-data-jdbc-test")
@@ -25,4 +26,10 @@ dependencies {
     testImplementation(libs.testcontainers.kafka)
     testImplementation("org.awaitility:awaitility")
     testImplementation(libs.testcontainers.keycloak)
+}
+
+tasks.test {
+    // Deleting a snapshot must rerun the test that recreates or checks it
+    inputs.files(fileTree(rootProject.layout.projectDirectory.dir("frontend/openapi")))
+        .withPropertyName("openApiSnapshots")
 }

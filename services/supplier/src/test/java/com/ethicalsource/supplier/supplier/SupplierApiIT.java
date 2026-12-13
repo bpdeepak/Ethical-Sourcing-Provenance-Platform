@@ -14,6 +14,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.ethicalsource.platform.test.OpenApiSnapshot;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;

@@ -1,4 +1,4 @@
-package com.ethicalsource.supplier.supplier;
+package com.ethicalsource.platform.test;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -8,7 +8,7 @@ import tools.jackson.databind.SerializationFeature;
 import tools.jackson.databind.json.JsonMapper;
 
 /** Compares a service's OpenAPI document with the committed snapshot the SPA client is generated from. */
-final class OpenApiSnapshot {
+public final class OpenApiSnapshot {
 
     private static final JsonMapper MAPPER = JsonMapper.builder()
             .enable(SerializationFeature.INDENT_OUTPUT)
@@ -17,7 +17,7 @@ final class OpenApiSnapshot {
 
     private OpenApiSnapshot() {}
 
-    static void verify(String service, String apiDocs) throws IOException {
+    public static void verify(String service, String apiDocs) throws IOException {
         var actual = normalise(apiDocs);
         var file = repoRoot().resolve("frontend/openapi/" + service + ".json");
         if (Boolean.getBoolean("esp.openapi.update")) {

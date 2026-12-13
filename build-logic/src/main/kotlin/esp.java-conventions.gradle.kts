@@ -19,8 +19,7 @@ tasks.withType<Test>().configureEach {
     // Gradle does not forward -D to test workers; the OpenAPI snapshot tests read this flag.
     val updateSnapshots = providers.systemProperty("esp.openapi.update").orElse("false")
     inputs.property("esp.openapi.update", updateSnapshots)
-    inputs.files(fileTree(rootProject.layout.projectDirectory.dir("frontend/openapi")))
-        .withPropertyName("openApiSnapshots")
+    outputs.upToDateWhen { !updateSnapshots.get().toBoolean() }
     systemProperty("esp.openapi.update", updateSnapshots.get())
 }
 
