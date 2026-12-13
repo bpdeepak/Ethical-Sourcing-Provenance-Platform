@@ -26,9 +26,11 @@ const unique = <T>(items: T[]) => [...new Set(items)];
 function transformSteps(graph: LineageGraph): Step[] {
   const nodes = byId(graph.nodes);
   const events = groupBy(graph.edges, (e) => e.eventId);
-  return [...events.values()].map((edges) => {
+  return [...events.values()].flatMap((edges) => {
     const pick = (ids: string[]) => unique(ids).flatMap((id) => nodes.get(id) ?? []);
     const outputs = pick(edges.map((e) => e.child));
+    // An event whose outputs are not among the nodes cannot be placed, so it is left out.
+    if (outputs.length === 0) return [];
     const first = edges[0]!;
     return {
       depth: Math.min(...outputs.map((n) => n.depth)),

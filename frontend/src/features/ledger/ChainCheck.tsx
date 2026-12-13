@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Clock, ShieldAlert, ShieldCheck } from "lucide-react";
+import { CircleAlert, Clock, ShieldAlert, ShieldCheck } from "lucide-react";
 import { provenanceApi } from "@/api/client";
 import { ProblemNotice } from "@/ui/ProblemNotice";
 import { formatClock, shortId } from "@/ui/format";
@@ -11,12 +11,20 @@ const reasonCopy: Record<string, string> = {
   HEAD_MISMATCH: "asset's latest link does not match its last event",
 };
 
-export function ChainCheck({ assetId }: { assetId: string }) {
+type Props = {
+  assetId: string;
+  /** The asset's own events, in order; lets a failed check point at the broken one. */
+  events?: { eventId: string }[];
+};
+
+export function ChainCheck({ assetId, events }: Props) {
   const { data, error, isFetching, dataUpdatedAt, refetch } = useQuery({
     queryKey: ["verify", assetId],
     // A verification is only meaningful when fresh, so never reuse a cached answer.
     staleTime: 0,
     gcTime: 0,
+    // The user has Re-verify; the global 503 retries would only prolong "checking".
+    retry: false,
     queryFn: async () => {
       const { data } = await provenanceApi.GET("/api/provenance/assets/{id}/verify", {
         params: { path: { id: assetId } },
@@ -27,6 +35,8 @@ export function ChainCheck({ assetId }: { assetId: string }) {
   });
 
   const checking = isFetching;
+  const brokenIndex = events?.findIndex((e) => e.eventId === data?.firstBroken?.eventId) ?? -1;
+  const brokenAt = brokenIndex >= 0 ? brokenIndex + 1 : undefined;
   const failedToRun = error && !checking;
   const button = (
     <button
@@ -42,7 +52,7 @@ export function ChainCheck({ assetId }: { assetId: string }) {
   let heading = failedToRun ? "Chain check did not finish" : "Chain check";
   let sub: string | undefined;
   let tone = failedToRun ? "text-negative" : "text-text-2";
-  let Icon = Clock;
+  let Icon = failedToRun ? CircleAlert : Clock;
   if (checking) {
     heading = "Checking chain…";
     sub = "This takes a moment";
@@ -60,6 +70,7 @@ export function ChainCheck({ assetId }: { assetId: string }) {
     tone = "text-negative";
     Icon = ShieldAlert;
     const b = data.firstBroken;
+    if (brokenAt) heading = `${heading} at event ${brokenAt}`;
     const why = b
       ? `Event ${shortId(b.eventId)}: ${reasonCopy[b.reason] ?? b.reason}`
       : "Chain is broken";
@@ -92,6 +103,9 @@ export function ChainCheck({ assetId }: { assetId: string }) {
       {failedToRun && <ProblemNotice problem={error} onRetry={() => void refetch()} />}
       {data?.valid && !checking && data.eventsChecked != null && data.eventsChecked > 0 && (
         <ChainStrip events={data.eventsChecked} />
+      )}
+      {data && !data.valid && !checking && brokenAt && events && (
+        <ChainStrip events={events.length} brokenAt={brokenAt} />
       )}
     </section>
   );

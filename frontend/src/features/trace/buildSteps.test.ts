@@ -62,4 +62,10 @@ describe("buildSteps", () => {
     });
     expect(steps[0]!.outputs).toHaveLength(2);
   });
+
+  it("skipsAnEventWhoseOutputsAreMissingFromTheNodes", () => {
+    const g = graph([node(1, { depth: 0 }), node(2, { depth: 1 })], [edge(2, 99, 50)]);
+    expect(() => buildSteps(g)).not.toThrow();
+    expect(buildSteps(g).every((s) => Number.isFinite(s.depth))).toBe(true);
+  });
 });

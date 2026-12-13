@@ -22,6 +22,7 @@ const useDirectoryResponse = (entries: unknown[]) =>
 describe("TraceList", () => {
   it("redactedFieldsAreNeverFilledFromDirectory", async () => {
     useDirectoryResponse(directory);
+    // Node 2 is visible and held by the directory-known SUP-9, so a fallback could leak that name into node 1.
     const g: LineageGraph = {
       root: uuid(1),
       nodes: [
@@ -31,15 +32,23 @@ describe("TraceList", () => {
           originSiteId: null,
           originType: "CREATE",
         }),
+        node(2, {
+          status: "ACTIVE",
+          quantity: 250,
+          holderSupplierId: "SUP-9",
+          originAt: "2026-12-07T08:14:00Z",
+        }),
       ],
       edges: [],
     };
     renderWithClient(<TraceList graph={g} direction="back" />);
-    // Names resolve for the actor, so the directory has loaded by the time this appears.
-    expect(await screen.findByText("Green Valley Cotton Co-op")).toBeInTheDocument();
-    expect(screen.getAllByText("Not visible to you").length).toBeGreaterThanOrEqual(1);
-    expect(screen.queryByText("Secret Holder Ltd")).not.toBeInTheDocument();
-    expect(screen.queryByText("Green Valley Farm")).not.toBeInTheDocument();
+    expect(await screen.findByText(/Secret Holder Ltd/)).toBeInTheDocument();
+    const redacted = screen.getByText(/Holder of the 500 kg/);
+    expect(redacted).toHaveTextContent("Not visible to you");
+    expect(redacted).not.toHaveTextContent("Secret Holder Ltd");
+    expect(screen.getAllByText(/Secret Holder Ltd/)).toHaveLength(1);
+    expect(screen.queryByText("Green Valley Farm")).toBeInTheDocument();
+    expect(screen.getAllByText("Not visible to you").length).toBeGreaterThanOrEqual(2);
   });
 
   it("unknownSupplierShowsIdInMono", async () => {
