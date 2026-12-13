@@ -49,6 +49,7 @@ class CertificateApiIT {
     @Autowired MockMvc mvc;
     @Autowired JdbcClient jdbc;
     @Autowired ObjectMapper json;
+    @Autowired CertificateExpiryJob expiryJob;
 
     private static RequestPostProcessor token(String role, String supplierId) {
         return jwt().jwt(j -> {
@@ -196,8 +197,8 @@ class CertificateApiIT {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.type").value(Matchers.endsWith("illegal-state-transition")));
 
-        var records = KafkaOutboxITSupport.consume(kafka, sup, 3, Duration.ofSeconds(10));
         // Asking for 3 and waiting out the window proves the rejected re-verify emitted nothing
+        var records = KafkaOutboxITSupport.consume(kafka, sup, 3, Duration.ofSeconds(30));
         assertThat(records).hasSize(2);
         var envelope = json.readTree(records.get(1).value());
         assertThat(envelope.get("type").asString()).isEqualTo("supplier.CertificateVerified");
@@ -206,6 +207,20 @@ class CertificateApiIT {
         assertThat(envelope.get("payload").get("materials").get(0).asString()).isEqualTo("COTTON");
         assertThat(LocalDate.parse(envelope.get("payload").get("validTo").asString()))
                 .isEqualTo(LocalDate.of(2030, 1, 1));
+    }
+
+    @Test
+    void expiredCertificateFreesItsNumberForResubmission() throws Exception {
+        var sup = createSupplier("Expire Free Ltd");
+        var cert = submit(sup, "EXP-1");
+        mvc.perform(post("/api/suppliers/{id}/certificates/{c}/verify", sup, cert).with(OFFICER))
+                .andExpect(status().isOk());
+
+        expiryJob.expireDue(LocalDate.of(2031, 1, 1));
+
+        mvc.perform(post("/api/suppliers/{id}/certificates", sup).with(OFFICER)
+                        .contentType(MediaType.APPLICATION_JSON).content(certJson("EXP-1", "2026-01-01", "2030-01-01")))
+                .andExpect(status().isCreated());
     }
 
     @Test
