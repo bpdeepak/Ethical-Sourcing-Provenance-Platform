@@ -13,7 +13,9 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Locale;
+import java.util.UUID;
 import java.util.regex.Pattern;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -34,7 +36,8 @@ public class EligibilityService {
         this.clock = clock;
     }
 
-    public Eligibility check(CurrentUser user, String supplierId, String rawMaterial) {
+    public Eligibility check(CurrentUser user, String supplierId, String rawMaterial,
+            @Nullable UUID siteId) {
         user.requireAny(SERVICE, OFFICER);
         var material = normalise(rawMaterial);
         var supplier = suppliers.findById(supplierId)
@@ -55,6 +58,9 @@ public class EligibilityService {
         }
         if (valid.isEmpty()) {
             reasons.add("NO_VALID_CERTIFICATE_FOR_MATERIAL");
+        }
+        if (siteId != null && !supplier.ownsSite(siteId)) {
+            reasons.add("SITE_NOT_OWNED");
         }
         return new Eligibility(supplierId, material, reasons.isEmpty(), supplier.getStatus().name(), reasons, valid,
                 now);

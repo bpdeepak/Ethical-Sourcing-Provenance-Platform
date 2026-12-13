@@ -47,6 +47,32 @@ services:
       keycloak:
         condition: service_healthy
 
+  provenance:
+    <<: *java-service
+    image: esp/provenance:latest
+    build:
+      context: ../..
+      dockerfile: deploy/docker/java-service.Dockerfile
+      args:
+        SERVICE: provenance
+    env_file:
+      - ../config/common.env
+      - ../config/env/compose.env
+      - ../config/provenance.env
+    environment:
+      <<: *java-env
+      PROVENANCE_DB_PASSWORD: ${PROVENANCE_DB_PASSWORD:?set PROVENANCE_DB_PASSWORD in .env}
+      PROVENANCE_CLIENT_SECRET: ${PROVENANCE_CLIENT_SECRET:?set PROVENANCE_CLIENT_SECRET in .env}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+      supplier:
+        condition: service_healthy
+
   gateway:
     <<: *java-service
     image: esp/gateway:latest
@@ -67,4 +93,6 @@ services:
       keycloak:
         condition: service_healthy
       supplier:
+        condition: service_healthy
+      provenance:
         condition: service_healthy

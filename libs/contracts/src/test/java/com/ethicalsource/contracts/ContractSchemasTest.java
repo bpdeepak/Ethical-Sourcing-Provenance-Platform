@@ -141,6 +141,43 @@ class ContractSchemasTest {
     }
 
     @Test
+    void numericQuantityIsRejected() throws IOException {
+        ObjectNode envelope = (ObjectNode) read("LedgerEventRecorded");
+        ((ObjectNode) envelope.get("payload").get("assets").get(0)).put("quantity", 100.5);
+
+        assertThat(ContractSchemas.validate("provenance.LedgerEventRecorded", 1, envelope))
+                .anyMatch(e -> e.contains("quantity"));
+    }
+
+    @Test
+    void unknownAssetRoleIsRejected() throws IOException {
+        ObjectNode envelope = (ObjectNode) read("LedgerEventRecorded");
+        ((ObjectNode) envelope.get("payload").get("assets").get(0)).put("role", "OTHER");
+
+        assertThat(ContractSchemas.validate("provenance.LedgerEventRecorded", 1, envelope)).isNotEmpty();
+    }
+
+    @Test
+    void shortHashIsRejected() throws IOException {
+        ObjectNode envelope = (ObjectNode) read("LedgerEventRecorded");
+        ((ObjectNode) envelope.get("payload")).put("hash", "a".repeat(63));
+
+        assertThat(ContractSchemas.validate("provenance.LedgerEventRecorded", 1, envelope)).isNotEmpty();
+    }
+
+    @Test
+    void nullSiteIsRejectedUnlessCancelShipment() throws IOException {
+        ObjectNode envelope = (ObjectNode) read("LedgerEventRecorded");
+        ObjectNode payload = (ObjectNode) envelope.get("payload");
+        payload.putNull("siteId");
+
+        assertThat(ContractSchemas.validate("provenance.LedgerEventRecorded", 1, envelope)).isNotEmpty();
+
+        payload.put("ledgerType", "CANCEL_SHIPMENT");
+        assertThat(ContractSchemas.validate("provenance.LedgerEventRecorded", 1, envelope)).isEmpty();
+    }
+
+    @Test
     void everyEventTypeConstantHasASchemaFile() {
         assertThat(eventTypes()).isNotEmpty().allSatisfy(type ->
                 assertThat(getClass().getResource("/schemas/" + type + ".v1.json"))

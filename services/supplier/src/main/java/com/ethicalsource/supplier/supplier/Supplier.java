@@ -137,6 +137,10 @@ public class Supplier {
         touch();
     }
 
+    public boolean ownsSite(UUID siteId) {
+        return sites.stream().anyMatch(s -> s.getId().equals(siteId));
+    }
+
     private Site findSite(UUID siteId) {
         return sites.stream().filter(s -> s.getId().equals(siteId)).findFirst()
                 .orElseThrow(() -> new NotFoundException("Unknown site " + siteId));

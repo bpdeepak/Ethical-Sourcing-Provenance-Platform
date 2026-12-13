@@ -8,6 +8,7 @@ for pair in \
   config.env=deploy/config/env/kind.env \
   gateway.config.service=deploy/config/gateway.env \
   supplier.config.service=deploy/config/supplier.env \
+  provenance.config.service=deploy/config/provenance.env \
   keycloak.realm=deploy/keycloak/realm-esp.json; do
   echo "--set-file=${pair%%=*}=${base}${pair#*=}"
 done

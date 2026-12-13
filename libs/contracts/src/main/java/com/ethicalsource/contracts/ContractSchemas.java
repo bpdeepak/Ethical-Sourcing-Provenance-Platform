@@ -49,7 +49,7 @@ public final class ContractSchemas {
     }
 
     private static List<String> messages(List<Error> errors) {
-        return new ArrayList<>(errors.stream().map(Error::getMessage).toList());
+        return new ArrayList<>(errors.stream().map(e -> e.getInstanceLocation() + ": " + e.getMessage()).toList());
     }
 
     private static Schema load(String file, boolean unknownIsCallerError) {

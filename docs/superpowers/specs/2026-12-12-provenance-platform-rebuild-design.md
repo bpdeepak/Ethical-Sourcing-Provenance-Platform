@@ -311,9 +311,8 @@ tested and documented. Kubernetes is **required**, not a stretch goal.
 - **LLM in tests.** CI and E2E run against recorded LLM responses (WireMock stub of the
   OpenAI-compatible/Gemini endpoints). Live providers are used for the demo and the nightly eval
   job. Ollama is the offline fallback, not required.
-- **Repo start and branching.** A long-lived `rebuild` branch (cut from `main`) is the
-  integration branch for the new platform; each phase/feature is a short-lived branch off
-  `rebuild` (e.g. `feat/phase-1-foundation`) merged back by the owner. The old
+- **Repo start and branching.** Each phase is a short-lived branch (e.g. `feat/phase-1-foundation`) merged
+  by the owner as a pull request straight into `main`; the `rebuild` integration branch is obsolete. The old
   `ethical-sourcing-platform/` directory is deleted in the first commit of phase 1 and all new
   code sits at the repo root; `BLUEPRINT.MD`/`IMPLEMENTATION-GUIDE.MD`
   move to `docs/history/`.

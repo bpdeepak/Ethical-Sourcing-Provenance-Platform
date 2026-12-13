@@ -10,6 +10,7 @@ esp:
     public-paths: /api/public/**
   routes:
     supplier-url: ${SUPPLIER_URL:http://supplier:8080}
+    provenance-url: ${PROVENANCE_URL:http://provenance:8080}
   cors:
     allowed-origins: ${ESP_CORS_ALLOWED_ORIGINS:}
   ratelimit:

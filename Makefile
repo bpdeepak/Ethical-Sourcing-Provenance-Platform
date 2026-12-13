@@ -15,7 +15,7 @@ test:
 infra-up:
 	docker compose up -d --wait
 
-# Whole stack (infra + gateway + supplier); .env is created from the template on first run
+# Whole stack (infra + gateway + supplier + provenance); .env is created from the template on first run
 up:
 	test -f .env || cp .env.example .env
 	docker compose up -d --build --wait
@@ -31,7 +31,7 @@ smoke:
 logs:
 	docker compose logs -f --tail=100
 
-# Idempotent demo supplier (SUP-001); needs the stack up
+# Idempotent demo data (four suppliers and the cotton-to-garment chain); needs the stack up
 seed:
 	./scripts/seed-demo.sh http://localhost:$${GATEWAY_HOST_PORT:-8080} http://localhost:$${KEYCLOAK_HOST_PORT:-8180}
 

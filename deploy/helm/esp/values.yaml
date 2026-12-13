@@ -29,6 +29,17 @@ supplier:
     requests: {cpu: 100m, memory: 384Mi}
     limits: {memory: 640Mi}
 
+provenance:
+  fullnameOverride: provenance
+  image: {repository: esp/provenance}
+  sharedConfigMaps: [esp-common, esp-env]
+  secretEnv: [PROVENANCE_DB_PASSWORD, PROVENANCE_CLIENT_SECRET]
+  waitFor: ["postgres:5432", "kafka:9092", "keycloak:8080", "supplier:8080"]
+  waitForDb: {host: postgres, port: 5432, name: provenance, user: provenance, passwordKey: PROVENANCE_DB_PASSWORD}
+  resources:
+    requests: {cpu: 100m, memory: 384Mi}
+    limits: {memory: 640Mi}
+
 # CNPG standard images carry no pgvector; add it as an extension image when phase 6 needs it.
 postgres:
   image: ghcr.io/cloudnative-pg/postgresql:18

@@ -11,7 +11,7 @@ CLUSTER=esp
 CTX="kind-$CLUSTER"
 NS=esp
 ENV_FILE="${ENV_FILE:-.env}"
-SERVICES=(supplier gateway)
+SERVICES=(supplier provenance gateway)
 
 for tool in docker kind kubectl helm; do
   command -v "$tool" >/dev/null || { echo "missing $tool (run 'make tools')" >&2; exit 1; }
@@ -38,7 +38,7 @@ helm dependency build deploy/helm/esp >/dev/null
 
 # Pod annotations roll the pods when an image is rebuilt under the same tag or the shared env files change.
 shared_sum="$(cat deploy/config/common.env deploy/config/env/kind.env | sha256sum | cut -c1-16)"
-extra=(--set-string "gateway.podAnnotations.sharedConfig=$shared_sum" --set-string "supplier.podAnnotations.sharedConfig=$shared_sum")
+extra=(--set-string "gateway.podAnnotations.sharedConfig=$shared_sum" --set-string "supplier.podAnnotations.sharedConfig=$shared_sum" --set-string "provenance.podAnnotations.sharedConfig=$shared_sum")
 for svc in "${SERVICES[@]}"; do
   id="$(docker image inspect --format '{{.Id}}' "esp/$svc:latest" | cut -d: -f2 | cut -c1-12)"
   extra+=(--set-string "$svc.podAnnotations.imageId=$id")
@@ -54,7 +54,7 @@ helm upgrade --install esp deploy/helm/esp --namespace "$NS" \
 # Helm does not wait on operator custom resources, so wait for them explicitly.
 kubectl -n "$NS" wait --for=condition=Ready cluster.postgresql.cnpg.io/postgres --timeout=600s
 kubectl -n "$NS" wait --for=condition=Ready kafka.kafka.strimzi.io/kafka --timeout=600s
-for d in keycloak redis minio mailpit otel-lgtm supplier gateway; do
+for d in keycloak redis minio mailpit otel-lgtm supplier provenance gateway; do
   kubectl -n "$NS" rollout status "deployment/$d" --timeout=600s
 done
 kubectl -n "$NS" wait --for=condition=Programmed gateway/esp --timeout=300s

@@ -123,4 +123,28 @@ class EligibilityApiIT {
         mvc.perform(get("/api/suppliers/{id}/eligibility", id).param("material", "co-tton").with(SERVICE))
                 .andExpect(status().isBadRequest());
     }
+
+    @Test
+    void siteParameter() throws Exception {
+        var id = approvedSupplierWithVerifiedCotton();
+        var body = mvc.perform(post("/api/suppliers/{id}/sites", id).with(OFFICER)
+                        .contentType(MediaType.APPLICATION_JSON).content("""
+                                {"name":"Mill","kind":"FARM","latitude":12.5,"longitude":77.5}"""))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        var siteId = json.readTree(body).get("id").asString();
+
+        mvc.perform(get("/api/suppliers/{id}/eligibility", id).param("material", "COTTON").param("site", siteId)
+                        .with(SERVICE))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.eligible").value(true));
+        mvc.perform(get("/api/suppliers/{id}/eligibility", id).param("material", "COTTON")
+                        .param("site", UUID.randomUUID().toString()).with(SERVICE))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.eligible").value(false))
+                .andExpect(jsonPath("$.reasons[0]").value("SITE_NOT_OWNED"));
+        mvc.perform(get("/api/suppliers/{id}/eligibility", id).param("material", "COTTON").param("site", "abc")
+                        .with(SERVICE))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
+    }
 }
