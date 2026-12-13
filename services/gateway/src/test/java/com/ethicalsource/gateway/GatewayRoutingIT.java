@@ -67,6 +67,21 @@ class GatewayRoutingIT {
     }
 
     @Test
+    void routesProvenanceRequestsToTheProvenanceUpstream() throws Exception {
+        GatewayTestInfra.PROVENANCE.stubFor(com.github.tomakehurst.wiremock.client.WireMock.get("/api/provenance/assets/1")
+                .willReturn(aResponse().withHeader("Content-Type", "application/json").withBody("{\"id\":\"1\"}")));
+        var token = GatewayTestInfra.token("user-" + UUID.randomUUID());
+
+        mvc.perform(get("/api/provenance/assets/1").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value("1"));
+
+        GatewayTestInfra.PROVENANCE.verify(getRequestedFor(urlEqualTo("/api/provenance/assets/1"))
+                .withHeader("Authorization", equalTo("Bearer " + token)));
+        GatewayTestInfra.SUPPLIER.verify(0, getRequestedFor(urlEqualTo("/api/provenance/assets/1")));
+    }
+
+    @Test
     void keepsCallerRequestId() throws Exception {
         var token = GatewayTestInfra.token("user-" + UUID.randomUUID());
 

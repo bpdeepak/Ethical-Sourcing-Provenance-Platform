@@ -29,12 +29,14 @@ final class GatewayTestInfra {
     static final WireMockServer JWKS = new WireMockServer(WireMockConfiguration.options().dynamicPort());
     // Fixed port so a test can stop the upstream and bring it back at the same address.
     static final WireMockServer SUPPLIER = new WireMockServer(WireMockConfiguration.options().port(freePort()));
+    static final WireMockServer PROVENANCE = new WireMockServer(WireMockConfiguration.options().port(freePort()));
     private static final RSAKey KEY = generateKey();
 
     static {
         REDIS.start();
         JWKS.start();
         SUPPLIER.start();
+        PROVENANCE.start();
         JWKS.stubFor(WireMock.get("/certs").willReturn(WireMock.aResponse()
                 .withHeader("Content-Type", "application/json")
                 .withBody(new JWKSet(KEY.toPublicJWK()).toString())));
@@ -48,6 +50,7 @@ final class GatewayTestInfra {
         registry.add("esp.security.issuer", () -> ISSUER);
         registry.add("esp.security.jwk-set-uri", () -> JWKS.baseUrl() + "/certs");
         registry.add("esp.routes.supplier-url", SUPPLIER::baseUrl);
+        registry.add("esp.routes.provenance-url", PROVENANCE::baseUrl);
         registry.add("ESP_OTEL_ENABLED", () -> "false");
     }
 

@@ -22,13 +22,22 @@ class RouteConfig {
 
     /** Upstream base URLs, one per downstream service; each phase adds its own. */
     @ConfigurationProperties("esp.routes")
-    record Routes(String supplierUrl) {}
+    record Routes(String supplierUrl, String provenanceUrl) {}
 
     @Bean
     RouterFunction<ServerResponse> supplierRoute(Routes routes) {
         return route("supplier")
                 .route(org.springframework.web.servlet.function.RequestPredicates.path("/api/suppliers/**"), http())
                 .before(uri(routes.supplierUrl()))
+                .filter(upstreamUnavailableAs503())
+                .build();
+    }
+
+    @Bean
+    RouterFunction<ServerResponse> provenanceRoute(Routes routes) {
+        return route("provenance")
+                .route(org.springframework.web.servlet.function.RequestPredicates.path("/api/provenance/**"), http())
+                .before(uri(routes.provenanceUrl()))
                 .filter(upstreamUnavailableAs503())
                 .build();
     }
