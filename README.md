@@ -86,7 +86,6 @@ Behaviours worth knowing:
   its state at the time of the original event, and does not call the supplier service again.
 - Visibility: officers see everything, suppliers see assets they hold, held or are consigned, and only
   officers can trace forward. An asset you cannot see is a 404.
-
 - Eligibility answers `eligible` plus reason codes `SUPPLIER_BANNED`, `SUPPLIER_NOT_APPROVED` and
   `NO_VALID_CERTIFICATE_FOR_MATERIAL`.
 - A certificate number is unique only among live claims (`PENDING_VERIFICATION`, `VERIFIED`), so rejecting a

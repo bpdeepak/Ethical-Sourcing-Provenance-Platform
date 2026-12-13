@@ -17,8 +17,9 @@ Provenance calls supplier synchronously before each write, through an `@EthicalC
 - **Aspect order.** The aspect runs at `HIGHEST_PRECEDENCE + 1` (Spring Security's
   `ExposeInvocationInterceptor` holds `HIGHEST_PRECEDENCE`), so it sits outside the transaction. No database
   connection is held during the remote call, and a test (`noConnectionHeldDuringCall`) proves it.
-- **Fails closed.** If the aspect cannot find the materials to check (empty list) or the `EthicalSubject`
-  argument, it throws `IllegalStateException`; a missing check is a 500, never a skipped one.
+- **Fails closed.** `EthicalCheckAspect` throws `IllegalStateException` unless the
+  method has exactly one `EthicalSubject` argument, and `EligibilityGate.require` throws it for a null actor, a
+  null site or an empty materials list; a missing check is a 500, never a skipped one.
 - **Per-material calls in parallel** on virtual threads, bounded in total by `esp.supplier.gate-timeout` (3 s).
   A TRANSFORM checks every input material and the output.
 - **Timeouts and breaker, no retry.** The token client and the supplier client use 1 s connect and 2 s read
@@ -36,7 +37,7 @@ Provenance calls supplier synchronously before each write, through an `@EthicalC
   is append-only and the ban is an event with a timestamp, so such a write can be found later.
 - **Why Spring Cloud CircuitBreaker, not Spring Framework 7 resilience.** Framework 7 offers `@Retryable` and
   `@ConcurrencyLimit` ([ADR 0014](0014-trust-score-event-driven.md) uses `@Retryable`), but has no circuit
-  breaker. We want one, and the Spring Cloud abstraction keeps the Resilience4j choice behind an interface.
+  breaker (see the Spring Framework reference page "Resilience", `core/resilience.html`). We want one, and the Spring Cloud abstraction keeps the Resilience4j choice behind an interface.
 
 Drill on Compose: with supplier stopped, three creates each returned 503 in about 1.0 s; after it restarted the
 same request returned 201. Details in the phase 2b PR.
