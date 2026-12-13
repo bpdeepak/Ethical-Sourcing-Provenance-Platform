@@ -16,6 +16,8 @@ class ChainVerifierIT extends ProvenanceIT {
 
     @Autowired ChainVerifier verifier;
     @Autowired JdbcClient jdbc;
+    @Autowired org.springframework.transaction.PlatformTransactionManager tx;
+    @Autowired com.ethicalsource.provenance.lineage.LineageQueries lineage;
 
     private record Chain(UUID c1, UUID c2, UUID yarn, UUID fabric, UUID garment) {}
 
@@ -143,5 +145,25 @@ class ChainVerifierIT extends ProvenanceIT {
             writer.shutdownNow();
             verifiers.shutdownNow();
         }
+    }
+
+    @Test
+    void verifyTimeoutIs503NotServerError() throws Exception {
+        UUID leaf = com.ethicalsource.provenance.lineage.LineageQueriesIT.insertChain(jdbc, 2000);
+
+        var result = new org.springframework.transaction.support.TransactionTemplate(tx).execute(s -> {
+            lineage.limitStatementTime(java.time.Duration.ofMillis(1));
+            s.setRollbackOnly();
+            try {
+                return mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .get("/api/provenance/assets/" + leaf + "/verify").with(officer())).andReturn();
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
+            }
+        });
+
+        assertThat(result.getResponse().getStatus()).isEqualTo(503);
+        assertThat(result.getResponse().getHeader("Retry-After")).isEqualTo("5");
+        assertThat(result.getResponse().getContentAsString()).contains("trace-timeout");
     }
 }

@@ -7,6 +7,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.ethicalsource.provenance.ProvenanceIT;
 import com.ethicalsource.provenance.lineage.LineageGraph.Node;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -15,10 +16,11 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
-class LineageQueriesIT extends ProvenanceIT {
+public class LineageQueriesIT extends ProvenanceIT {
 
     @Autowired LineageQueries lineage;
     @Autowired org.springframework.jdbc.core.simple.JdbcClient jdbc;
+    @Autowired org.springframework.transaction.PlatformTransactionManager tx;
 
     @BeforeEach
     void stub() {
@@ -152,5 +154,39 @@ class LineageQueriesIT extends ProvenanceIT {
         assertThat(lineage.trace(d, TraceDirection.BACK, 50, 4).nodes()).hasSize(3);
         assertThatThrownBy(() -> lineage.trace(d, TraceDirection.BACK, 50, 3))
                 .isInstanceOf(GraphTooLargeException.class);
+    }
+
+    /** Inserts a straight parent-to-child chain of the given length; returns the last (deepest child) asset. */
+    public static UUID insertChain(org.springframework.jdbc.core.simple.JdbcClient jdbc, int length) {
+        UUID ev = UUID.randomUUID();
+        UUID seed = UUID.randomUUID();
+        jdbc.sql("""
+                INSERT INTO ledger_event (id, request_id, request_hash, type, actor_supplier_id, actor_user,
+                    occurred_at, payload, prev_hashes, hash) VALUES (:id, :id, repeat('a',64), 'CREATE', 'SUP-L1',
+                    'u', now(), '{}', ARRAY[]::text[], md5(CAST(:id AS text)) || md5(CAST(:id AS text)))""").param("id", ev).update();
+        jdbc.sql("""
+                INSERT INTO asset (id, material, quantity, unit, holder_supplier_id, site_id, status, head_hash,
+                    created_at) SELECT md5(CAST(:seed AS text) || n)::uuid, 'COTTON', 1, 'kg', 'SUP-L1', :ev, 'ACTIVE',
+                    repeat('c',64), now() FROM generate_series(0, :len) n""")
+                .param("seed", seed).param("ev", ev).param("len", length - 1).update();
+        jdbc.sql("""
+                INSERT INTO lineage_edge (parent_asset_id, child_asset_id, event_id)
+                SELECT md5(CAST(:seed AS text) || (n - 1))::uuid, md5(CAST(:seed AS text) || n)::uuid, :ev
+                FROM generate_series(1, :len) n""").param("seed", seed).param("ev", ev).param("len", length - 1).update();
+        return UUID.fromString(jdbc.sql("SELECT CAST(md5(CAST(:seed AS text) || :last) AS uuid)")
+                .param("seed", seed).param("last", length - 1).query(String.class).single());
+    }
+
+    @Test
+    void statementTimeoutIs503TraceTimeout() {
+        UUID leaf = insertChain(jdbc, 2000);
+
+        assertThatThrownBy(() -> new org.springframework.transaction.support.TransactionTemplate(tx)
+                .executeWithoutResult(s -> {
+                    lineage.limitStatementTime(Duration.ofMillis(1));
+                    lineage.trace(leaf, TraceDirection.BACK, 5000);
+                }))
+                .isInstanceOf(TraceTimeoutException.class)
+                .satisfies(e -> assertThat(((TraceTimeoutException) e).status().value()).isEqualTo(503));
     }
 }

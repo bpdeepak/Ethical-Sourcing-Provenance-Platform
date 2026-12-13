@@ -4,6 +4,7 @@ import com.ethicalsource.provenance.common.PgArrays;
 import com.ethicalsource.provenance.ledger.HashedEvent.AssetRef;
 import com.ethicalsource.provenance.ledger.VerifyResult.Broken;
 import com.ethicalsource.provenance.lineage.LineageQueries;
+import com.ethicalsource.provenance.lineage.TraceTimeoutException;
 import java.sql.SQLException;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
@@ -15,6 +16,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
+import org.springframework.dao.QueryTimeoutException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Isolation;
@@ -42,6 +44,14 @@ public class ChainVerifier {
     /** One repeatable-read snapshot, so a concurrent legitimate write cannot look like tampering. */
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public VerifyResult verify(UUID assetId) {
+        try {
+            return verifyWithinBudget(assetId);
+        } catch (QueryTimeoutException e) {
+            throw new TraceTimeoutException("Verification exceeded its time budget; retry shortly");
+        }
+    }
+
+    private VerifyResult verifyWithinBudget(UUID assetId) {
         lineage.limitStatementTime();
         Set<UUID> assets = new HashSet<>(lineage.ancestors(assetId));
         assets.add(assetId);

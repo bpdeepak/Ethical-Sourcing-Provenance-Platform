@@ -3,6 +3,7 @@ package com.ethicalsource.provenance.lineage;
 import com.ethicalsource.provenance.common.PgArrays;
 import com.ethicalsource.provenance.lineage.LineageGraph.Edge;
 import com.ethicalsource.provenance.lineage.LineageGraph.Node;
+import java.time.Duration;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -57,7 +58,11 @@ public class LineageQueries {
     @Transactional(readOnly = true)
     public LineageGraph trace(UUID root, TraceDirection dir, int maxDepth, int maxNodes) {
         limitStatementTime();
-        Map<UUID, Integer> depths = guarded(() -> walk(root, dir, maxDepth, maxNodes));
+        return guarded(() -> traceGraph(root, dir, maxDepth, maxNodes));
+    }
+
+    private LineageGraph traceGraph(UUID root, TraceDirection dir, int maxDepth, int maxNodes) {
+        Map<UUID, Integer> depths = walk(root, dir, maxDepth, maxNodes);
         String ids = PgArrays.uuids(depths.keySet());
         List<Node> nodes = jdbc.sql("""
                 SELECT id, material, quantity, unit, holder_supplier_id, status FROM asset
@@ -98,7 +103,16 @@ public class LineageQueries {
 
     /** Bounds the rest of the current read-only transaction; a no-op outside one would not hold, so callers open one. */
     public void limitStatementTime() {
-        jdbc.sql("SET LOCAL statement_timeout = " + props.statementTimeout().toMillis()).update();
+        limitStatementTime(props.statementTimeout());
+    }
+
+    /** Only ever tightens an existing bound, which lets tests force a timeout without a new property. */
+    public void limitStatementTime(Duration timeout) {
+        jdbc.sql("""
+                SELECT set_config('statement_timeout', CAST(CASE WHEN s = 0 OR s > :ms THEN :ms ELSE s END AS text), true)
+                FROM (SELECT CAST(extract(epoch FROM CAST(current_setting('statement_timeout') AS interval)) * 1000
+                    AS bigint) AS s) cur""")
+                .param("ms", timeout.toMillis()).query().singleRow();
     }
 
     private Map<UUID, Integer> walk(UUID root, TraceDirection dir, int maxDepth, int maxNodes) {
@@ -123,8 +137,7 @@ public class LineageQueries {
         try {
             return query.get();
         } catch (QueryTimeoutException e) {
-            throw new GraphTooLargeException("Lineage walk exceeded its time budget of "
-                    + props.statementTimeout().toMillis() + " ms");
+            throw new TraceTimeoutException("Lineage walk exceeded its time budget; retry shortly");
         }
     }
 
