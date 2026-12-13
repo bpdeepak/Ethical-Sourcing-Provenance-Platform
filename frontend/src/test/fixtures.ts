@@ -1,0 +1,40 @@
+import type { components } from "@/api/provenance";
+
+export type Node = components["schemas"]["Node"];
+export type Edge = components["schemas"]["Edge"];
+export type LineageGraph = components["schemas"]["LineageGraph"];
+
+export const uuid = (n: number) => `${n.toString(16).padStart(8, "0")}-0000-4000-8000-000000000000`;
+
+export function node(n: number, over: Partial<Node> = {}): Node {
+  return {
+    id: uuid(n),
+    material: "COTTON",
+    quantity: 500,
+    unit: "kg",
+    holderSupplierId: null,
+    status: "CONSUMED",
+    depth: 0,
+    originType: "CREATE",
+    originSiteId: uuid(900),
+    originAt: "2026-12-08T08:14:00Z",
+    originActorSupplierId: "SUP-1",
+    ...over,
+  };
+}
+
+export function edge(
+  parent: number,
+  child: number,
+  eventId: number,
+  over: Partial<Edge> = {},
+): Edge {
+  return {
+    parent: uuid(parent),
+    child: uuid(child),
+    eventId: uuid(eventId),
+    siteId: uuid(900),
+    recordedAt: "2026-12-09T14:05:00Z",
+    ...over,
+  };
+}
