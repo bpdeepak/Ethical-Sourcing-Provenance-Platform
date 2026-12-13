@@ -107,12 +107,13 @@ public class LineageQueries {
                 : TRACE_WALK.formatted("child_asset_id", "parent_asset_id");
         Map<UUID, Integer> depths = new LinkedHashMap<>();
         // Rows are (asset, depth); one extra row past the cap is enough to know it was exceeded.
-        jdbc.sql(sql).param("root", root).param("maxDepth", maxDepth).param("cap", maxNodes + 1)
+        var rows = jdbc.sql(sql).param("root", root).param("maxDepth", maxDepth).param("cap", maxNodes + 1)
                 .query((rs, i) -> {
                     depths.merge(rs.getObject("asset_id", UUID.class), rs.getInt("depth"), Math::min);
-                    return null;
+                    return 1;
                 }).list();
-        if (depths.size() > maxNodes) {
+        // Hitting the LIMIT means rows were cut off, whatever the distinct count: never return a partial graph.
+        if (rows.size() > maxNodes) {
             throw tooLarge(maxNodes);
         }
         return depths;

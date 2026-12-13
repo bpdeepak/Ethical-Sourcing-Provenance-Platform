@@ -7,6 +7,7 @@ import com.ethicalsource.platform.web.NotFoundException;
 import com.ethicalsource.provenance.common.InvalidRequestException;
 import com.ethicalsource.provenance.ledger.AssetRole;
 import com.ethicalsource.provenance.ledger.LedgerType;
+import com.ethicalsource.provenance.lineage.LineageGraph;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.OffsetDateTime;
@@ -26,7 +27,8 @@ public class AssetQueries {
 
     public record AssetSummary(UUID id, String material, BigDecimal quantity, String unit,
             @Nullable String holderSupplierId,
-            UUID siteId, AssetStatus status, @Nullable String consignedTo, String headHash, Instant createdAt) {}
+            @Nullable UUID siteId, AssetStatus status, @Nullable String consignedTo, @Nullable String headHash,
+            Instant createdAt) {}
 
     public record EventView(UUID eventId, LedgerType type, String actorSupplierId, @Nullable UUID siteId,
             Instant occurredAt, String hash, List<String> prevHashes, AssetRole role) {}
@@ -72,16 +74,33 @@ public class AssetQueries {
                         AssetRole.valueOf(rs.getString("role")))))
                 .list();
         String self = user.supplierId();
-        boolean full = user.has(Role.OFFICER) || self.equals(asset.holderSupplierId())
-                || self.equals(asset.consignedTo());
-        if (full) {
+        if (seesCustody(user, asset.holderSupplierId(), asset.consignedTo())) {
             return new AssetDetail(asset, rows.stream().map(Row::view).toList());
         }
         long cutoff = rows.stream().filter(r -> self.equals(r.view().actorSupplierId())).mapToLong(Row::seq)
                 .max().orElse(Long.MIN_VALUE);
         var redacted = new AssetSummary(asset.id(), asset.material(), asset.quantity(), asset.unit(), null,
-                asset.siteId(), asset.status(), null, asset.headHash(), asset.createdAt());
+                null, asset.status(), null, null, asset.createdAt());
         return new AssetDetail(redacted, rows.stream().filter(r -> r.seq() <= cutoff).map(Row::view).toList());
+    }
+
+    /** A former holder must not learn the current holder through the root of a trace. */
+    public LineageGraph redactRoot(CurrentUser user, LineageGraph graph) {
+        var custody = jdbc.sql("SELECT holder_supplier_id, consigned_to FROM asset WHERE id = :id")
+                .param("id", graph.root())
+                .query((rs, i) -> new String[] {rs.getString(1), rs.getString(2)}).single();
+        if (seesCustody(user, custody[0], custody[1])) {
+            return graph;
+        }
+        var nodes = graph.nodes().stream().map(n -> n.id().equals(graph.root())
+                ? new LineageGraph.Node(n.id(), n.material(), n.quantity(), n.unit(), null, n.status(), n.depth())
+                : n).toList();
+        return new LineageGraph(graph.root(), nodes, graph.edges());
+    }
+
+    private static boolean seesCustody(CurrentUser user, @Nullable String holder, @Nullable String consignee) {
+        String self = user.supplierId();
+        return user.has(Role.OFFICER) || (self != null && (self.equals(holder) || self.equals(consignee)));
     }
 
     public AssetPage list(CurrentUser user, @Nullable String holder, @Nullable String status,

@@ -59,7 +59,7 @@ class AssetQueryController {
             throw new ForbiddenException("Forward trace is limited to officers");
         }
         queries.requireVisible(user, id);
-        return lineage.trace(id, dir, maxDepth);
+        return queries.redactRoot(user, lineage.trace(id, dir, maxDepth));
     }
 
     @GetMapping("/api/provenance/assets/{id}/verify")

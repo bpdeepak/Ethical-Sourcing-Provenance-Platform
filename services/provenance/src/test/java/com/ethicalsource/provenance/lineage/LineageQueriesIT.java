@@ -110,7 +110,7 @@ class LineageQueriesIT extends ProvenanceIT {
         jdbc.sql("""
                 INSERT INTO ledger_event (id, request_id, request_hash, type, actor_supplier_id, actor_user,
                     occurred_at, payload, prev_hashes, hash) VALUES (:id, :id, repeat('a',64), 'CREATE', 'SUP-BIG',
-                    'u', now(), '{}', ARRAY[]::text[], repeat('b',64))""").param("id", ev).update();
+                    'u', now(), '{}', ARRAY[]::text[], md5(CAST(:id AS text)) || md5(CAST(:id AS text)))""").param("id", ev).update();
         jdbc.sql("""
                 INSERT INTO asset (id, material, quantity, unit, holder_supplier_id, site_id, status, head_hash,
                     created_at) SELECT CASE WHEN n = 0 THEN CAST(:root AS uuid) ELSE md5(CAST(:root AS text) || n)::uuid END,
@@ -125,5 +125,32 @@ class LineageQueriesIT extends ProvenanceIT {
 
         assertThat(g.nodes()).hasSize(40_001);
         assertThat(g.edges()).hasSize(40_000);
+    }
+
+    @Test
+    void truncatedWalkFailsClosedEvenWithFewDistinctAssets() {
+        // d <- b, d <- a, b <- a: a is reached at depths 1 and 2, so 4 rows but 3 distinct assets.
+        UUID ev = UUID.randomUUID();
+        UUID a = UUID.randomUUID();
+        UUID b = UUID.randomUUID();
+        UUID d = UUID.randomUUID();
+        jdbc.sql("""
+                INSERT INTO ledger_event (id, request_id, request_hash, type, actor_supplier_id, actor_user,
+                    occurred_at, payload, prev_hashes, hash) VALUES (:id, :id, repeat('a',64), 'CREATE', 'SUP-DIA',
+                    'u', now(), '{}', ARRAY[]::text[], md5(CAST(:id AS text)) || md5(CAST(:id AS text)))""").param("id", ev).update();
+        for (UUID id : List.of(a, b, d)) {
+            jdbc.sql("""
+                    INSERT INTO asset (id, material, quantity, unit, holder_supplier_id, site_id, status, head_hash,
+                        created_at) VALUES (:id, 'COTTON', 1, 'kg', 'SUP-DIA', :ev, 'ACTIVE', repeat('c',64), now())""")
+                    .param("id", id).param("ev", ev).update();
+        }
+        for (UUID[] e : List.of(new UUID[] {b, d}, new UUID[] {a, d}, new UUID[] {a, b})) {
+            jdbc.sql("INSERT INTO lineage_edge (parent_asset_id, child_asset_id, event_id) VALUES (:p, :c, :e)")
+                    .param("p", e[0]).param("c", e[1]).param("e", ev).update();
+        }
+
+        assertThat(lineage.trace(d, TraceDirection.BACK, 50, 4).nodes()).hasSize(3);
+        assertThatThrownBy(() -> lineage.trace(d, TraceDirection.BACK, 50, 3))
+                .isInstanceOf(GraphTooLargeException.class);
     }
 }

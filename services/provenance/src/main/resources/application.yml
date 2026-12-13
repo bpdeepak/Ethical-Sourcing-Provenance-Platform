@@ -58,6 +58,9 @@ esp:
     url: ${SUPPLIER_URL:http://supplier:8080}
     connect-timeout: 1s
     read-timeout: 2s
+  lineage:
+    max-nodes: ${ESP_LINEAGE_MAX_NODES:10000}
+    statement-timeout: ${ESP_LINEAGE_STATEMENT_TIMEOUT:5s}
   security:
     public-paths: /api/provenance/v3/api-docs/**
 springdoc:
