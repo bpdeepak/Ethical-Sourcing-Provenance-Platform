@@ -85,6 +85,8 @@ describe("ThemeProvider", () => {
 
 describe("index.html theme script", () => {
   function runInlineScript() {
+    // Reset first so a case cannot pass on the previous case's value.
+    delete document.documentElement.dataset.theme;
     const html = readFileSync(resolve(process.cwd(), "index.html"), "utf8");
     const match = /<script id="theme-init">([\s\S]*?)<\/script>/.exec(html);
     expect(match, "inline theme-init script present").not.toBeNull();

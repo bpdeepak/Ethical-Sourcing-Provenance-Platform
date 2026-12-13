@@ -25,6 +25,14 @@
   --radius-card: var(--radius-card);
   --radius-inner: var(--radius-inner);
 
+  /* Same names as Tailwind's size scale so text-sm etc. follow the design tokens. */
+  --text-xs: var(--text-xs);
+  --text-sm: var(--text-sm);
+  --text-base: var(--text-base);
+  --text-md: var(--text-md);
+  --text-lg: var(--text-lg);
+  --text-xl: var(--text-xl);
+
   --font-sans: var(--font-ui);
   --font-mono: var(--font-mono);
 
@@ -33,15 +41,47 @@
   --ease-out-expo: var(--ease);
 }
 
+/* rem stays 16 px so Tailwind's 4 px spacing scale holds; body carries the 14 px base. */
 html {
-  font-family: var(--font-ui);
-  font-size: var(--text-base);
   background: var(--bg);
   color: var(--text);
+}
+
+body {
+  font-family: var(--font-ui);
+  font-size: var(--text-base);
   font-variant-numeric: tabular-nums;
 }
 
 :focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
+}
+
+/* shadcn's variable names, mapped onto our tokens so `shadcn add` components follow both themes. */
+@theme inline {
+  --color-background: var(--bg);
+  --color-foreground: var(--text);
+  --color-card: var(--surface);
+  --color-card-foreground: var(--text);
+  --color-popover: var(--surface-raised);
+  --color-popover-foreground: var(--text);
+  --color-primary: var(--accent);
+  --color-primary-foreground: var(--on-accent);
+  --color-secondary: var(--bg-sunken);
+  --color-secondary-foreground: var(--text);
+  --color-muted: var(--bg-sunken);
+  --color-muted-foreground: var(--text-muted);
+  /* shadcn's "accent" is a hover surface, but our accent is the moss fill: components must use bg-muted. */
+  --color-accent-foreground: var(--on-accent);
+  --color-destructive: var(--negative);
+  --color-border: var(--hairline);
+  --color-input: var(--hairline-strong);
+  --color-ring: var(--focus);
+}
+
+@layer base {
+  * {
+    border-color: var(--hairline);
+  }
 }
