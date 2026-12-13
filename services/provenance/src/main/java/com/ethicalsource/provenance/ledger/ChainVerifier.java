@@ -1,5 +1,6 @@
 package com.ethicalsource.provenance.ledger;
 
+import com.ethicalsource.provenance.common.PgArrays;
 import com.ethicalsource.provenance.ledger.HashedEvent.AssetRef;
 import com.ethicalsource.provenance.ledger.VerifyResult.Broken;
 import com.ethicalsource.provenance.lineage.LineageQueries;
@@ -16,6 +17,8 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.core.JacksonException;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
@@ -36,7 +39,10 @@ public class ChainVerifier {
         this.lineage = lineage;
     }
 
+    /** One repeatable-read snapshot, so a concurrent legitimate write cannot look like tampering. */
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public VerifyResult verify(UUID assetId) {
+        lineage.limitStatementTime();
         Set<UUID> assets = new HashSet<>(lineage.ancestors(assetId));
         assets.add(assetId);
         List<Stored> checked = load(touching(assets));
@@ -84,7 +90,8 @@ public class ChainVerifier {
 
     private @Nullable Broken checkHeads(Set<UUID> assets, Map<UUID, String> latest) {
         Map<UUID, String> heads = new LinkedHashMap<>();
-        jdbc.sql("SELECT id, head_hash FROM asset WHERE id IN (:ids)").param("ids", assets)
+        jdbc.sql("SELECT id, head_hash FROM asset WHERE id IN (SELECT unnest(CAST(:ids AS uuid[])))")
+                .param("ids", PgArrays.uuids(assets))
                 .query((rs, i) -> heads.put(rs.getObject("id", UUID.class), rs.getString("head_hash").strip())).list();
         for (var head : heads.entrySet()) {
             String last = latest.get(head.getKey());
@@ -102,8 +109,10 @@ public class ChainVerifier {
     }
 
     private Set<UUID> touching(Set<UUID> assets) {
-        return new HashSet<>(jdbc.sql("SELECT DISTINCT event_id FROM ledger_event_asset WHERE asset_id IN (:ids)")
-                .param("ids", assets).query(UUID.class).list());
+        return new HashSet<>(jdbc.sql("""
+                SELECT DISTINCT event_id FROM ledger_event_asset
+                WHERE asset_id IN (SELECT unnest(CAST(:ids AS uuid[])))""")
+                .param("ids", PgArrays.uuids(assets)).query(UUID.class).list());
     }
 
     private Map<UUID, List<AssetRef>> refsByEvent(Set<UUID> eventIds) {
@@ -111,8 +120,8 @@ public class ChainVerifier {
         if (eventIds.isEmpty()) {
             return byEvent;
         }
-        jdbc.sql("SELECT event_id, asset_id, role FROM ledger_event_asset WHERE event_id IN (:ids)")
-                .param("ids", eventIds)
+        jdbc.sql("SELECT event_id, asset_id, role FROM ledger_event_asset WHERE event_id IN (SELECT unnest(CAST(:ids AS uuid[])))")
+                .param("ids", PgArrays.uuids(eventIds))
                 .query((rs, i) -> byEvent.computeIfAbsent(rs.getObject("event_id", UUID.class), k -> new ArrayList<>())
                         .add(new AssetRef(rs.getObject("asset_id", UUID.class),
                                 AssetRole.valueOf(rs.getString("role")))))
@@ -126,8 +135,8 @@ public class ChainVerifier {
         }
         return jdbc.sql("""
                 SELECT id, request_id, type, actor_supplier_id, site_id, occurred_at, payload::text AS payload,
-                    prev_hashes, hash FROM ledger_event WHERE id IN (:ids) ORDER BY seq""")
-                .param("ids", eventIds).query((rs, i) -> {
+                    prev_hashes, hash FROM ledger_event WHERE id IN (SELECT unnest(CAST(:ids AS uuid[]))) ORDER BY seq""")
+                .param("ids", PgArrays.uuids(eventIds)).query((rs, i) -> {
                     List<String> prev = prevHashes(rs.getArray("prev_hashes"));
                     HashedEvent event = null;
                     try {

@@ -3,6 +3,7 @@ package com.ethicalsource.provenance.lineage;
 import static com.ethicalsource.provenance.asset.AssetFlows.create;
 import static com.ethicalsource.provenance.asset.AssetFlows.transform;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.ethicalsource.provenance.ProvenanceIT;
 import com.ethicalsource.provenance.lineage.LineageGraph.Node;
@@ -17,6 +18,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 class LineageQueriesIT extends ProvenanceIT {
 
     @Autowired LineageQueries lineage;
+    @Autowired org.springframework.jdbc.core.simple.JdbcClient jdbc;
 
     @BeforeEach
     void stub() {
@@ -85,5 +87,43 @@ class LineageQueriesIT extends ProvenanceIT {
         assertThat(depths(g)).containsEntry(UUID.fromString(a), 2);
         assertThat(g.edges()).hasSize(4);
         assertThat(lineage.ancestors(UUID.fromString(d))).hasSize(3).contains(UUID.fromString(a));
+    }
+
+    @Test
+    void walkAboveTheNodeCapIsRejected() throws Exception {
+        String c1 = create(mvc, json, supplier("SUP-L1"), "cotton");
+        String c2 = create(mvc, json, supplier("SUP-L1"), "cotton");
+        String yarn = transform(mvc, json, supplier("SUP-L1"), List.of(c1, c2), "YARN").getFirst();
+        UUID id = UUID.fromString(yarn);
+
+        assertThat(lineage.trace(id, TraceDirection.BACK, 50, 3).nodes()).hasSize(3);
+        assertThatThrownBy(() -> lineage.trace(id, TraceDirection.BACK, 50, 2))
+                .isInstanceOf(GraphTooLargeException.class);
+        assertThatThrownBy(() -> lineage.ancestors(id, 2)).isInstanceOf(GraphTooLargeException.class);
+        assertThat(lineage.ancestors(id, 3)).hasSize(2);
+    }
+
+    @Test
+    void idSetsBeyondTheBindParameterLimitAreBoundAsOneArray() {
+        UUID ev = UUID.randomUUID();
+        UUID root = UUID.randomUUID();
+        jdbc.sql("""
+                INSERT INTO ledger_event (id, request_id, request_hash, type, actor_supplier_id, actor_user,
+                    occurred_at, payload, prev_hashes, hash) VALUES (:id, :id, repeat('a',64), 'CREATE', 'SUP-BIG',
+                    'u', now(), '{}', ARRAY[]::text[], repeat('b',64))""").param("id", ev).update();
+        jdbc.sql("""
+                INSERT INTO asset (id, material, quantity, unit, holder_supplier_id, site_id, status, head_hash,
+                    created_at) SELECT CASE WHEN n = 0 THEN CAST(:root AS uuid) ELSE md5(CAST(:root AS text) || n)::uuid END,
+                    'COTTON', 1, 'kg', 'SUP-BIG', :ev, 'ACTIVE', repeat('c',64), now()
+                FROM generate_series(0, 40000) n""").param("root", root).param("ev", ev).update();
+        jdbc.sql("""
+                INSERT INTO lineage_edge (parent_asset_id, child_asset_id, event_id)
+                SELECT md5(CAST(:root AS text) || n)::uuid, CAST(:root AS uuid), :ev FROM generate_series(1, 40000) n""")
+                .param("root", root).param("ev", ev).update();
+
+        LineageGraph g = lineage.trace(root, TraceDirection.BACK, 5, 50_000);
+
+        assertThat(g.nodes()).hasSize(40_001);
+        assertThat(g.edges()).hasSize(40_000);
     }
 }

@@ -112,4 +112,36 @@ class ChainVerifierIT extends ProvenanceIT {
         assertThat(r.valid()).isFalse();
         assertThat(r.firstBroken().reason()).isEqualTo("HEAD_MISMATCH");
     }
+
+    @Test
+    void verifyStaysValidWhileTheChainIsBeingWritten() throws Exception {
+        stubEligible("SUP-C2");
+        Chain c = chain();
+        String garment = c.garment().toString();
+        var writer = java.util.concurrent.Executors.newSingleThreadExecutor();
+        var verifiers = java.util.concurrent.Executors.newFixedThreadPool(4);
+        try {
+            var writes = writer.submit(() -> {
+                for (int i = 0; i < 10; i++) {
+                    com.ethicalsource.provenance.asset.AssetFlows.ship(mvc, json, supplier("SUP-C1"), garment, "SUP-C2");
+                    com.ethicalsource.provenance.asset.AssetFlows.receive(mvc, json, supplier("SUP-C2"), garment);
+                    com.ethicalsource.provenance.asset.AssetFlows.ship(mvc, json, supplier("SUP-C2"), garment, "SUP-C1");
+                    com.ethicalsource.provenance.asset.AssetFlows.receive(mvc, json, supplier("SUP-C1"), garment);
+                }
+                return null;
+            });
+            var results = new java.util.ArrayList<java.util.concurrent.Future<VerifyResult>>();
+            for (int i = 0; i < 20; i++) {
+                results.add(verifiers.submit(() -> verifier.verify(c.garment())));
+            }
+            for (var f : results) {
+                assertThat(f.get().valid()).isTrue();
+            }
+            writes.get();
+            assertThat(verifier.verify(c.garment()).valid()).isTrue();
+        } finally {
+            writer.shutdownNow();
+            verifiers.shutdownNow();
+        }
+    }
 }
