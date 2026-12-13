@@ -38,3 +38,41 @@ export function edge(
     ...over,
   };
 }
+
+export type AssetSummary = components["schemas"]["AssetSummary"];
+export type LedgerWriteResult = components["schemas"]["LedgerWriteResult"];
+
+export const asset = (n: number, over: Partial<AssetSummary> = {}): AssetSummary => ({
+  id: uuid(n),
+  material: "COTTON",
+  quantity: 500,
+  unit: "kg",
+  status: "ACTIVE",
+  holderSupplierId: "SUP-002",
+  consignedTo: null,
+  siteId: uuid(901),
+  headHash: "h",
+  createdAt: "2026-12-09T08:00:00Z",
+  ...over,
+});
+
+export const assetPage = (
+  content: AssetSummary[],
+  page = 0,
+  size = 20,
+  total = content.length,
+) => ({
+  content,
+  page,
+  size,
+  total,
+});
+
+export const writeResult = (over: Partial<LedgerWriteResult> = {}): LedgerWriteResult => ({
+  type: "TRANSFORM",
+  eventId: uuid(700),
+  hash: "hash",
+  replayed: false,
+  assets: [],
+  ...over,
+});

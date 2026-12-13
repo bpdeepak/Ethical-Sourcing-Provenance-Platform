@@ -1,0 +1,83 @@
+import { screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { asset, assetPage } from "@/test/fixtures";
+import { openAs, stubMatchMedia, type AuthHolder } from "@/test/session";
+import { server } from "@/test/setup";
+import { supplier } from "@/test/supplierFixtures";
+
+const current = vi.hoisted((): AuthHolder => ({ auth: {} }));
+vi.mock("react-oidc-context", () => ({ useAuth: () => current.auth }));
+beforeEach(stubMatchMedia);
+
+function stubList(urls: URL[], total = 1) {
+  server.use(
+    http.get("*/api/suppliers/directory", () => HttpResponse.json([])),
+    http.get("*/api/provenance/assets", ({ request }) => {
+      urls.push(new URL(request.url));
+      return HttpResponse.json(assetPage([asset(1)], 0, 20, total));
+    }),
+  );
+}
+
+describe("AssetsPage", () => {
+  it("holderLinkFromSupplierDetailFiltersTheList", async () => {
+    const urls: URL[] = [];
+    stubList(urls);
+    server.use(
+      http.get("*/api/suppliers/SUP-003", () => HttpResponse.json(supplier())),
+      http.get("*/api/suppliers/SUP-003/certificates", () => HttpResponse.json([])),
+      http.get("*/api/suppliers/SUP-003/trust-score/history", () => HttpResponse.json([])),
+    );
+    const user = userEvent.setup();
+    openAs(current, { roles: ["officer"] }, "/suppliers/SUP-003");
+    await user.click(await screen.findByRole("link", { name: /Assets held by this supplier/ }));
+    await screen.findByRole("heading", { name: "Assets" });
+    await waitFor(() => expect(urls.at(-1)?.searchParams.get("holder")).toBe("SUP-003"));
+  });
+
+  it("filtersByStatusAndMaterialAndPages", async () => {
+    const urls: URL[] = [];
+    stubList(urls, 45);
+    const user = userEvent.setup();
+    openAs(current, { roles: ["officer"] }, "/assets");
+    await screen.findByRole("link", { name: "Cotton" });
+
+    await user.click(screen.getByRole("button", { name: "In transit" }));
+    await waitFor(() => expect(urls.at(-1)?.searchParams.get("status")).toBe("IN_TRANSIT"));
+
+    await user.type(screen.getByRole("searchbox", { name: "Filter by material" }), "yarn");
+    await waitFor(() => expect(urls.at(-1)?.searchParams.get("material")).toBe("YARN"));
+    expect(urls.at(-1)?.searchParams.get("status")).toBe("IN_TRANSIT");
+
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    await waitFor(() => expect(urls.at(-1)?.searchParams.get("page")).toBe("1"));
+    expect(urls.at(-1)?.searchParams.get("material")).toBe("YARN");
+  });
+
+  it("supplierSplitsHeldAndIncoming", async () => {
+    server.use(
+      http.get("*/api/suppliers/directory", () => HttpResponse.json([])),
+      http.get("*/api/provenance/assets", () =>
+        HttpResponse.json(
+          assetPage([
+            asset(1),
+            asset(2, {
+              material: "YARN",
+              holderSupplierId: "SUP-001",
+              status: "IN_TRANSIT",
+              consignedTo: "SUP-002",
+            }),
+          ]),
+        ),
+      ),
+    );
+    const user = userEvent.setup();
+    openAs(current, { roles: ["supplier"], supplierId: "SUP-002" }, "/my/assets");
+    expect(await screen.findByRole("link", { name: "Cotton" })).toBeVisible();
+    expect(screen.queryByRole("link", { name: "Yarn" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("tab", { name: /Incoming/ }));
+    expect(await screen.findByRole("link", { name: "Yarn" })).toBeVisible();
+  });
+});

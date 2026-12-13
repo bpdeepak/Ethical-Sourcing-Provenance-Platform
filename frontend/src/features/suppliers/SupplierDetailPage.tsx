@@ -58,6 +58,7 @@ export function SupplierDetailPage({ supplierId }: { supplierId: string }) {
                 <hr className="border-hairline" />
                 <Link
                   to="/assets"
+                  search={{ holder: s.id }}
                   className="inline-flex items-center gap-2 font-medium text-accent-ink hover:underline hover:underline-offset-4"
                 >
                   Assets held by this supplier
