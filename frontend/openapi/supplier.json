@@ -94,26 +94,6 @@
         "required" : [ "contactEmail", "country", "name" ],
         "type" : "object"
       },
-      "CurrentUser" : {
-        "properties" : {
-          "roles" : {
-            "items" : {
-              "enum" : [ "OFFICER", "SUPPLIER", "AUDITOR", "SERVICE" ],
-              "type" : "string"
-            },
-            "type" : "array",
-            "uniqueItems" : true
-          },
-          "supplierId" : {
-            "type" : [ "string", "null" ]
-          },
-          "userId" : {
-            "type" : "string"
-          }
-        },
-        "required" : [ "roles", "userId" ],
-        "type" : "object"
-      },
       "DirectoryEntry" : {
         "properties" : {
           "country" : {
@@ -478,13 +458,6 @@
         "operationId" : "list",
         "parameters" : [ {
           "in" : "query",
-          "name" : "user",
-          "required" : true,
-          "schema" : {
-            "$ref" : "#/components/schemas/CurrentUser"
-          }
-        }, {
-          "in" : "query",
           "name" : "status",
           "required" : false,
           "schema" : {
@@ -536,14 +509,6 @@
       },
       "post" : {
         "operationId" : "create",
-        "parameters" : [ {
-          "in" : "query",
-          "name" : "user",
-          "required" : true,
-          "schema" : {
-            "$ref" : "#/components/schemas/CurrentUser"
-          }
-        } ],
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -573,13 +538,6 @@
       "get" : {
         "operationId" : "directory",
         "parameters" : [ {
-          "in" : "query",
-          "name" : "user",
-          "required" : true,
-          "schema" : {
-            "$ref" : "#/components/schemas/CurrentUser"
-          }
-        }, {
           "in" : "query",
           "name" : "q",
           "required" : false,
@@ -620,14 +578,6 @@
     "/api/suppliers/me" : {
       "get" : {
         "operationId" : "me",
-        "parameters" : [ {
-          "in" : "query",
-          "name" : "user",
-          "required" : true,
-          "schema" : {
-            "$ref" : "#/components/schemas/CurrentUser"
-          }
-        } ],
         "responses" : {
           "200" : {
             "content" : {
@@ -647,13 +597,6 @@
       "get" : {
         "operationId" : "get",
         "parameters" : [ {
-          "in" : "query",
-          "name" : "user",
-          "required" : true,
-          "schema" : {
-            "$ref" : "#/components/schemas/CurrentUser"
-          }
-        }, {
           "in" : "path",
           "name" : "id",
           "required" : true,
@@ -680,13 +623,6 @@
       "post" : {
         "operationId" : "approve",
         "parameters" : [ {
-          "in" : "query",
-          "name" : "user",
-          "required" : true,
-          "schema" : {
-            "$ref" : "#/components/schemas/CurrentUser"
-          }
-        }, {
           "in" : "path",
           "name" : "id",
           "required" : true,
@@ -713,13 +649,6 @@
       "post" : {
         "operationId" : "ban",
         "parameters" : [ {
-          "in" : "query",
-          "name" : "user",
-          "required" : true,
-          "schema" : {
-            "$ref" : "#/components/schemas/CurrentUser"
-          }
-        }, {
           "in" : "path",
           "name" : "id",
           "required" : true,
@@ -756,13 +685,6 @@
       "get" : {
         "operationId" : "eligibility",
         "parameters" : [ {
-          "in" : "query",
-          "name" : "user",
-          "required" : true,
-          "schema" : {
-            "$ref" : "#/components/schemas/CurrentUser"
-          }
-        }, {
           "in" : "path",
           "name" : "id",
           "required" : true,
@@ -804,13 +726,6 @@
       "put" : {
         "operationId" : "updateProfile",
         "parameters" : [ {
-          "in" : "query",
-          "name" : "user",
-          "required" : true,
-          "schema" : {
-            "$ref" : "#/components/schemas/CurrentUser"
-          }
-        }, {
           "in" : "path",
           "name" : "id",
           "required" : true,
@@ -847,13 +762,6 @@
       "post" : {
         "operationId" : "reinstate",
         "parameters" : [ {
-          "in" : "query",
-          "name" : "user",
-          "required" : true,
-          "schema" : {
-            "$ref" : "#/components/schemas/CurrentUser"
-          }
-        }, {
           "in" : "path",
           "name" : "id",
           "required" : true,
@@ -890,13 +798,6 @@
       "post" : {
         "operationId" : "reject_1",
         "parameters" : [ {
-          "in" : "query",
-          "name" : "user",
-          "required" : true,
-          "schema" : {
-            "$ref" : "#/components/schemas/CurrentUser"
-          }
-        }, {
           "in" : "path",
           "name" : "id",
           "required" : true,
@@ -933,13 +834,6 @@
       "get" : {
         "operationId" : "list_1",
         "parameters" : [ {
-          "in" : "query",
-          "name" : "user",
-          "required" : true,
-          "schema" : {
-            "$ref" : "#/components/schemas/CurrentUser"
-          }
-        }, {
           "in" : "path",
           "name" : "supplierId",
           "required" : true,
@@ -967,13 +861,6 @@
       "post" : {
         "operationId" : "submit",
         "parameters" : [ {
-          "in" : "query",
-          "name" : "user",
-          "required" : true,
-          "schema" : {
-            "$ref" : "#/components/schemas/CurrentUser"
-          }
-        }, {
           "in" : "path",
           "name" : "supplierId",
           "required" : true,
@@ -1010,13 +897,6 @@
       "post" : {
         "operationId" : "reject",
         "parameters" : [ {
-          "in" : "query",
-          "name" : "user",
-          "required" : true,
-          "schema" : {
-            "$ref" : "#/components/schemas/CurrentUser"
-          }
-        }, {
           "in" : "path",
           "name" : "supplierId",
           "required" : true,
@@ -1061,13 +941,6 @@
       "post" : {
         "operationId" : "verify",
         "parameters" : [ {
-          "in" : "query",
-          "name" : "user",
-          "required" : true,
-          "schema" : {
-            "$ref" : "#/components/schemas/CurrentUser"
-          }
-        }, {
           "in" : "path",
           "name" : "supplierId",
           "required" : true,
@@ -1102,13 +975,6 @@
       "post" : {
         "operationId" : "add",
         "parameters" : [ {
-          "in" : "query",
-          "name" : "user",
-          "required" : true,
-          "schema" : {
-            "$ref" : "#/components/schemas/CurrentUser"
-          }
-        }, {
           "in" : "path",
           "name" : "supplierId",
           "required" : true,
@@ -1145,13 +1011,6 @@
       "delete" : {
         "operationId" : "remove",
         "parameters" : [ {
-          "in" : "query",
-          "name" : "user",
-          "required" : true,
-          "schema" : {
-            "$ref" : "#/components/schemas/CurrentUser"
-          }
-        }, {
           "in" : "path",
           "name" : "supplierId",
           "required" : true,
@@ -1177,13 +1036,6 @@
       "put" : {
         "operationId" : "update",
         "parameters" : [ {
-          "in" : "query",
-          "name" : "user",
-          "required" : true,
-          "schema" : {
-            "$ref" : "#/components/schemas/CurrentUser"
-          }
-        }, {
           "in" : "path",
           "name" : "supplierId",
           "required" : true,
@@ -1228,13 +1080,6 @@
       "get" : {
         "operationId" : "history",
         "parameters" : [ {
-          "in" : "query",
-          "name" : "user",
-          "required" : true,
-          "schema" : {
-            "$ref" : "#/components/schemas/CurrentUser"
-          }
-        }, {
           "in" : "path",
           "name" : "supplierId",
           "required" : true,

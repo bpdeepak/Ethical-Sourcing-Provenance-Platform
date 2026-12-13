@@ -1,5 +1,8 @@
 package com.ethicalsource.platform.web;
 
+import com.ethicalsource.platform.security.CurrentUser;
+import org.springdoc.core.utils.SpringDocUtils;
+import org.springframework.beans.factory.InitializingBean;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
@@ -27,6 +30,12 @@ public class PlatformWebAutoConfiguration {
         @ConditionalOnMissingBean
         RecordNullability recordNullability() {
             return new RecordNullability();
+        }
+
+        /** CurrentUser comes from an argument resolver, so it must not show up as a query param. */
+        @Bean
+        InitializingBean hideCurrentUserFromOpenApi() {
+            return () -> SpringDocUtils.getConfig().addRequestWrapperToIgnore(CurrentUser.class);
         }
     }
 }

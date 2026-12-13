@@ -167,26 +167,6 @@
         "required" : [ "material", "quantity", "requestId", "siteId", "unit" ],
         "type" : "object"
       },
-      "CurrentUser" : {
-        "properties" : {
-          "roles" : {
-            "items" : {
-              "enum" : [ "OFFICER", "SUPPLIER", "AUDITOR", "SERVICE" ],
-              "type" : "string"
-            },
-            "type" : "array",
-            "uniqueItems" : true
-          },
-          "supplierId" : {
-            "type" : [ "string", "null" ]
-          },
-          "userId" : {
-            "type" : "string"
-          }
-        },
-        "required" : [ "roles", "userId" ],
-        "type" : "object"
-      },
       "Edge" : {
         "properties" : {
           "child" : {
@@ -456,13 +436,6 @@
         "operationId" : "list",
         "parameters" : [ {
           "in" : "query",
-          "name" : "user",
-          "required" : true,
-          "schema" : {
-            "$ref" : "#/components/schemas/CurrentUser"
-          }
-        }, {
-          "in" : "query",
           "name" : "holder",
           "required" : false,
           "schema" : {
@@ -517,14 +490,6 @@
       },
       "post" : {
         "operationId" : "create",
-        "parameters" : [ {
-          "in" : "query",
-          "name" : "user",
-          "required" : true,
-          "schema" : {
-            "$ref" : "#/components/schemas/CurrentUser"
-          }
-        } ],
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -554,13 +519,6 @@
       "get" : {
         "operationId" : "get",
         "parameters" : [ {
-          "in" : "query",
-          "name" : "user",
-          "required" : true,
-          "schema" : {
-            "$ref" : "#/components/schemas/CurrentUser"
-          }
-        }, {
           "in" : "path",
           "name" : "id",
           "required" : true,
@@ -588,13 +546,6 @@
       "post" : {
         "operationId" : "receive",
         "parameters" : [ {
-          "in" : "query",
-          "name" : "user",
-          "required" : true,
-          "schema" : {
-            "$ref" : "#/components/schemas/CurrentUser"
-          }
-        }, {
           "in" : "path",
           "name" : "id",
           "required" : true,
@@ -632,13 +583,6 @@
       "post" : {
         "operationId" : "ship",
         "parameters" : [ {
-          "in" : "query",
-          "name" : "user",
-          "required" : true,
-          "schema" : {
-            "$ref" : "#/components/schemas/CurrentUser"
-          }
-        }, {
           "in" : "path",
           "name" : "id",
           "required" : true,
@@ -676,13 +620,6 @@
       "post" : {
         "operationId" : "cancel",
         "parameters" : [ {
-          "in" : "query",
-          "name" : "user",
-          "required" : true,
-          "schema" : {
-            "$ref" : "#/components/schemas/CurrentUser"
-          }
-        }, {
           "in" : "path",
           "name" : "id",
           "required" : true,
@@ -720,13 +657,6 @@
       "get" : {
         "operationId" : "trace",
         "parameters" : [ {
-          "in" : "query",
-          "name" : "user",
-          "required" : true,
-          "schema" : {
-            "$ref" : "#/components/schemas/CurrentUser"
-          }
-        }, {
           "in" : "path",
           "name" : "id",
           "required" : true,
@@ -771,13 +701,6 @@
       "get" : {
         "operationId" : "verify",
         "parameters" : [ {
-          "in" : "query",
-          "name" : "user",
-          "required" : true,
-          "schema" : {
-            "$ref" : "#/components/schemas/CurrentUser"
-          }
-        }, {
           "in" : "path",
           "name" : "id",
           "required" : true,
@@ -804,14 +727,6 @@
     "/api/provenance/transformations" : {
       "post" : {
         "operationId" : "transform",
-        "parameters" : [ {
-          "in" : "query",
-          "name" : "user",
-          "required" : true,
-          "schema" : {
-            "$ref" : "#/components/schemas/CurrentUser"
-          }
-        } ],
         "requestBody" : {
           "content" : {
             "application/json" : {
