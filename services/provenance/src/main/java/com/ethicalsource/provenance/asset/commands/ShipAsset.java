@@ -11,4 +11,9 @@ public record ShipAsset(UUID requestId, String actorSupplierId, String actorUser
     public Set<String> materials() {
         return Set.of(material);
     }
+
+    @Override
+    public String recipientSupplierId() {
+        return to;
+    }
 }

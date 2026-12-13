@@ -9,6 +9,7 @@ import com.ethicalsource.provenance.ProvenanceIT;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -16,6 +17,13 @@ import org.springframework.test.web.servlet.MvcResult;
 import tools.jackson.databind.JsonNode;
 
 class AssetCommandsIT extends ProvenanceIT {
+
+    @BeforeEach
+    void stubSuppliers() {
+        stubEligible("SUP-001");
+        stubEligible("SUP-002");
+        stubEligible("SUP-003");
+    }
 
     @Autowired JdbcClient jdbc;
 

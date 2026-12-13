@@ -6,6 +6,23 @@ spring:
     password: ${PROVENANCE_DB_PASSWORD:}
   flyway:
     enabled: true
+  security:
+    oauth2:
+      client:
+        registration:
+          esp-provenance:
+            provider: esp
+            authorization-grant-type: client_credentials
+            client-id: esp-provenance
+            client-secret: ${PROVENANCE_CLIENT_SECRET:}
+        provider:
+          esp:
+            token-uri: ${ESP_SECURITY_TOKEN_URI:http://keycloak:8080/realms/esp/protocol/openid-connect/token}
+  cloud:
+    circuitbreaker:
+      resilience4j:
+        # The RestClient read timeout is the deadline; a second one would only cut it short.
+        disable-time-limiter: true
   kafka:
     producer:
       acks: all
@@ -37,6 +54,10 @@ namastack:
       schema-initialization:
         enabled: false
 esp:
+  supplier:
+    url: ${SUPPLIER_URL:http://supplier:8080}
+    connect-timeout: 1s
+    read-timeout: 2s
   security:
     public-paths: /api/provenance/v3/api-docs/**
 springdoc:
@@ -47,3 +68,14 @@ management:
     web:
       exposure:
         include: health,info
+resilience4j:
+  circuitbreaker:
+    instances:
+      supplier:
+        sliding-window-size: 10
+        failure-rate-threshold: 50
+        minimum-number-of-calls: 5
+        wait-duration-in-open-state: 10s
+        # 4xx other than 404 is our misconfiguration, not supplier being unhealthy
+        ignore-exceptions:
+          - org.springframework.web.client.HttpClientErrorException

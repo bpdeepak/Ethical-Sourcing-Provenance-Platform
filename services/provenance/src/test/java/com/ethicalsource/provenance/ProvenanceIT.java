@@ -32,7 +32,7 @@ public abstract class ProvenanceIT {
 
     static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:18-alpine");
     static final KafkaContainer KAFKA = new KafkaContainer("apache/kafka:4.4.0");
-    static final WireMockServer WIREMOCK = new WireMockServer(WireMockConfiguration.options().dynamicPort());
+    protected static final WireMockServer WIREMOCK = new WireMockServer(WireMockConfiguration.options().dynamicPort());
 
     static {
         POSTGRES.start();
@@ -47,6 +47,9 @@ public abstract class ProvenanceIT {
         registry.add("spring.datasource.password", POSTGRES::getPassword);
         registry.add("spring.kafka.bootstrap-servers", KAFKA::getBootstrapServers);
         registry.add("esp.supplier.url", WIREMOCK::baseUrl);
+        registry.add("spring.security.oauth2.client.provider.esp.token-uri",
+                () -> WIREMOCK.baseUrl() + "/realms/esp/protocol/openid-connect/token");
+        registry.add("spring.security.oauth2.client.registration.esp-provenance.client-secret", () -> "test-secret");
     }
 
     @Autowired protected MockMvc mvc;

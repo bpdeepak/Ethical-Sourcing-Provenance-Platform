@@ -6,6 +6,7 @@ import com.ethicalsource.provenance.asset.commands.CreateAsset;
 import com.ethicalsource.provenance.asset.commands.ReceiveAsset;
 import com.ethicalsource.provenance.asset.commands.ShipAsset;
 import com.ethicalsource.provenance.asset.commands.TransformAssets;
+import com.ethicalsource.provenance.ethics.EthicalCheck;
 import com.ethicalsource.provenance.ledger.AssetRole;
 import com.ethicalsource.provenance.ledger.HashedEvent;
 import com.ethicalsource.provenance.ledger.HashedEvent.AssetRef;
@@ -48,6 +49,7 @@ public class AssetLedgerWriter {
         this.clock = clock;
     }
 
+    @EthicalCheck
     @Transactional
     public LedgerWriteResult create(CreateAsset c, String requestHash) {
         Asset asset = Asset.create(UUID.randomUUID(), c.material(), c.quantity(), c.unit(), c.actorSupplierId(),
@@ -57,6 +59,7 @@ public class AssetLedgerWriter {
                         "unit", asset.getUnit().code()));
     }
 
+    @EthicalCheck
     @Transactional
     public LedgerWriteResult ship(ShipAsset c, String requestHash) {
         List<Asset> locked = lock(List.of(c.assetId()));
@@ -69,6 +72,7 @@ public class AssetLedgerWriter {
                 locked, Map.of("to", c.to()));
     }
 
+    @EthicalCheck
     @Transactional
     public LedgerWriteResult receive(ReceiveAsset c, String requestHash) {
         List<Asset> locked = lock(List.of(c.assetId()));
@@ -93,6 +97,7 @@ public class AssetLedgerWriter {
                 requestHash, locked, Map.of("reason", c.reason()));
     }
 
+    @EthicalCheck
     @Transactional
     public LedgerWriteResult transform(TransformAssets c, String requestHash) {
         List<Asset> inputs = lock(c.inputs());

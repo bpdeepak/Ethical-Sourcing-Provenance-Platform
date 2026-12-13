@@ -14,12 +14,19 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.MvcResult;
 
 class IdempotencyIT extends ProvenanceIT {
+
+    @BeforeEach
+    void stubSuppliers() {
+        stubEligible("SUP-001");
+        stubEligible("SUP-002");
+    }
 
     @Autowired JdbcClient jdbc;
 

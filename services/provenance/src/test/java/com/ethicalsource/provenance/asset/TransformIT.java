@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -17,6 +18,18 @@ import org.springframework.test.web.servlet.MvcResult;
 import tools.jackson.databind.JsonNode;
 
 class TransformIT extends ProvenanceIT {
+
+    @BeforeEach
+    void stubSuppliers() {
+        stubEligible("SUP-T1");
+        stubEligible("SUP-T2");
+        stubEligible("SUP-T3");
+        stubEligible("SUP-T4");
+        stubEligible("SUP-T5");
+        stubEligible("SUP-T6");
+        stubEligible("SUP-T7");
+        stubEligible("SUP-T8");
+    }
 
     @Autowired JdbcClient jdbc;
 

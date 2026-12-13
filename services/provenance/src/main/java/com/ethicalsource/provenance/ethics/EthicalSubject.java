@@ -12,4 +12,9 @@ public interface EthicalSubject {
     Set<String> materials();
 
     @Nullable UUID siteId();
+
+    /** A counterparty that must merely exist (a shipment's recipient); null when there is none. */
+    default @Nullable String recipientSupplierId() {
+        return null;
+    }
 }
