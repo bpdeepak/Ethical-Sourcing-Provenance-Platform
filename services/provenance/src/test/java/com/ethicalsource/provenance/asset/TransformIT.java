@@ -148,6 +148,17 @@ class TransformIT extends ProvenanceIT {
     }
 
     @Test
+    void outputWithSixteenIntegerDigitsIs400() throws Exception {
+        String id = created("SUP-T7");
+
+        MvcResult r = transform("SUP-T7", transformBody(UUID.randomUUID(), List.of(id),
+                List.of(output("yarn", new java.math.BigDecimal("1234567890123456")))));
+
+        assertThat(r.getResponse().getStatus()).isEqualTo(400);
+        assertThat(status(id)).isEqualTo("ACTIVE");
+    }
+
+    @Test
     void sixDistinctOutputMaterialsIs400() throws Exception {
         String id = created("SUP-T7");
         List<Map<String, Object>> outs = List.of("AAA", "BBB", "CCC", "DDD", "EEE", "FFF").stream()

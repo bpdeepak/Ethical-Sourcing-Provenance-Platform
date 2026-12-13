@@ -48,6 +48,7 @@ public class AssetCommands {
 
     public LedgerWriteResult create(CurrentUser user, CreateAssetRequest r) {
         String actor = supplierOf(user);
+        Asset.requireValidQuantity(r.quantity());
         var cmd = new CreateAsset(r.requestId(), actor, user.userId(), Material.normalise(r.material()),
                 r.quantity(), MeasureUnit.of(r.unit()), r.siteId());
         String hash = requestHash(LedgerType.CREATE, cmd.requestId(), actor, Map.of("material", cmd.material(),
@@ -85,6 +86,7 @@ public class AssetCommands {
         if (r.inputs().stream().distinct().count() != r.inputs().size()) {
             throw new InvalidRequestException("Inputs must be distinct");
         }
+        r.outputs().forEach(o -> Asset.requireValidQuantity(o.quantity()));
         List<OutputSpec> outputs = r.outputs().stream().map(o -> new OutputSpec(Material.normalise(o.material()),
                 o.quantity(), MeasureUnit.of(o.unit()))).toList();
         var cmd = new TransformAssets(r.requestId(), actor, user.userId(), r.siteId(), r.inputs(), outputs);

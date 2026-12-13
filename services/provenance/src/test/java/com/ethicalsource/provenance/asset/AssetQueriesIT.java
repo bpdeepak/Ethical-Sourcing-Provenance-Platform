@@ -2,6 +2,7 @@ package com.ethicalsource.provenance.asset;
 
 import static com.ethicalsource.provenance.asset.AssetFlows.body;
 import static com.ethicalsource.provenance.asset.AssetFlows.create;
+import static com.ethicalsource.provenance.asset.AssetFlows.receive;
 import static com.ethicalsource.provenance.asset.AssetFlows.ship;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -33,7 +34,30 @@ class AssetQueriesIT extends ProvenanceIT {
         JsonNode page = list(supplier("SUP-Q2"), "?holder=SUP-Q1&size=100");
 
         assertThat(page.get("content")).isNotEmpty();
-        page.get("content").forEach(a -> assertThat(a.get("holderSupplierId").asString()).isEqualTo("SUP-Q2"));
+        page.get("content").forEach(a -> assertThat(
+                "SUP-Q2".equals(a.get("holderSupplierId").asString()) || "SUP-Q2".equals(a.get("consignedTo").asString()))
+                .isTrue());
+    }
+
+    @Test
+    void supplierListIncludesIncomingShipmentsUntilReceivedThenFollowsCustody() throws Exception {
+        stubEligible("SUP-Q3");
+        stubEligible("SUP-Q4");
+        stubEligible("SUP-Q5");
+        String id = create(mvc, json, supplier("SUP-Q3"), "cotton");
+        ship(mvc, json, supplier("SUP-Q3"), id, "SUP-Q4");
+
+        assertThat(list(supplier("SUP-Q4"), "?size=100").get("content"))
+                .anyMatch(a -> a.get("id").asString().equals(id) && a.get("status").asString().equals("IN_TRANSIT"));
+        assertThat(list(supplier("SUP-Q5"), "?size=100").get("content"))
+                .noneMatch(a -> a.get("id").asString().equals(id));
+
+        receive(mvc, json, supplier("SUP-Q4"), id);
+
+        assertThat(list(supplier("SUP-Q4"), "?size=100").get("content"))
+                .anyMatch(a -> a.get("id").asString().equals(id));
+        assertThat(list(supplier("SUP-Q3"), "?size=100").get("content"))
+                .noneMatch(a -> a.get("id").asString().equals(id));
     }
 
     @Test

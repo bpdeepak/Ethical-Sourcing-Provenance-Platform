@@ -37,7 +37,7 @@ class AssetTest {
 
     @Test
     void createRejectsBadQuantityAndMaterial() {
-        for (String q : new String[] {"0", "-1", "1.0001"}) {
+        for (String q : new String[] {"0", "-1", "1.0001", "1E+16", "1234567890123456"}) {
             assertThatThrownBy(() -> Asset.create(UUID.randomUUID(), "COTTON", new BigDecimal(q), MeasureUnit.KG,
                     "SUP-A", site, Instant.now())).isInstanceOf(InvalidRequestException.class);
         }

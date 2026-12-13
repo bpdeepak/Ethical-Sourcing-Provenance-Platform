@@ -30,13 +30,7 @@ public class Asset {
 
     public static Asset create(UUID id, String material, BigDecimal quantity, MeasureUnit unit, String holder,
             UUID siteId, Instant now) {
-        Objects.requireNonNull(quantity, "quantity");
-        if (quantity.signum() <= 0) {
-            throw new InvalidRequestException("Quantity must be greater than zero");
-        }
-        if (quantity.stripTrailingZeros().scale() > 3) {
-            throw new InvalidRequestException("Quantity allows at most 3 decimal places");
-        }
+        requireValidQuantity(quantity);
         var a = new Asset();
         a.id = Objects.requireNonNull(id, "id");
         a.material = Material.normalise(material);
@@ -47,6 +41,20 @@ public class Asset {
         a.status = AssetStatus.ACTIVE;
         a.createdAt = Objects.requireNonNull(now, "now");
         return a;
+    }
+
+    /** Mirrors numeric(18,3), so bad quantities fail as 400 before any supplier call or insert. */
+    public static void requireValidQuantity(BigDecimal quantity) {
+        Objects.requireNonNull(quantity, "quantity");
+        if (quantity.signum() <= 0) {
+            throw new InvalidRequestException("Quantity must be greater than zero");
+        }
+        if (quantity.stripTrailingZeros().scale() > 3) {
+            throw new InvalidRequestException("Quantity allows at most 3 decimal places");
+        }
+        if (quantity.precision() - quantity.scale() > 15) {
+            throw new InvalidRequestException("Quantity allows at most 15 integer digits");
+        }
     }
 
     public void ship(String actor, String to) {

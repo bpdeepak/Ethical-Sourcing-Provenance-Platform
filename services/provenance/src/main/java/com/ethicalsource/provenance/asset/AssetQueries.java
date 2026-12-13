@@ -109,11 +109,14 @@ public class AssetQueries {
         if (page < 0 || size < 1 || size > MAX_PAGE_SIZE) {
             throw new InvalidRequestException("page must be >= 0 and size between 1 and " + MAX_PAGE_SIZE);
         }
-        String effectiveHolder = user.has(Role.OFFICER) ? holder : supplierOf(user);
+        boolean officer = user.has(Role.OFFICER);
+        String effectiveHolder = officer ? holder : supplierOf(user);
         var where = new ArrayList<String>();
         var params = new java.util.LinkedHashMap<String, Object>();
         if (effectiveHolder != null && !effectiveHolder.isBlank()) {
-            where.add("holder_supplier_id = :holder");
+            // Suppliers also see shipments consigned to them, since they can receive them.
+            where.add(officer ? "holder_supplier_id = :holder"
+                    : "(holder_supplier_id = :holder OR consigned_to = :holder)");
             params.put("holder", effectiveHolder);
         }
         if (status != null && !status.isBlank()) {

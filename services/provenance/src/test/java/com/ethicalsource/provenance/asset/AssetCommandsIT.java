@@ -54,6 +54,16 @@ class AssetCommandsIT extends ProvenanceIT {
     }
 
     @Test
+    void oversizedQuantityIs400BeforeAnySupplierCall() throws Exception {
+        MvcResult r = create("SUP-001", createBody(UUID.randomUUID(), new java.math.BigDecimal("1E+16")));
+
+        assertThat(r.getResponse().getStatus()).isEqualTo(400);
+        assertThat(r.getResponse().getContentAsString()).contains("validation-failed");
+        WIREMOCK.verify(0, com.github.tomakehurst.wiremock.client.WireMock
+                .getRequestedFor(com.github.tomakehurst.wiremock.client.WireMock.urlPathMatching("/api/suppliers/.*")));
+    }
+
+    @Test
     void createStoresActiveAssetWithEmptyPrevHashes() throws Exception {
         JsonNode c = created("SUP-001");
 
