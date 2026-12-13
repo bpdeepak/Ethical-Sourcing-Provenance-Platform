@@ -93,7 +93,8 @@ public class AssetQueries {
             return graph;
         }
         var nodes = graph.nodes().stream().map(n -> n.id().equals(graph.root())
-                ? new LineageGraph.Node(n.id(), n.material(), n.quantity(), n.unit(), null, n.status(), n.depth())
+                ? new LineageGraph.Node(n.id(), n.material(), n.quantity(), n.unit(), null, n.status(), n.depth(),
+                        n.originType(), n.originSiteId(), n.originAt(), n.originActorSupplierId())
                 : n).toList();
         return new LineageGraph(graph.root(), nodes, graph.edges());
     }

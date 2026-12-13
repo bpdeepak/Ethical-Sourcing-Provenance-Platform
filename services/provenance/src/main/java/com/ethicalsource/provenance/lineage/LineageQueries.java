@@ -4,6 +4,7 @@ import com.ethicalsource.provenance.common.PgArrays;
 import com.ethicalsource.provenance.lineage.LineageGraph.Edge;
 import com.ethicalsource.provenance.lineage.LineageGraph.Node;
 import java.time.Duration;
+import java.time.OffsetDateTime;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -66,22 +67,35 @@ public class LineageQueries {
     private LineageGraph traceGraph(UUID root, TraceDirection dir, int maxDepth, int maxNodes) {
         Map<UUID, Integer> depths = walk(root, dir, maxDepth, maxNodes);
         String ids = PgArrays.uuids(depths.keySet());
+        // The origin event is the CREATE, or the TRANSFORM that output the asset: exactly one row per asset.
         List<Node> nodes = jdbc.sql("""
-                SELECT id, material, quantity, unit, holder_supplier_id, status FROM asset
-                WHERE id IN (SELECT unnest(CAST(:ids AS uuid[])))""")
+                SELECT a.id, a.material, a.quantity, a.unit, a.holder_supplier_id, a.status,
+                    o.type, o.site_id, o.occurred_at, o.actor_supplier_id
+                FROM asset a
+                JOIN ledger_event_asset ea ON ea.asset_id = a.id
+                JOIN ledger_event o ON o.id = ea.event_id
+                    AND ((o.type = 'CREATE' AND ea.role = 'SUBJECT') OR (o.type = 'TRANSFORM' AND ea.role = 'OUTPUT'))
+                WHERE a.id IN (SELECT unnest(CAST(:ids AS uuid[])))""")
                 .param("ids", ids)
                 .query((rs, i) -> {
                     UUID id = rs.getObject("id", UUID.class);
                     return new Node(id, rs.getString("material"), rs.getBigDecimal("quantity"), rs.getString("unit"),
-                            rs.getString("holder_supplier_id"), rs.getString("status"), depths.get(id));
+                            rs.getString("holder_supplier_id"), rs.getString("status"), depths.get(id),
+                            rs.getString("type"), rs.getObject("site_id", UUID.class),
+                            rs.getObject("occurred_at", OffsetDateTime.class).toInstant(),
+                            rs.getString("actor_supplier_id"));
                 }).list().stream().sorted(Comparator.comparingInt(Node::depth).thenComparing(Node::id)).toList();
         List<Edge> edges = jdbc.sql("""
-                SELECT parent_asset_id, child_asset_id, event_id FROM lineage_edge
-                WHERE parent_asset_id IN (SELECT unnest(CAST(:ids AS uuid[]))) AND child_asset_id IN (SELECT unnest(CAST(:ids AS uuid[])))
-                ORDER BY parent_asset_id, child_asset_id""")
+                SELECT l.parent_asset_id, l.child_asset_id, l.event_id, e.site_id, e.occurred_at
+                FROM lineage_edge l JOIN ledger_event e ON e.id = l.event_id
+                WHERE l.parent_asset_id IN (SELECT unnest(CAST(:ids AS uuid[])))
+                    AND l.child_asset_id IN (SELECT unnest(CAST(:ids AS uuid[])))
+                ORDER BY l.parent_asset_id, l.child_asset_id""")
                 .param("ids", ids)
                 .query((rs, i) -> new Edge(rs.getObject("parent_asset_id", UUID.class),
-                        rs.getObject("child_asset_id", UUID.class), rs.getObject("event_id", UUID.class)))
+                        rs.getObject("child_asset_id", UUID.class), rs.getObject("event_id", UUID.class),
+                        rs.getObject("site_id", UUID.class),
+                        rs.getObject("occurred_at", OffsetDateTime.class).toInstant()))
                 .list();
         return new LineageGraph(root, nodes, edges);
     }

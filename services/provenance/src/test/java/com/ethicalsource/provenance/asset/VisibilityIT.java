@@ -131,6 +131,21 @@ class VisibilityIT extends ProvenanceIT {
                 .asString()).isEqualTo("SUP-V2");
     }
 
+    @Test
+    void formerHolderTraceRootKeepsOriginButHidesHolder() throws Exception {
+        String bale = create(mvc, json, supplier("SUP-V1"), "cotton");
+        ship(mvc, json, supplier("SUP-V1"), bale, "SUP-V2");
+        receive(mvc, json, supplier("SUP-V2"), bale);
+
+        var root = trace(supplier("SUP-V1"), bale + "/trace?direction=back").get("nodes").get(0);
+
+        assertThat(root.get("holderSupplierId").isNull()).isTrue();
+        assertThat(root.get("originType").asString()).isEqualTo("CREATE");
+        assertThat(root.get("originActorSupplierId").asString()).isEqualTo("SUP-V1");
+        assertThat(root.get("originSiteId").isNull()).isFalse();
+        assertThat(root.get("originAt").isNull()).isFalse();
+    }
+
     private tools.jackson.databind.JsonNode trace(RequestPostProcessor who, String path) throws Exception {
         return detail(who, path);
     }
