@@ -7,8 +7,10 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
+import org.springframework.modulith.events.Externalized;
 
 /** Published in the writer's transaction after an event is appended to the ledger. */
+@Externalized("provenance.events.v1::#{actorSupplierId()}")
 public record LedgerEventRecorded(
         UUID eventId,
         Instant occurredAt,
