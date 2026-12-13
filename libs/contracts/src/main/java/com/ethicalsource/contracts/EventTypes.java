@@ -11,5 +11,7 @@ public final class EventTypes {
     public static final String CERTIFICATE_VERIFIED = "supplier.CertificateVerified";
     public static final String CERTIFICATE_EXPIRED = "supplier.CertificateExpired";
 
+    public static final String LEDGER_EVENT_RECORDED = "provenance.LedgerEventRecorded";
+
     private EventTypes() {}
 }

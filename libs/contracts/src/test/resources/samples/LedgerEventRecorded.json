@@ -1,0 +1,26 @@
+{
+  "eventId": "0b9e6f52-1c3d-4a7e-9f10-2d4c6b8a0e11",
+  "type": "provenance.LedgerEventRecorded",
+  "version": 1,
+  "occurredAt": "2026-12-13T10:15:00Z",
+  "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
+  "producer": "provenance-service",
+  "subject": "SUP-001",
+  "payload": {
+    "eventId": "5d1a7c3e-8b2f-4e90-a6d4-3f5b7c9e1a22",
+    "ledgerType": "TRANSFORM",
+    "actorSupplierId": "SUP-001",
+    "siteId": "9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d",
+    "assets": [
+      { "id": "11111111-1111-4111-8111-111111111111", "role": "INPUT", "material": "COTTON", "quantity": "100.500", "unit": "kg" },
+      { "id": "22222222-2222-4222-8222-222222222222", "role": "INPUT", "material": "POLYESTER", "quantity": "40", "unit": "kg" },
+      { "id": "33333333-3333-4333-8333-333333333333", "role": "OUTPUT", "material": "BLEND_FABRIC", "quantity": "130.250", "unit": "kg" },
+      { "id": "44444444-4444-4444-8444-444444444444", "role": "OUTPUT", "material": "OFFCUT", "quantity": "10.250", "unit": "kg" }
+    ],
+    "hash": "a3f1c2d4e5b60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90",
+    "prevHashes": [
+      "0000000000000000000000000000000000000000000000000000000000000001",
+      "0000000000000000000000000000000000000000000000000000000000000002"
+    ]
+  }
+}
