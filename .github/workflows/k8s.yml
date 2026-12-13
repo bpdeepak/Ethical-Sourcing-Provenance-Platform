@@ -6,6 +6,7 @@ on:
       - 'deploy/**'
       - 'services/**'
       - 'libs/**'
+      - 'frontend/**'
       - 'scripts/**'
       - 'Makefile'
       - 'gradle/**'

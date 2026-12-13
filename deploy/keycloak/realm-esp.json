@@ -39,10 +39,12 @@
       "serviceAccountsEnabled": false,
       "redirectUris": [
         "http://localhost:5173/*",
+        "http://localhost:8090/*",
         "http://esp.localhost:8088/*"
       ],
       "webOrigins": [
         "http://localhost:5173",
+        "http://localhost:8090",
         "http://esp.localhost:8088"
       ],
       "attributes": {

@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.ethicalsource.provenance.ProvenanceIT;
+import com.ethicalsource.provenance.asset.AssetFlows;
 import com.ethicalsource.provenance.lineage.LineageGraph.Node;
 import java.util.List;
 import java.util.Map;
@@ -14,11 +15,14 @@ import java.util.stream.Collectors;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 class LineageQueriesIT extends ProvenanceIT {
 
     @Autowired LineageQueries lineage;
     @Autowired org.springframework.jdbc.core.simple.JdbcClient jdbc;
+    @Autowired PlatformTransactionManager tx;
 
     @BeforeEach
     void stub() {
@@ -45,6 +49,80 @@ class LineageQueriesIT extends ProvenanceIT {
                 Map.entry(UUID.fromString(c2), 3));
         assertThat(g.edges()).hasSize(4);
         assertThat(g.root()).isEqualTo(UUID.fromString(garment));
+    }
+
+    private String createAt(String supplier, UUID site) throws Exception {
+        var b = Map.of("requestId", UUID.randomUUID().toString(), "material", "cotton", "quantity", 10, "unit", "kg",
+                "siteId", site.toString());
+        return AssetFlows.body(json, AssetFlows.post(mvc, json, supplier(supplier), "/api/provenance/assets", b))
+                .get("assets").get(0).get("id").asString();
+    }
+
+    private String transformAt(String supplier, UUID site, String input, String material) throws Exception {
+        var b = Map.of("requestId", UUID.randomUUID().toString(), "siteId", site.toString(), "inputs", List.of(input),
+                "outputs", List.of(Map.of("material", material, "quantity", 1, "unit", "kg")));
+        var r = AssetFlows.body(json, AssetFlows.post(mvc, json, supplier(supplier), "/api/provenance/transformations", b));
+        for (var a : r.get("assets")) {
+            if ("OUTPUT".equals(a.get("role").asString())) {
+                return a.get("id").asString();
+            }
+        }
+        throw new AssertionError("no output");
+    }
+
+    private java.time.Instant occurredAt(UUID eventId) {
+        return jdbc.sql("SELECT occurred_at FROM ledger_event WHERE id = :id").param("id", eventId)
+                .query((rs, i) -> rs.getObject("occurred_at", java.time.OffsetDateTime.class).toInstant()).single();
+    }
+
+    private UUID originEvent(String assetId) {
+        return jdbc.sql("""
+                SELECT e.id FROM ledger_event e JOIN ledger_event_asset ea ON ea.event_id = e.id
+                WHERE ea.asset_id = CAST(:a AS uuid) AND ((e.type = 'CREATE' AND ea.role = 'SUBJECT') OR (e.type = 'TRANSFORM' AND ea.role = 'OUTPUT'))""")
+                .param("a", assetId).query(UUID.class).single();
+    }
+
+    @Test
+    void traceNodesCarryTheirOrigin() throws Exception {
+        UUID s1 = UUID.randomUUID();
+        UUID s2 = UUID.randomUUID();
+        UUID s3 = UUID.randomUUID();
+        String cotton = createAt("SUP-L1", s1);
+        String yarn = transformAt("SUP-L1", s2, cotton, "YARN");
+        String fabric = transformAt("SUP-L1", s3, yarn, "FABRIC");
+
+        LineageGraph g = lineage.trace(UUID.fromString(fabric), TraceDirection.BACK, 50);
+
+        Map<UUID, Node> byId = g.nodes().stream().collect(Collectors.toMap(Node::id, n -> n));
+        Node c = byId.get(UUID.fromString(cotton));
+        Node y = byId.get(UUID.fromString(yarn));
+        Node f = byId.get(UUID.fromString(fabric));
+        assertThat(c.originType()).isEqualTo("CREATE");
+        assertThat(y.originType()).isEqualTo("TRANSFORM");
+        assertThat(f.originType()).isEqualTo("TRANSFORM");
+        assertThat(List.of(c.originSiteId(), y.originSiteId(), f.originSiteId())).containsExactly(s1, s2, s3);
+        assertThat(c.originAt()).isEqualTo(occurredAt(originEvent(cotton)));
+        assertThat(f.originAt()).isEqualTo(occurredAt(originEvent(fabric)));
+        assertThat(List.of(c, y, f)).allSatisfy(n -> assertThat(n.originActorSupplierId()).isEqualTo("SUP-L1"));
+    }
+
+    @Test
+    void traceEdgesCarrySiteAndTime() throws Exception {
+        UUID s2 = UUID.randomUUID();
+        UUID s3 = UUID.randomUUID();
+        String cotton = createAt("SUP-L1", UUID.randomUUID());
+        String yarn = transformAt("SUP-L1", s2, cotton, "YARN");
+        String fabric = transformAt("SUP-L1", s3, yarn, "FABRIC");
+
+        LineageGraph g = lineage.trace(UUID.fromString(fabric), TraceDirection.BACK, 50);
+
+        assertThat(g.edges()).hasSize(2);
+        var toYarn = g.edges().stream().filter(e -> e.child().equals(UUID.fromString(yarn))).findFirst().orElseThrow();
+        var toFabric = g.edges().stream().filter(e -> e.child().equals(UUID.fromString(fabric))).findFirst().orElseThrow();
+        assertThat(toYarn.siteId()).isEqualTo(s2);
+        assertThat(toFabric.siteId()).isEqualTo(s3);
+        assertThat(toYarn.recordedAt()).isEqualTo(occurredAt(originEvent(yarn)));
+        assertThat(toFabric.recordedAt()).isEqualTo(occurredAt(toFabric.eventId()));
     }
 
     @Test
@@ -116,6 +194,8 @@ class LineageQueriesIT extends ProvenanceIT {
                     created_at) SELECT CASE WHEN n = 0 THEN CAST(:root AS uuid) ELSE md5(CAST(:root AS text) || n)::uuid END,
                     'COTTON', 1, 'kg', 'SUP-BIG', :ev, 'ACTIVE', repeat('c',64), now()
                 FROM generate_series(0, 40000) n""").param("root", root).param("ev", ev).update();
+        jdbc.sql("INSERT INTO ledger_event_asset (event_id, asset_id, role) SELECT :ev, id, 'SUBJECT' FROM asset WHERE site_id = :ev")
+                .param("ev", ev).update();
         jdbc.sql("""
                 INSERT INTO lineage_edge (parent_asset_id, child_asset_id, event_id)
                 SELECT md5(CAST(:root AS text) || n)::uuid, CAST(:root AS uuid), :ev FROM generate_series(1, 40000) n""")
@@ -143,6 +223,8 @@ class LineageQueriesIT extends ProvenanceIT {
                     INSERT INTO asset (id, material, quantity, unit, holder_supplier_id, site_id, status, head_hash,
                         created_at) VALUES (:id, 'COTTON', 1, 'kg', 'SUP-DIA', :ev, 'ACTIVE', repeat('c',64), now())""")
                     .param("id", id).param("ev", ev).update();
+            jdbc.sql("INSERT INTO ledger_event_asset (event_id, asset_id, role) VALUES (:e, :a, 'SUBJECT')")
+                    .param("e", ev).param("a", id).update();
         }
         for (UUID[] e : List.of(new UUID[] {b, d}, new UUID[] {a, d}, new UUID[] {a, b})) {
             jdbc.sql("INSERT INTO lineage_edge (parent_asset_id, child_asset_id, event_id) VALUES (:p, :c, :e)")
@@ -152,5 +234,17 @@ class LineageQueriesIT extends ProvenanceIT {
         assertThat(lineage.trace(d, TraceDirection.BACK, 50, 4).nodes()).hasSize(3);
         assertThatThrownBy(() -> lineage.trace(d, TraceDirection.BACK, 50, 3))
                 .isInstanceOf(GraphTooLargeException.class);
+    }
+
+    @Test
+    void statementTimeoutIs503TraceTimeout() {
+        UUID leaf = LineageFixtures.denseLayers(jdbc, LineageFixtures.TIMEOUT_LAYERS);
+
+        assertThatThrownBy(() -> new TransactionTemplate(tx).executeWithoutResult(s -> {
+            lineage.limitStatementTime(LineageFixtures.FORCED_TIMEOUT);
+            lineage.trace(leaf, TraceDirection.BACK, 200);
+        }))
+                .isInstanceOf(TraceTimeoutException.class)
+                .satisfies(e -> assertThat(((TraceTimeoutException) e).status().value()).isEqualTo(503));
     }
 }

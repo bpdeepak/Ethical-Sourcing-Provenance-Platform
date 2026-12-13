@@ -22,3 +22,7 @@ One file per significant decision, using [the template](0000-template.md). All a
 | [0016](0016-lineage-recursive-ctes.md) | Lineage as recursive CTEs in PostgreSQL |
 | [0017](0017-ethical-check-fails-closed.md) | The ethical check is synchronous and fails closed |
 | [0018](0018-service-to-service-client-credentials.md) | Service-to-service calls use OAuth2 client credentials |
+| [0019](0019-spa-same-origin-serving.md) | The SPA is served from the same origin as the API |
+| [0020](0020-browser-auth-pkce-in-memory.md) | Browser sign-in uses PKCE with tokens in memory |
+| [0021](0021-typed-api-client-from-openapi-snapshots.md) | The API client is typed from committed OpenAPI snapshots |
+| [0022](0022-supplier-directory.md) | A supplier directory for names across suppliers |

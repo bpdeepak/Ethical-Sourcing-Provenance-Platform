@@ -10,6 +10,9 @@ here="$(cd "$(dirname "$0")" && pwd)"
 
 officer="$("$here/get-token.sh" officer@demo.esp "$kc")"
 
+# need_id <value> <what>: jq prints "null" for a missing field, which would poison later URLs
+need_id() { [[ -n "$1" && "$1" != null ]] || { echo "seed: expected an id for $2, got '$1'" >&2; exit 1; }; }
+
 # req <token> <method> <path> [json-body]; prints the body, fails on non-2xx
 req() {
   local token="$1" method="$2" path="$3" body="${4:-}" out status
@@ -35,6 +38,7 @@ ensure_supplier() {
   if [ -z "$id" ]; then
     id="$(req "$officer" POST /api/suppliers \
       "$(jq -n --arg n "$name" --arg e "$email" '{name: $n, country: "IN", contactEmail: $e}')" | jq -r .id)"
+    need_id "$id" "supplier '$name'"
     echo "created supplier $id"
   fi
   if [ "$id" != "$want" ]; then
@@ -65,6 +69,7 @@ ensure_supplier() {
       '{standard: $s, certificateNumber: $n, issuer: $i, materials: $m, validFrom: $f, validTo: $t}')")"
     echo "submitted certificate $number"
   fi
+  need_id "$(jq -r .id <<<"$cert")" "certificate $number"
   if [ "$(jq -r .status <<<"$cert")" = PENDING_VERIFICATION ]; then
     req "$officer" POST "/api/suppliers/$id/certificates/$(jq -r .id <<<"$cert")/verify" >/dev/null
     echo "verified certificate $number"
@@ -87,7 +92,7 @@ tok_3="$("$here/get-token.sh" supplier.weaving@demo.esp "$kc")"
 tok_4="$("$here/get-token.sh" supplier.garment@demo.esp "$kc")"
 
 # site_of <id>: the supplier's first site
-site_of() { req "$officer" GET "/api/suppliers/$1" | jq -r '.sites[0].id'; }
+site_of() { local id; id="$(req "$officer" GET "/api/suppliers/$1" | jq -r '.sites[0].id')"; need_id "$id" "a site of $1"; echo "$id"; }
 site_1="$(site_of SUP-001)"
 site_2="$(site_of SUP-002)"
 site_3="$(site_of SUP-003)"
@@ -98,8 +103,11 @@ rid() { printf '5eed0000-0000-5000-8000-%012d' "$1"; }
 
 # create <token> <req#> <site> <material> <qty> <unit>: prints the new asset id
 create() {
-  req "$1" POST /api/provenance/assets "$(jq -n --arg r "$(rid "$2")" --arg s "$3" --arg m "$4" --argjson q "$5" --arg u "$6" \
-    '{requestId: $r, material: $m, quantity: $q, unit: $u, siteId: $s}')" | jq -r '.assets[0].id'
+  local id
+  id="$(req "$1" POST /api/provenance/assets "$(jq -n --arg r "$(rid "$2")" --arg s "$3" --arg m "$4" --argjson q "$5" --arg u "$6" \
+    '{requestId: $r, material: $m, quantity: $q, unit: $u, siteId: $s}')" | jq -r '.assets[0].id')"
+  need_id "$id" "asset $4 (request $2)"
+  echo "$id"
 }
 # move <token> <req#> <asset> <to> <site>: ships an asset
 ship() {
@@ -116,7 +124,12 @@ transform() {
   req "$1" POST /api/provenance/transformations "$(jq -n --arg r "$(rid "$2")" --arg s "$3" --argjson i "$4" --argjson o "$5" \
     '{requestId: $r, siteId: $s, inputs: $i, outputs: $o}')"
 }
-output_of() { jq -r --arg m "$2" '.assets[] | select(.role == "OUTPUT" and .material == $m) | .id' <<<"$1"; }
+output_of() {
+  local id
+  id="$(jq -r --arg m "$2" '.assets[] | select(.role == "OUTPUT" and .material == $m) | .id' <<<"$1" | head -n1)"
+  need_id "$id" "$2 output"
+  echo "$id"
+}
 
 cotton_a="$(create "$tok_1" 1 "$site_1" COTTON 500 kg)"
 cotton_b="$(create "$tok_1" 2 "$site_1" COTTON 500 kg)"

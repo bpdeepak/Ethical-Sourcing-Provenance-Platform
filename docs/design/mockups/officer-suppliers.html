@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Suppliers - officer</title>
+<meta name="color-scheme" content="light dark">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="mockup.css">
+<script>
+(function () {
+  var q = new URLSearchParams(location.search).get("theme");
+  var t = q || localStorage.getItem("esp-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  document.documentElement.dataset.theme = t;
+})();
+</script>
+<style>
+
+.toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 20px; }
+.toolbar .field { width: 320px; }
+.name { display: flex; flex-direction: column; gap: 2px; }
+.name a { font-weight: 500; }
+.name a:hover { color: var(--accent-ink); }
+.pager { display: flex; align-items: center; justify-content: space-between; padding: 12px 20px; border-top: 1px solid var(--hairline); color: var(--text-muted); font-size: var(--text-sm); }
+.pager div { display: flex; gap: 8px; }
+.go { color: var(--text-muted); display: inline-flex; }
+tbody tr:hover .go { color: var(--text); }
+
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"></span>Provenance</div>
+    <div class="nav-group"><div class="nav-label">Oversight</div><nav class="nav" aria-label="Oversight"><a href="#" aria-current="page"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/></svg><span>Suppliers</span></a><a href="#"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><path d="m3.3 7 8.7 5 8.7-5"/></svg><span>Assets</span></a></nav></div>
+    <div class="sidebar-foot">Officer</div>
+  </aside>
+  <div class="content">
+    <header class="topbar">
+      <div class="crumbs"><span aria-current="page">Suppliers</span></div>
+      <div class="top-actions">
+        <button class="icon-btn theme-toggle" type="button" aria-label="Switch theme"><svg class="i sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg><svg class="i moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button>
+        <div class="user"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>Officer</span><small>officer@demo.esp</small></div>
+      </div>
+    </header>
+    <main>
+
+      <div class="page-head"><div><h1>Suppliers</h1><p class="sub">Register suppliers, review their certificates and decide who may take part.</p></div>
+        <button class="btn primary" type="button"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Register supplier</button></div>
+      <section class="card">
+        <div class="toolbar">
+          <div class="segmented" role="group" aria-label="Status">
+            <button type="button" aria-pressed="true">All</button>
+            <button type="button" aria-pressed="false">Pending</button>
+            <button type="button" aria-pressed="false">Approved</button>
+            <button type="button" aria-pressed="false">Rejected</button>
+            <button type="button" aria-pressed="false">Banned</button>
+          </div>
+          <label class="field"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span class="sr-only">Search suppliers</span><input placeholder="Search" type="search"></label>
+        </div>
+        <table>
+          <thead><tr><th scope="col">Name</th><th scope="col">Country</th><th scope="col" class="r">Trust score</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Open</span></th></tr></thead>
+          <tbody><tr><td><div class="name"><a href="#">Green Valley Cotton Co-op</a><span class="muted small mono">SUP-001</span></div></td>
+      <td class="mono text-2">IN</td><td class="r qty">70</td>
+      <td><span class="status positive"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>Approved</span></td><td class="r"><span class="go"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span></td></tr><tr><td><div class="name"><a href="#">Deccan Spinning Mills</a><span class="muted small mono">SUP-002</span></div></td>
+      <td class="mono text-2">IN</td><td class="r qty">70</td>
+      <td><span class="status positive"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>Approved</span></td><td class="r"><span class="go"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span></td></tr><tr><td><div class="name"><a href="#">Coastal Weavers</a><span class="muted small mono">SUP-003</span></div></td>
+      <td class="mono text-2">IN</td><td class="r qty">72</td>
+      <td><span class="status positive"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>Approved</span></td><td class="r"><span class="go"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span></td></tr><tr><td><div class="name"><a href="#">Indigo Garments</a><span class="muted small mono">SUP-004</span></div></td>
+      <td class="mono text-2">IN</td><td class="r qty">70</td>
+      <td><span class="status positive"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>Approved</span></td><td class="r"><span class="go"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span></td></tr><tr><td><div class="name"><a href="#">Narmada Dye Works</a><span class="muted small mono">SUP-005</span></div></td>
+      <td class="mono text-2">IN</td><td class="r qty">70</td>
+      <td><span class="status warning"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 22h14"/><path d="M5 2h14"/><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"/><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"/></svg>Pending</span></td><td class="r"><span class="go"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span></td></tr><tr><td><div class="name"><a href="#">Konkan Ginning</a><span class="muted small mono">SUP-006</span></div></td>
+      <td class="mono text-2">IN</td><td class="r qty">70</td>
+      <td><span class="status negative"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg>Rejected</span></td><td class="r"><span class="go"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span></td></tr><tr><td><div class="name"><a href="#">Sundar Textiles</a><span class="muted small mono">SUP-007</span></div></td>
+      <td class="mono text-2">IN</td><td class="r qty">45</td>
+      <td><span class="status negative"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></svg>Banned</span></td><td class="r"><span class="go"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span></td></tr></tbody>
+        </table>
+        <div class="pager"><span>1 to 7 of 7</span><div><button class="btn sm" type="button" disabled>Previous</button><button class="btn sm" type="button" disabled>Next</button></div></div>
+      </section>
+
+    </main>
+  </div>
+</div>
+<script>
+document.querySelector(".theme-toggle").addEventListener("click", function () {
+  var next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  document.documentElement.dataset.theme = next;
+  localStorage.setItem("esp-theme", next);
+});
+document.querySelectorAll(".copy").forEach(function (b) {
+  b.addEventListener("click", function () {
+    var id = b.closest(".aid").querySelector("code").title;
+    if (navigator.clipboard) navigator.clipboard.writeText(id);
+  });
+});
+
+</script>
+</body>
+</html>

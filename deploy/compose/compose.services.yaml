@@ -96,3 +96,26 @@ services:
         condition: service_healthy
       provenance:
         condition: service_healthy
+
+  frontend:
+    image: esp/frontend:latest
+    build:
+      context: ../..
+      dockerfile: deploy/docker/frontend.Dockerfile
+    restart: unless-stopped
+    mem_limit: 64m
+    env_file:
+      - ../config/env/compose.env
+      - ../config/frontend.env
+    environment:
+      GATEWAY_UPSTREAM: http://gateway:8080
+    ports:
+      - "127.0.0.1:${FRONTEND_HOST_PORT:-8090}:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    depends_on:
+      gateway:
+        condition: service_healthy

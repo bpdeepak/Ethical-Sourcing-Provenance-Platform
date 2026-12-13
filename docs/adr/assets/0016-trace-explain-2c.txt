@@ -1,0 +1,244 @@
+-- Phase 2c: trace now joins the origin event per node and the TRANSFORM event per edge. Postgres 18, after VACUUM ANALYZE.
+-- Statement [1] is the unchanged walk; [2] and [3] are the new node and edge statements (one join each, no N+1).
+--
+-- RESULT (plain \timing, output to /dev/null, warm cache, 7 runs after one discarded cold run; min / median ms):
+--                          walk          nodes (new)    edges (new)
+--   A seed-sized (4.7k edges)   5.1 / 8.5     8.8 / 9.3      10.5 / 11.0
+--   B 10k diamond (18.4k edges) 33.2 / 40.9   43.7 / 44.2    64.6 / 74.7
+-- The walk meets < 50 ms on both fixtures (B median 41 ms; single runs ranged 33-48 ms, with one 110 ms outlier on a
+-- cold connection). Node and edge statements are not part of the walk budget: at the 10k cap they cost ~44 and ~75 ms.
+-- The edge statement is dominated by hashing and sorting ~18k result rows, not by the new ledger_event join:
+-- the old edge statement without the join measured 67-110 ms on the same fixture (noisy, no slower than the new one).
+-- ledger_event is tiny (148 rows) so the join is a hash lookup. No index or query change gives a clear win, so none made.
+-- EXPLAIN (ANALYZE, BUFFERS) times below are higher than plain execution because of instrumentation overhead.
+-- id array literals are elided as {...ids...}.
+--
+-- Fixture A (seed-sized): 48 layers x 100 assets, 2 parents each, 4700 edges (as in 0016-trace-explain.txt)
+Pager usage is off.
+-- Back trace from the last layer
+-- [1] walk (unchanged statement)
+                                                                       QUERY PLAN                                                                        
+-----
+ Limit  (cost=358.03..359.25 rows=61 width=20) (actual time=0.006..7.102 rows=1176.00 loops=1)
+   Buffers: shared hit=3489
+   CTE walk
+     ->  Recursive Union  (cost=0.00..358.03 rows=61 width=20) (actual time=0.004..6.473 rows=1176.00 loops=1)
+           Storage: Memory  Maximum Storage: 37kB
+           Buffers: shared hit=3489
+           ->  Result  (cost=0.00..0.01 rows=1 width=20) (actual time=0.001..0.001 rows=1.00 loops=1)
+           ->  Nested Loop  (cost=4.30..35.74 rows=6 width=20) (actual time=0.011..0.114 rows=47.00 loops=48)
+                 Buffers: shared hit=3489
+                 ->  WorkTable Scan on walk w  (cost=0.00..0.22 rows=3 width=20) (actual time=0.000..0.003 rows=24.50 loops=48)
+                       Filter: (depth < 50)
+                 ->  Bitmap Heap Scan on lineage_edge e  (cost=4.30..11.81 rows=2 width=32) (actual time=0.003..0.003 rows=1.92 loops=1176)
+                       Recheck Cond: (child_asset_id = w.asset_id)
+                       Heap Blocks: exact=1137
+                       Buffers: shared hit=3489
+                       ->  Bitmap Index Scan on lineage_edge_child_idx  (cost=0.00..4.30 rows=2 width=0) (actual time=0.002..0.002 rows=1.92 loops=1176)
+                             Index Cond: (child_asset_id = w.asset_id)
+                             Index Searches: 1176
+                             Buffers: shared hit=2352
+   ->  CTE Scan on walk  (cost=0.00..1.22 rows=61 width=20) (actual time=0.005..6.932 rows=1176.00 loops=1)
+         Storage: Memory  Maximum Storage: 72kB
+         Buffers: shared hit=3489
+ Planning:
+   Buffers: shared hit=119
+ Planning Time: 1.440 ms
+ Execution Time: 7.495 ms
+(26 rows)
+
+-- [2] nodes with origin join (new)
+                                                                                                                                                                                                                            
+-----
+ Nested Loop  (cost=21.95..825.40 rows=1144 width=83) (actual time=1.179..10.603 rows=1176.00 loops=1)
+   Buffers: shared hit=3657
+   ->  Hash Join  (cost=21.67..354.42 rows=1144 width=71) (actual time=1.131..6.548 rows=1176.00 loops=1)
+         Hash Cond: (ea.event_id = o.id)
+         Join Filter: ((((o.type)::text = 'CREATE'::text) AND ((ea.role)::text = 'SUBJECT'::text)) OR (((o.type)::text = 'TRANSFORM'::text) AND ((ea.role)::text = 'OUTPUT'::text)))
+         Buffers: shared hit=129
+         ->  Hash Join  (cost=13.34..342.84 rows=1176 width=55) (actual time=0.907..5.666 rows=1176.00 loops=1)
+               Hash Cond: (ea.asset_id = (unnest('{...ids...}'::uuid[])))
+               Buffers: shared hit=124
+               ->  Seq Scan on ledger_event_asset ea  (cost=0.00..272.00 rows=14800 width=39) (actual time=0.006..1.713 rows=14800.00 loops=1)
+                     Buffers: shared hit=124
+               ->  Hash  (cost=10.84..10.84 rows=200 width=16) (actual time=0.867..0.870 rows=1176.00 loops=1)
+                     Buckets: 2048 (originally 1024)  Batches: 1 (originally 1)  Memory Usage: 72kB
+                     ->  HashAggregate  (cost=8.84..10.84 rows=200 width=16) (actual time=0.484..0.640 rows=1176.00 loops=1)
+                           Group Key: unnest('{...ids...}'::uuid[])
+                           Batches: 1  Memory Usage: 137kB
+                           ->  ProjectSet  (cost=0.00..5.90 rows=1176 width=16) (actual time=0.004..0.099 rows=1176.00 loops=1)
+                                 ->  Result  (cost=0.00..0.01 rows=1 width=0) (actual time=0.001..0.001 rows=1.00 loops=1)
+         ->  Hash  (cost=6.48..6.48 rows=148 width=55) (actual time=0.192..0.193 rows=148.00 loops=1)
+               Buckets: 1024  Batches: 1  Memory Usage: 22kB
+               Buffers: shared hit=5
+               ->  Seq Scan on ledger_event o  (cost=0.00..6.48 rows=148 width=55) (actual time=0.021..0.117 rows=148.00 loops=1)
+                     Buffers: shared hit=5
+   ->  Index Scan using asset_pkey on asset a  (cost=0.29..0.41 rows=1 width=44) (actual time=0.003..0.003 rows=1.00 loops=1176)
+         Index Cond: (id = ea.asset_id)
+         Index Searches: 1176
+         Buffers: shared hit=3528
+ Planning:
+   Buffers: shared hit=283
+ Planning Time: 2.864 ms
+ Execution Time: 10.928 ms
+(31 rows)
+
+-- [3] edges with event join (new)
+                                                                                                                                                                                                                            
+-----
+ Sort  (cost=716.38..716.85 rows=189 width=72) (actual time=12.768..13.042 rows=2256.00 loops=1)
+   Sort Key: l.parent_asset_id, l.child_asset_id
+   Sort Method: quicksort  Memory: 290kB
+   Buffers: shared hit=280
+   ->  Hash Join  (cost=35.01..709.23 rows=189 width=72) (actual time=2.051..11.244 rows=2256.00 loops=1)
+         Hash Cond: (l.event_id = e.id)
+         Buffers: shared hit=277
+         ->  Hash Join  (cost=26.68..700.40 rows=189 width=48) (actual time=1.946..10.573 rows=2256.00 loops=1)
+               Hash Cond: (l.child_asset_id = (unnest('{...ids...}'::uuid[])))
+               Buffers: shared hit=272
+               ->  Hash Join  (cost=13.34..678.80 rows=2344 width=48) (actual time=0.975..8.861 rows=2350.00 loops=1)
+                     Hash Cond: (l.parent_asset_id = (unnest('{...ids...}'::uuid[])))
+                     Buffers: shared hit=272
+                     ->  Seq Scan on lineage_edge l  (cost=0.00..563.00 rows=29100 width=48) (actual time=0.018..2.592 rows=29100.00 loops=1)
+                           Buffers: shared hit=272
+                     ->  Hash  (cost=10.84..10.84 rows=200 width=16) (actual time=0.938..0.941 rows=1176.00 loops=1)
+                           Buckets: 2048 (originally 1024)  Batches: 1 (originally 1)  Memory Usage: 72kB
+                           ->  HashAggregate  (cost=8.84..10.84 rows=200 width=16) (actual time=0.474..0.638 rows=1176.00 loops=1)
+                                 Group Key: unnest('{...ids...}'::uuid[])
+                                 Batches: 1  Memory Usage: 137kB
+                                 ->  ProjectSet  (cost=0.00..5.90 rows=1176 width=16) (actual time=0.003..0.099 rows=1176.00 loops=1)
+                                       ->  Result  (cost=0.00..0.01 rows=1 width=0) (actual time=0.001..0.001 rows=1.00 loops=1)
+               ->  Hash  (cost=10.84..10.84 rows=200 width=16) (actual time=0.950..0.952 rows=1176.00 loops=1)
+                     Buckets: 2048 (originally 1024)  Batches: 1 (originally 1)  Memory Usage: 72kB
+                     ->  HashAggregate  (cost=8.84..10.84 rows=200 width=16) (actual time=0.508..0.675 rows=1176.00 loops=1)
+                           Group Key: unnest('{...ids...}'::uuid[])
+                           Batches: 1  Memory Usage: 137kB
+                           ->  ProjectSet  (cost=0.00..5.90 rows=1176 width=16) (actual time=0.003..0.111 rows=1176.00 loops=1)
+                                 ->  Result  (cost=0.00..0.01 rows=1 width=0) (actual time=0.001..0.001 rows=1.00 loops=1)
+         ->  Hash  (cost=6.48..6.48 rows=148 width=40) (actual time=0.087..0.087 rows=148.00 loops=1)
+               Buckets: 1024  Batches: 1  Memory Usage: 19kB
+               Buffers: shared hit=5
+               ->  Seq Scan on ledger_event e  (cost=0.00..6.48 rows=148 width=40) (actual time=0.015..0.041 rows=148.00 loops=1)
+                     Buffers: shared hit=5
+ Planning:
+   Buffers: shared hit=9
+ Planning Time: 0.588 ms
+ Execution Time: 13.562 ms
+(38 rows)
+
+
+-- Fixture B (10k diamond): 100 layers x 100 assets, 2 parents each with converging paths; ~9.3k assets, 18.4k edges reached (node cap 10000)
+Pager usage is off.
+-- Back trace from the last layer
+-- [1] walk (unchanged statement)
+                                                                       QUERY PLAN                                                                        
+-----
+ Limit  (cost=358.03..359.25 rows=61 width=20) (actual time=0.008..57.813 rows=9340.00 loops=1)
+   Buffers: shared hit=28006
+   CTE walk
+     ->  Recursive Union  (cost=0.00..358.03 rows=61 width=20) (actual time=0.006..52.647 rows=9340.00 loops=1)
+           Storage: Memory  Maximum Storage: 42kB
+           Buffers: shared hit=28006
+           ->  Result  (cost=0.00..0.01 rows=1 width=20) (actual time=0.002..0.002 rows=1.00 loops=1)
+           ->  Nested Loop  (cost=4.30..35.74 rows=6 width=20) (actual time=0.010..0.437 rows=183.80 loops=100)
+                 Buffers: shared hit=28006
+                 ->  WorkTable Scan on walk w  (cost=0.00..0.22 rows=3 width=20) (actual time=0.000..0.014 rows=93.40 loops=100)
+                       Filter: (depth < 200)
+                 ->  Bitmap Heap Scan on lineage_edge e  (cost=4.30..11.81 rows=2 width=32) (actual time=0.003..0.003 rows=1.97 loops=9340)
+                       Recheck Cond: (child_asset_id = w.asset_id)
+                       Heap Blocks: exact=9326
+                       Buffers: shared hit=28006
+                       ->  Bitmap Index Scan on lineage_edge_child_idx  (cost=0.00..4.30 rows=2 width=0) (actual time=0.002..0.002 rows=1.97 loops=9340)
+                             Index Cond: (child_asset_id = w.asset_id)
+                             Index Searches: 9340
+                             Buffers: shared hit=18680
+   ->  CTE Scan on walk  (cost=0.00..1.22 rows=61 width=20) (actual time=0.007..56.550 rows=9340.00 loops=1)
+         Storage: Memory  Maximum Storage: 566kB
+         Buffers: shared hit=28006
+ Planning:
+   Buffers: shared hit=119
+ Planning Time: 1.932 ms
+ Execution Time: 58.999 ms
+(26 rows)
+
+-- [2] nodes with origin join (new)
+                                                                                                                                                                                                                            
+-----
+ Hash Join  (cost=744.90..1113.76 rows=7202 width=83) (actual time=24.554..42.118 rows=9340.00 loops=1)
+   Hash Cond: (ea.asset_id = a.id)
+   Buffers: shared hit=458
+   ->  Hash Join  (cost=82.90..432.86 rows=7202 width=71) (actual time=10.479..23.233 rows=9340.00 loops=1)
+         Hash Cond: (ea.event_id = o.id)
+         Join Filter: ((((o.type)::text = 'CREATE'::text) AND ((ea.role)::text = 'SUBJECT'::text)) OR (((o.type)::text = 'TRANSFORM'::text) AND ((ea.role)::text = 'OUTPUT'::text)))
+         Buffers: shared hit=129
+         ->  Hash Join  (cost=74.57..404.07 rows=7400 width=55) (actual time=10.304..18.239 rows=9340.00 loops=1)
+               Hash Cond: (ea.asset_id = (unnest('{...ids...}'::uuid[])))
+               Buffers: shared hit=124
+               ->  Seq Scan on ledger_event_asset ea  (cost=0.00..272.00 rows=14800 width=39) (actual time=0.018..1.917 rows=14800.00 loops=1)
+                     Buffers: shared hit=124
+               ->  Hash  (cost=72.07..72.07 rows=200 width=16) (actual time=8.518..8.522 rows=9340.00 loops=1)
+                     Buckets: 16384 (originally 1024)  Batches: 1 (originally 1)  Memory Usage: 566kB
+                     ->  HashAggregate  (cost=70.07..72.07 rows=200 width=16) (actual time=3.935..5.663 rows=9340.00 loops=1)
+                           Group Key: unnest('{...ids...}'::uuid[])
+                           Batches: 1  Memory Usage: 809kB
+                           ->  ProjectSet  (cost=0.00..46.72 rows=9340 width=16) (actual time=0.006..0.836 rows=9340.00 loops=1)
+                                 ->  Result  (cost=0.00..0.01 rows=1 width=0) (actual time=0.001..0.002 rows=1.00 loops=1)
+         ->  Hash  (cost=6.48..6.48 rows=148 width=55) (actual time=0.149..0.150 rows=148.00 loops=1)
+               Buckets: 1024  Batches: 1  Memory Usage: 22kB
+               Buffers: shared hit=5
+               ->  Seq Scan on ledger_event o  (cost=0.00..6.48 rows=148 width=55) (actual time=0.023..0.077 rows=148.00 loops=1)
+                     Buffers: shared hit=5
+   ->  Hash  (cost=477.00..477.00 rows=14800 width=44) (actual time=13.938..13.939 rows=14800.00 loops=1)
+         Buckets: 16384  Batches: 1  Memory Usage: 1227kB
+         Buffers: shared hit=329
+         ->  Seq Scan on asset a  (cost=0.00..477.00 rows=14800 width=44) (actual time=0.014..5.091 rows=14800.00 loops=1)
+               Buffers: shared hit=329
+ Planning:
+   Buffers: shared hit=283
+ Planning Time: 2.938 ms
+ Execution Time: 43.494 ms
+(33 rows)
+
+-- [3] edges with event join (new)
+                                                                                                                                                                                                                            
+-----
+ Sort  (cost=1564.14..1582.32 rows=7275 width=72) (actual time=75.629..79.527 rows=18380.00 loops=1)
+   Sort Key: l.parent_asset_id, l.child_asset_id
+   Sort Method: quicksort  Memory: 2348kB
+   Buffers: shared hit=280
+   ->  Hash Join  (cost=157.46..1097.49 rows=7275 width=72) (actual time=31.674..61.153 rows=18380.00 loops=1)
+         Hash Cond: (l.event_id = e.id)
+         Buffers: shared hit=277
+         ->  Hash Join  (cost=149.13..1069.52 rows=7275 width=48) (actual time=31.486..55.155 rows=18380.00 loops=1)
+               Hash Cond: (l.child_asset_id = (unnest('{...ids...}'::uuid[])))
+               Buffers: shared hit=272
+               ->  Hash Join  (cost=74.57..875.82 rows=14550 width=48) (actual time=18.581..33.360 rows=18578.00 loops=1)
+                     Hash Cond: (l.parent_asset_id = (unnest('{...ids...}'::uuid[])))
+                     Buffers: shared hit=272
+                     ->  Seq Scan on lineage_edge l  (cost=0.00..563.00 rows=29100 width=48) (actual time=0.037..4.173 rows=29100.00 loops=1)
+                           Buffers: shared hit=272
+                     ->  Hash  (cost=72.07..72.07 rows=200 width=16) (actual time=12.713..12.716 rows=9340.00 loops=1)
+                           Buckets: 16384 (originally 1024)  Batches: 1 (originally 1)  Memory Usage: 566kB
+                           ->  HashAggregate  (cost=70.07..72.07 rows=200 width=16) (actual time=6.174..8.837 rows=9340.00 loops=1)
+                                 Group Key: unnest('{...ids...}'::uuid[])
+                                 Batches: 1  Memory Usage: 809kB
+                                 ->  ProjectSet  (cost=0.00..46.72 rows=9340 width=16) (actual time=0.011..1.343 rows=9340.00 loops=1)
+                                       ->  Result  (cost=0.00..0.01 rows=1 width=0) (actual time=0.002..0.003 rows=1.00 loops=1)
+               ->  Hash  (cost=72.07..72.07 rows=200 width=16) (actual time=12.880..12.883 rows=9340.00 loops=1)
+                     Buckets: 16384 (originally 1024)  Batches: 1 (originally 1)  Memory Usage: 566kB
+                     ->  HashAggregate  (cost=70.07..72.07 rows=200 width=16) (actual time=6.875..9.069 rows=9340.00 loops=1)
+                           Group Key: unnest('{...ids...}'::uuid[])
+                           Batches: 1  Memory Usage: 809kB
+                           ->  ProjectSet  (cost=0.00..46.72 rows=9340 width=16) (actual time=0.004..1.747 rows=9340.00 loops=1)
+                                 ->  Result  (cost=0.00..0.01 rows=1 width=0) (actual time=0.001..0.001 rows=1.00 loops=1)
+         ->  Hash  (cost=6.48..6.48 rows=148 width=40) (actual time=0.166..0.167 rows=148.00 loops=1)
+               Buckets: 1024  Batches: 1  Memory Usage: 19kB
+               Buffers: shared hit=5
+               ->  Seq Scan on ledger_event e  (cost=0.00..6.48 rows=148 width=40) (actual time=0.035..0.091 rows=148.00 loops=1)
+                     Buffers: shared hit=5
+ Planning:
+   Buffers: shared hit=9
+ Planning Time: 1.228 ms
+ Execution Time: 81.522 ms
+(38 rows)
+

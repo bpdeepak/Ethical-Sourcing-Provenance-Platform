@@ -1,0 +1,756 @@
+{
+  "components" : {
+    "schemas" : {
+      "AssetDetail" : {
+        "properties" : {
+          "asset" : {
+            "$ref" : "#/components/schemas/AssetSummary"
+          },
+          "events" : {
+            "items" : {
+              "$ref" : "#/components/schemas/EventView"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "asset", "events" ],
+        "type" : "object"
+      },
+      "AssetPage" : {
+        "properties" : {
+          "content" : {
+            "items" : {
+              "$ref" : "#/components/schemas/AssetSummary"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "total" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "content", "page", "size", "total" ],
+        "type" : "object"
+      },
+      "AssetSummary" : {
+        "properties" : {
+          "consignedTo" : {
+            "type" : [ "string", "null" ]
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "headHash" : {
+            "type" : [ "string", "null" ]
+          },
+          "holderSupplierId" : {
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "material" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "number"
+          },
+          "siteId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "status" : {
+            "enum" : [ "ACTIVE", "IN_TRANSIT", "CONSUMED" ],
+            "type" : "string"
+          },
+          "unit" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "createdAt", "id", "material", "quantity", "status", "unit" ],
+        "type" : "object"
+      },
+      "AssetView" : {
+        "properties" : {
+          "consignedTo" : {
+            "type" : [ "string", "null" ]
+          },
+          "holderSupplierId" : {
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "material" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "number"
+          },
+          "role" : {
+            "enum" : [ "SUBJECT", "INPUT", "OUTPUT" ],
+            "type" : "string"
+          },
+          "status" : {
+            "enum" : [ "ACTIVE", "IN_TRANSIT", "CONSUMED" ],
+            "type" : "string"
+          },
+          "unit" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "material", "quantity", "role", "status", "unit" ],
+        "type" : "object"
+      },
+      "Broken" : {
+        "properties" : {
+          "eventId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "reason" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "eventId", "reason" ],
+        "type" : "object"
+      },
+      "CancelShipmentRequest" : {
+        "properties" : {
+          "reason" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "requestId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "reason", "requestId" ],
+        "type" : "object"
+      },
+      "CreateAssetRequest" : {
+        "properties" : {
+          "material" : {
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "quantity" : {
+            "exclusiveMinimum" : 0,
+            "type" : "number"
+          },
+          "requestId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "siteId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "unit" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "material", "quantity", "requestId", "siteId", "unit" ],
+        "type" : "object"
+      },
+      "Edge" : {
+        "properties" : {
+          "child" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "eventId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "parent" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "recordedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "siteId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "child", "eventId", "parent", "recordedAt" ],
+        "type" : "object"
+      },
+      "EventView" : {
+        "properties" : {
+          "actorSupplierId" : {
+            "type" : "string"
+          },
+          "eventId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "hash" : {
+            "type" : "string"
+          },
+          "occurredAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "prevHashes" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "role" : {
+            "enum" : [ "SUBJECT", "INPUT", "OUTPUT" ],
+            "type" : "string"
+          },
+          "siteId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "type" : {
+            "enum" : [ "CREATE", "TRANSFORM", "SHIP", "RECEIVE", "CANCEL_SHIPMENT" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "actorSupplierId", "eventId", "hash", "occurredAt", "prevHashes", "role", "type" ],
+        "type" : "object"
+      },
+      "LedgerWriteResult" : {
+        "properties" : {
+          "assets" : {
+            "items" : {
+              "$ref" : "#/components/schemas/AssetView"
+            },
+            "type" : "array"
+          },
+          "eventId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "hash" : {
+            "type" : "string"
+          },
+          "replayed" : {
+            "type" : "boolean"
+          },
+          "type" : {
+            "enum" : [ "CREATE", "TRANSFORM", "SHIP", "RECEIVE", "CANCEL_SHIPMENT" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "assets", "eventId", "hash", "replayed", "type" ],
+        "type" : "object"
+      },
+      "LineageGraph" : {
+        "properties" : {
+          "edges" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Edge"
+            },
+            "type" : "array"
+          },
+          "nodes" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Node"
+            },
+            "type" : "array"
+          },
+          "root" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "edges", "nodes", "root" ],
+        "type" : "object"
+      },
+      "Node" : {
+        "properties" : {
+          "depth" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "holderSupplierId" : {
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "material" : {
+            "type" : "string"
+          },
+          "originActorSupplierId" : {
+            "type" : "string"
+          },
+          "originAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "originSiteId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "originType" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "number"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "unit" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "depth", "id", "material", "originActorSupplierId", "originAt", "originType", "quantity", "status", "unit" ],
+        "type" : "object"
+      },
+      "Output" : {
+        "properties" : {
+          "material" : {
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "quantity" : {
+            "exclusiveMinimum" : 0,
+            "type" : "number"
+          },
+          "unit" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "material", "quantity", "unit" ],
+        "type" : "object"
+      },
+      "ReceiveRequest" : {
+        "properties" : {
+          "requestId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "siteId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "requestId", "siteId" ],
+        "type" : "object"
+      },
+      "ShipRequest" : {
+        "properties" : {
+          "requestId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "siteId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "to" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "requestId", "siteId", "to" ],
+        "type" : "object"
+      },
+      "TransformRequest" : {
+        "properties" : {
+          "inputs" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "maxItems" : 20,
+            "minItems" : 0,
+            "type" : "array"
+          },
+          "outputs" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Output"
+            },
+            "maxItems" : 20,
+            "minItems" : 0,
+            "type" : "array"
+          },
+          "requestId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "siteId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "inputs", "outputs", "requestId", "siteId" ],
+        "type" : "object"
+      },
+      "VerifyResult" : {
+        "properties" : {
+          "eventsChecked" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "firstBroken" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/Broken"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "valid" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "valid" ],
+        "type" : "object"
+      }
+    }
+  },
+  "info" : {
+    "title" : "OpenAPI definition",
+    "version" : "v0"
+  },
+  "openapi" : "3.1.0",
+  "paths" : {
+    "/api/provenance/assets" : {
+      "get" : {
+        "operationId" : "list",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "holder",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "material",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AssetPage"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "asset-query-controller" ]
+      },
+      "post" : {
+        "operationId" : "create",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateAssetRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LedgerWriteResult"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "asset-command-controller" ]
+      }
+    },
+    "/api/provenance/assets/{id}" : {
+      "get" : {
+        "operationId" : "get",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AssetDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "asset-query-controller" ]
+      }
+    },
+    "/api/provenance/assets/{id}/receipt" : {
+      "post" : {
+        "operationId" : "receive",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReceiveRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LedgerWriteResult"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "asset-command-controller" ]
+      }
+    },
+    "/api/provenance/assets/{id}/shipments" : {
+      "post" : {
+        "operationId" : "ship",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ShipRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LedgerWriteResult"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "asset-command-controller" ]
+      }
+    },
+    "/api/provenance/assets/{id}/shipments/cancel" : {
+      "post" : {
+        "operationId" : "cancel",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CancelShipmentRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LedgerWriteResult"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "asset-command-controller" ]
+      }
+    },
+    "/api/provenance/assets/{id}/trace" : {
+      "get" : {
+        "operationId" : "trace",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "direction",
+          "required" : false,
+          "schema" : {
+            "default" : "back",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "maxDepth",
+          "required" : false,
+          "schema" : {
+            "default" : 50,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LineageGraph"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "asset-query-controller" ]
+      }
+    },
+    "/api/provenance/assets/{id}/verify" : {
+      "get" : {
+        "operationId" : "verify",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VerifyResult"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "asset-query-controller" ]
+      }
+    },
+    "/api/provenance/transformations" : {
+      "post" : {
+        "operationId" : "transform",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TransformRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LedgerWriteResult"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "asset-command-controller" ]
+      }
+    }
+  }
+}

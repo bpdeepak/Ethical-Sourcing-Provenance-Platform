@@ -107,15 +107,15 @@ class TransformIT extends ProvenanceIT {
     }
 
     @Test
-    void inputHeldBySomeoneElseIs409AndWritesNothing() throws Exception {
+    void inputHeldBySomeoneElseIs404AndWritesNothing() throws Exception {
         String mine = created("SUP-T2");
         String theirs = created("SUP-T3");
 
         MvcResult r = transform("SUP-T2", transformBody(UUID.randomUUID(), List.of(mine, theirs),
                 List.of(output("yarn", 5))));
 
-        assertThat(r.getResponse().getStatus()).isEqualTo(409);
-        assertThat(r.getResponse().getContentAsString()).contains("not-holder");
+        assertThat(r.getResponse().getStatus()).isEqualTo(404);
+        assertThat(r.getResponse().getContentAsString()).contains("not-found");
         assertThat(status(mine)).isEqualTo("ACTIVE");
         assertThat(status(theirs)).isEqualTo("ACTIVE");
         assertThat(edgesFor(mine)).isZero();

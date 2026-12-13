@@ -22,6 +22,15 @@ for svc in SERVICES:
         ignore=['**/build', '**/.gradle'],
     )
 
+# Root filesystem is read-only on kind, so frontend edits rebuild the image instead of syncing dist/.
+docker_build(
+    'esp/frontend',
+    '.',
+    dockerfile='deploy/docker/frontend.Dockerfile',
+    only=['frontend', 'deploy/docker/frontend.Dockerfile', 'deploy/docker/frontend-nginx.conf', 'deploy/docker/frontend-entrypoint.sh'],
+    ignore=['frontend/node_modules', 'frontend/dist'],
+)
+
 local_resource(
     'secrets',
     cmd='./scripts/kind-secrets.sh',
@@ -50,6 +59,7 @@ shared_sum = str(local(
 flags = str(local('./scripts/chart-flags.sh ' + ROOT, quiet=True)).strip().split('\n')
 for svc in SERVICES:
     flags.append('--set-string=%s.podAnnotations.sharedConfig=%s' % (svc, shared_sum))
+flags.append('--set-string=frontend.podAnnotations.sharedConfig=' + shared_sum)
 
 # Reuses the `esp` release that kind-deploy.sh installs, so `make kind-deploy` keeps working afterwards.
 helm_resource(
@@ -66,8 +76,8 @@ helm_resource(
         'deploy/config',
         'deploy/keycloak/realm-esp.json',
     ],
-    image_deps=['esp/' + s for s in SERVICES],
-    image_keys=[(s + '.image.repository', s + '.image.tag') for s in SERVICES],
+    image_deps=['esp/' + s for s in SERVICES + ['frontend']],
+    image_keys=[(s + '.image.repository', s + '.image.tag') for s in SERVICES + ['frontend']],
     resource_deps=['secrets', 'helm-deps'],
     labels=['platform'],
 )

@@ -45,3 +45,8 @@ __pycache__/
 
 # Helm dependency archives (rebuilt by kind-deploy.sh)
 deploy/helm/*/charts/*.tgz
+
+# Frontend
+coverage/
+playwright-report/
+test-results/

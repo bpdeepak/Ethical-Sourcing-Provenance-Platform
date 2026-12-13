@@ -1,5 +1,6 @@
 plugins {
     id("esp.spring-library-conventions")
+    `java-test-fixtures`
 }
 
 dependencies {
@@ -9,6 +10,7 @@ dependencies {
     api("org.springframework.boot:spring-boot-starter-actuator")
     api("org.springframework.boot:spring-boot-starter-validation")
     compileOnly("org.jspecify:jspecify")
+    compileOnly(libs.springdoc.webmvc.api)
     annotationProcessor("org.springframework.boot:spring-boot-configuration-processor")
 
     testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")

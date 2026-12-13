@@ -1,0 +1,48 @@
+import {
+  Building2,
+  FileCheck,
+  GitMerge,
+  Package,
+  Sprout,
+  UserRound,
+  type LucideIcon,
+} from "lucide-react";
+import type { Role } from "@/auth/roles";
+
+export type NavItem = {
+  label: string;
+  to:
+    | "/suppliers"
+    | "/assets"
+    | "/my/assets"
+    | "/my/harvest"
+    | "/my/transform"
+    | "/my/profile"
+    | "/my/certificates";
+  Icon: LucideIcon;
+};
+export type NavGroup = { label: string; roles: Role[]; items: NavItem[] };
+
+export const NAV: NavGroup[] = [
+  {
+    label: "Oversight",
+    roles: ["officer", "auditor"],
+    items: [{ label: "Suppliers", to: "/suppliers", Icon: Building2 }],
+  },
+  {
+    label: "Oversight",
+    roles: ["officer"],
+    items: [{ label: "Assets", to: "/assets", Icon: Package }],
+  },
+  {
+    label: "My supply chain",
+    roles: ["supplier"],
+    items: [
+      { label: "My assets", to: "/my/assets", Icon: Package },
+      { label: "Record harvest", to: "/my/harvest", Icon: Sprout },
+      { label: "Record transformation", to: "/my/transform", Icon: GitMerge },
+      { label: "My profile", to: "/my/profile", Icon: UserRound },
+      { label: "My certificates", to: "/my/certificates", Icon: FileCheck },
+    ],
+  },
+];

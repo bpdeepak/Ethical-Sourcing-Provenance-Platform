@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Garment 7c1e4a92 - officer</title>
+<meta name="color-scheme" content="light dark">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="mockup.css">
+<script>
+(function () {
+  var q = new URLSearchParams(location.search).get("theme");
+  var t = q || localStorage.getItem("esp-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  document.documentElement.dataset.theme = t;
+})();
+</script>
+<style>
+
+.facts { display: flex; gap: 32px; }
+.fact { display: flex; flex-direction: column; gap: 4px; }
+.fact .k { font-size: var(--text-sm); color: var(--text-muted); }
+.id-line { display: flex; align-items: center; gap: 8px; margin-top: 4px; color: var(--text-2); }
+.chain { padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+.chain-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.chain-title { display: flex; align-items: center; gap: 12px; }
+.chain-title h2 { line-height: 24px; }
+.chain-sub { color: var(--text-2); margin-top: 2px; }
+.strip { display: flex; align-items: flex-end; gap: 2px; height: 16px; }
+.seg { flex: 1; height: 8px; border-radius: 2px; background: var(--accent); transition: opacity var(--dur-base) var(--ease), background-color var(--dur-base) var(--ease); }
+.seg.t { height: 16px; }
+.seg.gap { background: transparent; border: 1px dashed var(--negative); }
+.seg.after { background: var(--hairline-strong); }
+.strip-scale { display: flex; justify-content: space-between; color: var(--text-muted); font-size: var(--text-xs); line-height: 16px; font-family: var(--font-mono); margin-top: 4px; }
+.strip-key { display: flex; gap: 16px; color: var(--text-muted); font-size: var(--text-xs); line-height: 16px; align-items: center; }
+.strip-key i { display: inline-block; width: 12px; border-radius: 2px; background: var(--text-muted); margin-right: 6px; vertical-align: middle; }
+.reason { border-radius: var(--radius-inner); background: var(--bg-sunken); padding: 12px 16px; color: var(--text-2); display: flex; flex-direction: column; gap: 4px; }
+.state-fail, .state-check { display: none; }
+[data-chain="fail"] .state-ok, [data-chain="check"] .state-ok { display: none; }
+[data-chain="fail"] .state-fail { display: block; }
+[data-chain="check"] .state-check { display: block; }
+.item-st { margin-left: 4px; display: inline-flex; align-items: center; }
+.progress { height: 4px; border-radius: 2px; background: var(--hairline); overflow: hidden; }
+.progress i { display: block; height: 100%; width: 100%; background: var(--accent); transform-origin: left; transform: scaleX(0); }
+.tabs { display: flex; gap: 4px; margin: 32px 0 16px; border-bottom: 1px solid var(--hairline); }
+.tab { display: inline-flex; align-items: center; height: 40px; padding: 0 12px; color: var(--text-2); border-bottom: 2px solid transparent; margin-bottom: -1px; font-weight: 500; }
+.tab[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
+.tab .n { margin-left: 8px; color: var(--text-muted); font-weight: 400; }
+.trace { display: flex; flex-direction: column; }
+.step { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 16px; }
+.rail { display: flex; flex-direction: column; align-items: center; }
+.rail .dot { width: 24px; height: 24px; border-radius: 12px; display: grid; place-items: center; font-family: var(--font-mono); font-size: var(--text-xs); color: var(--text-2); background: var(--surface-raised); box-shadow: inset 0 0 0 1px var(--hairline-strong); margin-top: 8px; }
+.rail .line { flex: 1; width: 1px; background: var(--hairline-strong); margin: 4px 0; }
+.step:last-child .rail .line { display: none; }
+.step-main { padding-bottom: 24px; }
+.step:last-child .step-main { padding-bottom: 0; }
+.step-label { display: flex; align-items: center; gap: 8px; height: 40px; color: var(--text-muted); font-size: var(--text-sm); }
+.created-row { display: flex; align-items: center; justify-content: space-between; min-height: 32px; }
+.mockctl { position: fixed; right: 16px; bottom: 16px; display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 16px; background: var(--surface-raised); border: 1px solid var(--hairline-strong); border-radius: var(--radius-card); box-shadow: var(--shadow-pop); font-size: var(--text-sm); color: var(--text-muted); }
+
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"></span>Provenance</div>
+    <div class="nav-group"><div class="nav-label">Oversight</div><nav class="nav" aria-label="Oversight"><a href="#"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/></svg><span>Suppliers</span></a><a href="#" aria-current="page"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><path d="m3.3 7 8.7 5 8.7-5"/></svg><span>Assets</span></a></nav></div>
+    <div class="sidebar-foot">Officer</div>
+  </aside>
+  <div class="content">
+    <header class="topbar">
+      <div class="crumbs"><a href="#">Assets</a><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg><span aria-current="page">Garment 7c1e4a92</span></div>
+      <div class="top-actions">
+        <button class="icon-btn theme-toggle" type="button" aria-label="Switch theme"><svg class="i sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg><svg class="i moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button>
+        <div class="user"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>Officer</span><small>officer@demo.esp</small></div>
+      </div>
+    </header>
+    <main>
+
+      <div class="page-head">
+        <div>
+          <h1>Garment</h1>
+          <div class="id-line"><span class="muted small">Asset</span><span class="aid"><code title="7c1e4a92-3b5d-4f08-9a61-d2e8b0c47f13">7c1e4a92</code><button class="copy" type="button" aria-label="Copy asset id 7c1e4a92"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button></span></div>
+        </div>
+        <div class="facts">
+          <div class="fact"><span class="k">Quantity</span><span class="qty">1,200 pcs</span></div>
+          <div class="fact"><span class="k">Held by</span><span>Indigo Garments <span class="muted">SUP-004</span></span></div>
+          <div class="fact"><span class="k">Status</span><span class="status positive"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>Held</span></div>
+        </div>
+      </div>
+      <section class="card chain" id="chain" data-chain="ok" aria-labelledby="chain-h">
+  <div class="chain-top">
+    <div class="chain-title">
+      <div class="state-ok status positive" style="font-size:var(--text-md)"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg></div>
+      <div class="state-fail status negative" style="font-size:var(--text-md)"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg></div>
+      <div class="state-check status neutral" style="font-size:var(--text-md)"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></div>
+      <div>
+        <h2 id="chain-h"><span class="state-ok">Chain check passed</span><span class="state-fail">Chain check failed at event 7</span><span class="state-check">Checking chain&hellip;</span></h2>
+        <p class="chain-sub small state-ok">Checked 09:41 &middot; 13 events, each linked to the one before</p>
+        <p class="chain-sub small state-fail">Checked 09:41 &middot; event 7 does not link to the event before it</p>
+        <p class="chain-sub small state-check">This takes a moment</p>
+      </div>
+    </div>
+    <button class="btn" type="button" id="reverify"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>Re-verify</button>
+  </div>
+  <div class="state-ok"><div class="strip" role="img" aria-label="13 ledger events, all linked"><span class="seg" title="Event 1 (Create)"></span><span class="seg" title="Event 2 (Create)"></span><span class="seg" title="Event 3 (Ship)"></span><span class="seg" title="Event 4 (Ship)"></span><span class="seg" title="Event 5 (Receive)"></span><span class="seg" title="Event 6 (Receive)"></span><span class="seg t" title="Event 7 (Transform)"></span><span class="seg" title="Event 8 (Ship)"></span><span class="seg" title="Event 9 (Receive)"></span><span class="seg t" title="Event 10 (Transform)"></span><span class="seg" title="Event 11 (Ship)"></span><span class="seg" title="Event 12 (Receive)"></span><span class="seg t" title="Event 13 (Transform)"></span></div><div class="strip-scale"><span>1</span><span>13</span></div></div>
+  <div class="state-fail"><div class="strip" role="img" aria-label="13 ledger events, link broken at event 7"><span class="seg" title="Event 1 (Create)"></span><span class="seg" title="Event 2 (Create)"></span><span class="seg" title="Event 3 (Ship)"></span><span class="seg" title="Event 4 (Ship)"></span><span class="seg" title="Event 5 (Receive)"></span><span class="seg" title="Event 6 (Receive)"></span><span class="seg gap t" title="Event 7 (Transform): link does not match"></span><span class="seg after" title="Event 8 (Ship): not confirmed"></span><span class="seg after" title="Event 9 (Receive): not confirmed"></span><span class="seg after t" title="Event 10 (Transform): not confirmed"></span><span class="seg after" title="Event 11 (Ship): not confirmed"></span><span class="seg after" title="Event 12 (Receive): not confirmed"></span><span class="seg after t" title="Event 13 (Transform): not confirmed"></span></div><div class="strip-scale"><span>1</span><span>13</span></div></div>
+  <div class="state-check" aria-live="polite"><div class="strip" aria-hidden="true"><span class="seg after"></span><span class="seg after"></span><span class="seg after"></span><span class="seg after"></span><span class="seg after"></span><span class="seg after"></span><span class="seg after"></span><span class="seg after"></span><span class="seg after"></span><span class="seg after"></span><span class="seg after"></span><span class="seg after"></span><span class="seg after"></span></div></div>
+  <div class="state-fail reason">
+    <div style="color:var(--text)">Event 7 of 13 <code>c4e91b07</code> does not link to the event before it.</div>
+    <div class="small muted">Events 8 to 13 follow it, so they cannot be confirmed either.</div>
+  </div>
+  <div class="strip-key"><span><i style="height:8px"></i>Event</span><span><i style="height:16px"></i>Transformation</span></div>
+</section>
+      <div class="tabs" role="tablist">
+        <span class="tab" role="tab" aria-selected="true">Trace back<span class="n">4 steps</span></span>
+        <span class="tab" role="tab" aria-selected="false">Trace forward<span class="n">Officer only</span></span>
+      </div>
+      <ol class="trace"><li class="step"><div class="rail"><span class="dot">1</span><span class="line"></span></div><div class="step-main"><div class="step-label"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg><span>Last step</span></div><article class="merge">
+  <div class="merge-head"><div><div class="place">Indigo Garment Factory</div><div class="who">Indigo Garments &middot; SUP-004</div></div><div class="when">Transformed 12 Dec 2026, 13:27</div></div>
+  <div class="merge-body">
+    <div class="merge-col"><div class="col-label">In</div><div class="item"><span class="what"><span class="mat">Fabric</span><span class="aid"><code title="a94f03d1-6e27-4c5b-8d90-1f3a7b5c2e64">a94f03d1</code><button class="copy" type="button" aria-label="Copy asset id a94f03d1"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button></span><span class="item-st"><span class="status neutral"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M6 21V9a9 9 0 0 0 9 9"/></svg>Consumed</span></span></span><span class="qty">2,000 m</span></div></div>
+    <div class="merge-arrow"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></div>
+    <div class="merge-col"><div class="col-label">Out</div><div class="item"><span class="what"><span class="mat">Garment</span><span class="aid"><code title="7c1e4a92-3b5d-4f08-9a61-d2e8b0c47f13">7c1e4a92</code><button class="copy" type="button" aria-label="Copy asset id 7c1e4a92"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button></span><span class="note">this asset</span><span class="item-st"><span class="status positive"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>Held</span></span></span><span class="qty">1,200 pcs</span></div></div>
+  </div>
+  <p class="merge-summary"><strong>2,000 m fabric</strong> in &rarr; <strong>1,200 pcs garment</strong> out</p>
+  <div class="merge-foot"><div><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg><span>Fabric received 12 Dec 2026, 09:05 from Coastal Weaving Mill</span></div></div>
+</article></div></li><li class="step"><div class="rail"><span class="dot">2</span><span class="line"></span></div><div class="step-main"><div class="step-label"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg><span>Made the fabric&rsquo;s input</span></div><article class="merge">
+  <div class="merge-head"><div><div class="place">Coastal Weaving Mill</div><div class="who">Coastal Weavers &middot; SUP-003</div></div><div class="when">Transformed 11 Dec 2026, 10:30</div></div>
+  <div class="merge-body">
+    <div class="merge-col"><div class="col-label">In</div><div class="item"><span class="what"><span class="mat">Yarn</span><span class="aid"><code title="e2b7c850-91d4-4a36-b7f8-5c0d2e9a8b17">e2b7c850</code><button class="copy" type="button" aria-label="Copy asset id e2b7c850"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button></span><span class="item-st"><span class="status neutral"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M6 21V9a9 9 0 0 0 9 9"/></svg>Consumed</span></span></span><span class="qty">900 kg</span></div></div>
+    <div class="merge-arrow"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></div>
+    <div class="merge-col"><div class="col-label">Out</div><div class="item"><span class="what"><span class="mat">Fabric</span><span class="aid"><code title="a94f03d1-6e27-4c5b-8d90-1f3a7b5c2e64">a94f03d1</code><button class="copy" type="button" aria-label="Copy asset id a94f03d1"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button></span><span class="item-st"><span class="status neutral"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M6 21V9a9 9 0 0 0 9 9"/></svg>Consumed</span></span></span><span class="qty">2,000 m</span></div></div>
+  </div>
+  <p class="merge-summary"><strong>900 kg yarn</strong> in &rarr; <strong>2,000 m fabric</strong> out</p>
+  <div class="merge-foot"><div><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg><span>Yarn received 10 Dec 2026, 16:12 from Deccan Spinning Mill</span></div><div><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg><span>Fabric shipped to Indigo Garments 11 Dec 2026, 15:48</span></div></div>
+</article></div></li><li class="step"><div class="rail"><span class="dot">3</span><span class="line"></span></div><div class="step-main"><div class="step-label"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg><span>Made the yarn&rsquo;s input</span></div><article class="merge">
+  <div class="merge-head"><div><div class="place">Deccan Spinning Mill</div><div class="who">Deccan Spinning Mills &middot; SUP-002</div></div><div class="when">Transformed 9 Dec 2026, 14:05</div></div>
+  <div class="merge-body">
+    <div class="merge-col"><div class="col-label">In</div><div class="item"><span class="what"><span class="mat">Cotton</span><span class="aid"><code title="3d8a61f4-0b72-4e19-a5c3-8f64d1e0b925">3d8a61f4</code><button class="copy" type="button" aria-label="Copy asset id 3d8a61f4"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button></span><span class="item-st"><span class="status neutral"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M6 21V9a9 9 0 0 0 9 9"/></svg>Consumed</span></span></span><span class="qty">500 kg</span></div><div class="item"><span class="what"><span class="mat">Cotton</span><span class="aid"><code title="b05c9e27-d418-4f6a-9e03-72a1c58d6f40">b05c9e27</code><button class="copy" type="button" aria-label="Copy asset id b05c9e27"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button></span><span class="item-st"><span class="status neutral"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M6 21V9a9 9 0 0 0 9 9"/></svg>Consumed</span></span></span><span class="qty">500 kg</span></div></div>
+    <div class="merge-arrow"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></div>
+    <div class="merge-col"><div class="col-label">Out</div><div class="item"><span class="what"><span class="mat">Yarn</span><span class="aid"><code title="e2b7c850-91d4-4a36-b7f8-5c0d2e9a8b17">e2b7c850</code><button class="copy" type="button" aria-label="Copy asset id e2b7c850"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button></span><span class="note">in this trace</span><span class="item-st"><span class="status neutral"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M6 21V9a9 9 0 0 0 9 9"/></svg>Consumed</span></span></span><span class="qty">900 kg</span></div><div class="item"><span class="what"><span class="mat">Cotton</span><span class="aid"><code title="41fa7d6e-c953-4b08-8e2a-9d17f3b60c85">41fa7d6e</code><button class="copy" type="button" aria-label="Copy asset id 41fa7d6e"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button></span><span class="note">not in this trace</span><span class="item-st"><span class="status warning"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg>In transit</span></span></span><span class="qty">40 kg</span></div></div>
+  </div>
+  <p class="merge-summary"><strong>1,000 kg cotton</strong> in &rarr; <strong>900 kg yarn</strong> and <strong>40 kg cotton</strong> out</p>
+  <div class="merge-foot"><div><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg><span>Both cotton batches received 9 Dec 2026, 09:20 from Green Valley Farm</span></div><div><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg><span>Yarn shipped to Coastal Weavers 10 Dec 2026, 08:40</span></div><div><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/></svg><span><span>Holder of the 40 kg cotton: Not visible to you</span></span></div></div>
+</article></div></li><li class="step"><div class="rail"><span class="dot">4</span><span class="line"></span></div><div class="step-main"><div class="step-label"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg><span>Where it started</span></div><article class="merge">
+  <div class="merge-head"><div><div class="place">Green Valley Farm</div><div class="who">Green Valley Cotton Co-op &middot; SUP-001</div></div><div class="when">Created 8 Dec 2026, 08:14</div></div>
+  <div class="merge-body" style="grid-template-columns:minmax(0,1fr)">
+    <div class="merge-col"><div class="col-label">Created here</div>
+      <div class="item"><span class="what"><span class="mat">Cotton</span><span class="aid"><code title="3d8a61f4-0b72-4e19-a5c3-8f64d1e0b925">3d8a61f4</code><button class="copy" type="button" aria-label="Copy asset id 3d8a61f4"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button></span><span class="item-st"><span class="status neutral"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M6 21V9a9 9 0 0 0 9 9"/></svg>Consumed</span></span></span><span class="qty">500 kg</span></div>
+      <div class="item"><span class="what"><span class="mat">Cotton</span><span class="aid"><code title="b05c9e27-d418-4f6a-9e03-72a1c58d6f40">b05c9e27</code><button class="copy" type="button" aria-label="Copy asset id b05c9e27"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button></span><span class="item-st"><span class="status neutral"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M6 21V9a9 9 0 0 0 9 9"/></svg>Consumed</span></span></span><span class="qty">500 kg</span></div>
+    </div>
+  </div>
+  <div class="merge-foot" style="padding-top:12px"><div><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg><span>Both shipped to Deccan Spinning Mills 8 Dec 2026, 11:02</span></div></div>
+</article></div></li></ol>
+      <div class="mockctl" role="group" aria-label="Mockup state">Mockup state
+        <div class="segmented"><button type="button" data-state="ok" aria-pressed="true">Passed</button><button type="button" data-state="fail" aria-pressed="false">Failed</button></div>
+      </div>
+
+    </main>
+  </div>
+</div>
+<script>
+document.querySelector(".theme-toggle").addEventListener("click", function () {
+  var next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  document.documentElement.dataset.theme = next;
+  localStorage.setItem("esp-theme", next);
+});
+document.querySelectorAll(".copy").forEach(function (b) {
+  b.addEventListener("click", function () {
+    var id = b.closest(".aid").querySelector("code").title;
+    if (navigator.clipboard) navigator.clipboard.writeText(id);
+  });
+});
+
+var chain = document.getElementById("chain"), btns = document.querySelectorAll(".mockctl button"), mode = "ok";
+function setState(s) { chain.dataset.chain = s; }
+btns.forEach(function (b) { b.addEventListener("click", function () {
+  mode = b.dataset.state; setState(mode);
+  btns.forEach(function (x) { x.setAttribute("aria-pressed", x === b); });
+}); });
+var rv = document.getElementById("reverify");
+rv.addEventListener("click", function () {
+  rv.disabled = true; setState("check");
+  setTimeout(function () { rv.disabled = false; setState(mode); }, 900);
+});
+if (new URLSearchParams(location.search).get("state") === "fail") { mode = "fail"; setState("fail"); btns[0].setAttribute("aria-pressed", false); btns[1].setAttribute("aria-pressed", true); }
+
+</script>
+</body>
+</html>

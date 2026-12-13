@@ -17,6 +17,22 @@ gateway:
   route:
     enabled: true
     hostnames: [esp.localhost]
+    # Only the API and health reach the gateway; everything else is the frontend.
+    pathPrefixes: [/api, /actuator/health]
+
+frontend:
+  fullnameOverride: frontend
+  image: {repository: esp/frontend}
+  port: 8080
+  sharedConfigMaps: [esp-env]
+  probes: {livenessPath: /healthz, readinessPath: /healthz}
+  resources:
+    requests: {cpu: 10m, memory: 16Mi}
+    limits: {memory: 64Mi}
+  route:
+    enabled: true
+    hostnames: [esp.localhost]
+    pathPrefixes: [/]
 
 supplier:
   fullnameOverride: supplier

@@ -27,10 +27,16 @@ waitImage:
   repository: ghcr.io/cloudnative-pg/postgresql
   tag: "18"
   pullPolicy: IfNotPresent
+# HTTP probe paths; the defaults are Spring Boot's actuator groups.
+probes:
+  livenessPath: /actuator/health/liveness
+  readinessPath: /actuator/health/readiness
 resources:
   requests: {cpu: 100m, memory: 384Mi}
   limits: {memory: 640Mi}
 route:
   enabled: false
   hostnames: []
+  # Path prefixes this route claims; the longest matching prefix wins, so "/" can coexist with "/api".
+  pathPrefixes: ["/"]
   gatewayName: esp

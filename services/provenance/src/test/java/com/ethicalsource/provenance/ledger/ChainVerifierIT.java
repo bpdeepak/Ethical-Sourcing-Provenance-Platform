@@ -3,19 +3,27 @@ package com.ethicalsource.provenance.ledger;
 import static com.ethicalsource.provenance.asset.AssetFlows.create;
 import static com.ethicalsource.provenance.asset.AssetFlows.transform;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
 import com.ethicalsource.provenance.ProvenanceIT;
+import com.ethicalsource.provenance.lineage.LineageFixtures;
+import com.ethicalsource.provenance.lineage.LineageQueries;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 class ChainVerifierIT extends ProvenanceIT {
 
     @Autowired ChainVerifier verifier;
     @Autowired JdbcClient jdbc;
+    @Autowired PlatformTransactionManager tx;
+    @Autowired LineageQueries lineage;
 
     private record Chain(UUID c1, UUID c2, UUID yarn, UUID fabric, UUID garment) {}
 
@@ -143,5 +151,25 @@ class ChainVerifierIT extends ProvenanceIT {
             writer.shutdownNow();
             verifiers.shutdownNow();
         }
+    }
+
+    @Test
+    void verifyTimeoutIs503NotServerError() throws Exception {
+        UUID leaf = LineageFixtures.denseLayers(jdbc, LineageFixtures.TIMEOUT_LAYERS);
+
+        MvcResult result = new TransactionTemplate(tx).execute(s -> {
+            lineage.limitStatementTime(LineageFixtures.FORCED_TIMEOUT);
+            // The request joins this thread's tx, so its own lookups run under the same bound.
+            s.setRollbackOnly();
+            try {
+                return mvc.perform(get("/api/provenance/assets/" + leaf + "/verify").with(officer())).andReturn();
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
+            }
+        });
+
+        assertThat(result.getResponse().getStatus()).isEqualTo(503);
+        assertThat(result.getResponse().getHeader("Retry-After")).isEqualTo("5");
+        assertThat(result.getResponse().getContentAsString()).contains("trace-timeout");
     }
 }

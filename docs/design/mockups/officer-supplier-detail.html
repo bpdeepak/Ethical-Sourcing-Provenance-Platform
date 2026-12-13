@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coastal Weavers - officer</title>
+<meta name="color-scheme" content="light dark">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="mockup.css">
+<script>
+(function () {
+  var q = new URLSearchParams(location.search).get("theme");
+  var t = q || localStorage.getItem("esp-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  document.documentElement.dataset.theme = t;
+})();
+</script>
+<style>
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.title-row { display: flex; align-items: center; gap: 12px; }
+.dl { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 12px 16px; }
+.dl dt { color: var(--text-muted); }
+.sites li { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 52px; border-top: 1px solid var(--hairline); }
+.sites li:first-child { border-top: 0; }
+.sites .n { display: flex; align-items: center; gap: 8px; }
+.cert-actions { display: flex; gap: 8px; justify-content: flex-end; }
+.cert-note { display: flex; align-items: flex-start; gap: 8px; margin-top: 4px; color: var(--text-muted); font-size: var(--text-sm); line-height: 16px; max-width: 340px; }
+td.cert { height: auto; padding-top: 12px; padding-bottom: 12px; }
+.hrow { display: flex; justify-content: space-between; gap: 16px; }
+.cause { font-weight: 500; }
+.hist li { display: flex; flex-direction: column; gap: 4px; padding: 12px 0; border-top: 1px solid var(--hairline); }
+.hist li:first-child { border-top: 0; padding-top: 0; }
+.hist .d { color: var(--text-muted); font-size: var(--text-sm); }
+.link { display: inline-flex; align-items: center; gap: 8px; color: var(--accent-ink); font-weight: 500; }
+.link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.reason-field { display: flex; flex-direction: column; gap: 8px; }
+.sec { padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"></span>Provenance</div>
+    <div class="nav-group"><div class="nav-label">Oversight</div><nav class="nav" aria-label="Oversight"><a href="#" aria-current="page"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/></svg><span>Suppliers</span></a><a href="#"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><path d="m3.3 7 8.7 5 8.7-5"/></svg><span>Assets</span></a></nav></div>
+    <div class="sidebar-foot">Officer</div>
+  </aside>
+  <div class="content">
+    <header class="topbar">
+      <div class="crumbs"><a href="#">Suppliers</a><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg><span aria-current="page">Coastal Weavers</span></div>
+      <div class="top-actions">
+        <button class="icon-btn theme-toggle" type="button" aria-label="Switch theme"><svg class="i sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg><svg class="i moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button>
+        <div class="user"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>Officer</span><small>officer@demo.esp</small></div>
+      </div>
+    </header>
+    <main>
+
+      <div class="page-head">
+        <div><div class="title-row"><h1>Coastal Weavers</h1><span class="status positive"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>Approved</span></div>
+          <p class="sub"><span class="mono">SUP-003</span> &middot; IN &middot; <a href="#" style="text-decoration:underline;text-underline-offset:3px">looms@coastal.example</a></p></div>
+        <button class="btn danger" type="button"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></svg>Ban supplier</button>
+      </div>
+      <div class="stack">
+          <section class="card" aria-labelledby="c-h">
+            <div class="card-head"><h2 id="c-h">Certificates</h2><span class="muted small">4 certificates</span></div>
+            <table>
+              <thead><tr><th scope="col">Standard</th><th scope="col">Issuer</th><th scope="col">Materials</th><th scope="col">Valid</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Review</span></th></tr></thead>
+              <tbody><tr><td class="cert"><div class="name"><span style="font-weight:500">GOTS</span><span class="mono muted small">GOTS-DEMO-0003</span></div></td>
+      <td class="cert text-2">Control Union</td><td class="cert text-2" style="white-space:nowrap">Yarn, fabric</td><td class="cert text-2" style="white-space:nowrap">9 Dec 2026 to 9 Dec 2027</td>
+      <td class="cert"><span class="status positive"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>Verified</span></td><td class="cert"></td></tr><tr><td class="cert"><div class="name"><span style="font-weight:500">Fair Trade</span><span class="mono muted small">FT-DEMO-0031</span></div></td>
+      <td class="cert text-2">Fairtrade International</td><td class="cert text-2" style="white-space:nowrap">Fabric</td><td class="cert text-2" style="white-space:nowrap">12 Dec 2026 to 12 Dec 2027</td>
+      <td class="cert"><span class="status warning"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 22h14"/><path d="M5 2h14"/><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"/><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"/></svg>Submitted</span></td><td class="cert"><div class="cert-actions"><button class="btn sm primary" type="button"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Verify</button><button class="btn sm danger" type="button"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>Reject</button></div></td></tr><tr><td class="cert"><div class="name"><span style="font-weight:500">GOTS</span><span class="mono muted small">GOTS-DEMO-0019</span></div></td>
+      <td class="cert text-2">Control Union</td><td class="cert text-2" style="white-space:nowrap">Fabric</td><td class="cert text-2" style="white-space:nowrap">1 Mar 2025 to 1 Mar 2026</td>
+      <td class="cert"><span class="status neutral"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>Expired</span></td><td class="cert"></td></tr><tr><td class="cert"><div class="name"><span style="font-weight:500">Fair Trade</span><span class="mono muted small">FT-DEMO-0027</span></div></td>
+      <td class="cert text-2">Fairtrade International</td><td class="cert text-2" style="white-space:nowrap">Yarn</td><td class="cert text-2" style="white-space:nowrap">2 Dec 2026 to 2 Dec 2027</td>
+      <td class="cert"><span class="status negative"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg>Rejected</span><div class="cert-note"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg><span>The number does not match the issuer&rsquo;s register</span></div></td><td class="cert"></td></tr></tbody>
+            </table>
+          </section>
+        <div class="layout">
+          <div class="stack">
+            <section class="card sec" aria-labelledby="p-h">
+              <h2 id="p-h">Profile</h2>
+              <dl class="dl"><dt>Name</dt><dd>Coastal Weavers</dd><dt>Country</dt><dd class="mono">IN</dd><dt>Contact</dt><dd>looms@coastal.example</dd><dt>Trust score</dt><dd class="qty">72</dd></dl>
+              <hr class="divider">
+              <a class="link" href="#">Assets held by this supplier<svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+            </section>
+            <section class="card sec" aria-labelledby="s-h">
+              <h2 id="s-h">Sites</h2>
+              <ul class="sites"><li><div class="n"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg><div><div>Coastal Weaving Mill</div><div class="muted small">Mill</div></div></div><code class="muted">13.0827, 80.2707</code></li></ul>
+            </section>
+          </div>
+          <section class="card sec" aria-labelledby="h-h">
+            <!-- Scores and history entries are illustrative, not seed data -->
+            <h2 id="h-h">Trust history</h2>
+            <ul class="hist"><li><div class="hrow"><span class="cause">Audit closed</span><span class="d">9 Dec 2026</span></div>
+  <div class="hrow"><span class="qty">65 &rarr; 72 <span class="muted">(+7)</span></span></div><div class="small text-2">Closed with no open findings</div></li><li><div class="hrow"><span class="cause">Certificate expired</span><span class="d">1 Mar 2026</span></div>
+  <div class="hrow"><span class="qty">72 &rarr; 65 <span class="muted">(&minus;7)</span></span></div><div class="small text-2">GOTS-DEMO-0019 passed its end date</div></li></ul>
+          </section>
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div>
+<script>
+document.querySelector(".theme-toggle").addEventListener("click", function () {
+  var next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  document.documentElement.dataset.theme = next;
+  localStorage.setItem("esp-theme", next);
+});
+document.querySelectorAll(".copy").forEach(function (b) {
+  b.addEventListener("click", function () {
+    var id = b.closest(".aid").querySelector("code").title;
+    if (navigator.clipboard) navigator.clipboard.writeText(id);
+  });
+});
+
+</script>
+</body>
+</html>

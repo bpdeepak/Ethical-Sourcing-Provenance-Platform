@@ -11,7 +11,13 @@ spec:
   hostnames:
     {{- toYaml .Values.route.hostnames | nindent 4 }}
   rules:
-    - backendRefs:
+    - matches:
+        {{- range .Values.route.pathPrefixes }}
+        - path:
+            type: PathPrefix
+            value: {{ . | quote }}
+        {{- end }}
+      backendRefs:
         - name: {{ include "service.fullname" . }}
           port: {{ .Values.port }}
 {{- end }}

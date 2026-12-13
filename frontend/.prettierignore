@@ -1,0 +1,9 @@
+dist
+coverage
+openapi
+package-lock.json
+playwright-report
+test-results
+src/styles/tokens.css
+src/api/*.d.ts
+src/routeTree.gen.ts
