@@ -8,6 +8,7 @@ COPY frontend/ ./
 RUN npm run build
 
 FROM nginxinc/nginx-unprivileged:1.29-alpine
+COPY deploy/docker/frontend-security-headers.conf /etc/nginx/esp-security-headers.conf
 COPY deploy/docker/frontend-nginx.conf /etc/nginx/conf.d/default.conf
 COPY deploy/docker/frontend-entrypoint.sh /docker-entrypoint.d/40-esp-runtime.sh
 COPY --from=build /src/dist /usr/share/nginx/html
