@@ -18,6 +18,9 @@ The score changes only as the result of a domain event, through `TrustScoreServi
   exist as causes and throw until phase 3 defines their deltas.
 - A drop below 40 bans the supplier automatically, only if it is APPROVED (`SupplierBanned` with
   `automatic: true`). Manual ban and reinstate remain officer actions and do not touch the score.
+- Approve and reinstate are deliberate officer decisions, so a supplier can be APPROVED with a score below 40:
+  the score is an input to those decisions, not a gate. Auto-ban only fires when a score drop crosses the
+  threshold.
 - Every change is stored in `trust_score_change` with the cause and reason, and emitted as `TrustScoreChanged`.
 - Idempotency: `source_event_id` is unique, and `apply` skips an id already recorded, so a redelivered event
   changes nothing.
@@ -27,6 +30,11 @@ The score changes only as the result of a domain event, through `TrustScoreServi
   `TrustScoreConcurrencyIT` proves this with distinct transaction ids.
 - `TrustEventsListener` is `@Async @TransactionalEventListener` and has no transaction of its own, so an
   attempt holds one database connection, not two. The Modulith event registry still tracks and completes it.
+- Recovery: a publication can stay incomplete if the pod dies after the expiry job commits or all five attempts
+  fail, and the certificate is already EXPIRED so the job never re-emits. The staleness monitor
+  (`spring.modulith.events.staleness.*`, 5 minutes) marks stuck in-flight publications FAILED, and
+  `StaleTrustEventsResubmitter` resubmits incomplete publications older than `esp.trust.resubmit.min-age`
+  every `esp.trust.resubmit.interval` (both default 5 minutes). Resubmission is safe because of the dedupe above.
 - `TrustCause` lives in the supplier module, not the trust module, so the dependency stays one way
   (trust to supplier), which `ModularityTest` verifies.
 
@@ -43,6 +51,5 @@ The score changes only as the result of a domain event, through `TrustScoreServi
 - Good: every score change has a cause, a reason and a source event, and replays are harmless.
 - Good: concurrent expiries each cost exactly 10 points; one of them retries.
 - Bad: the score is eventually consistent with the triggering event, as the listener runs asynchronously.
-- Bad: if all five attempts fail, the adjustment is not applied until the event is resubmitted from the
-  Modulith event registry.
+- Bad: after all five attempts fail, the adjustment waits for the next resubmission run, up to about 10 minutes.
 - Known gap: only certificate expiry is wired. Audit and rule causes arrive in phase 3.

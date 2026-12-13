@@ -22,8 +22,8 @@ Use **Spring Data JDBC**. There is no JPA or Hibernate on the classpath.
 - There is no lazy loading and no persistence context. What you load is what you get, so there are no
   surprise queries and no session to keep open.
 - Flyway owns the schema (`V1` to `V4`); entities do not generate DDL.
-- Where a derived query does not fit, the code uses hand-written SQL through `JdbcClient` (trust history,
-  supplier code sequence, supplier search).
+- Where a derived query does not fit, the code uses hand-written SQL through `JdbcClient` (supplier search and
+  its count, the supplier code sequence, and the trust history: the source-event dedupe check, insert and read).
 - Recursive CTEs for provenance lineage arrive in phase 2b and will be plain SQL through `JdbcClient`.
 
 ## Alternatives

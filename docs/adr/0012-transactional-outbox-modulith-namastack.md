@@ -46,6 +46,10 @@ which hands records to the **Namastack JDBC outbox**. The Modulith BOM resolved 
 
 - Good: no event without a committed change and none lost to a Kafka outage; order holds per supplier.
 - Good: no extra infrastructure beyond Kafka and Postgres.
+- Bad: completed rows are kept. Modulith's default completion mode is `update`, so `event_publication` rows get
+  a completion date and stay, and Namastack keeps `COMPLETED` `outbox_record` rows unless
+  `namastack.outbox.processing.delete-completed-records` is set. Neither is configured and there is no cleanup
+  job yet, so both tables grow without bound.
 - Bad: two outbox mechanisms, hence two sets of tables (`event_publication` registry and `outbox_*`).
 - Bad: a record stuck for one supplier blocks later events for that supplier until it succeeds or hits FAILED.
 - Bad: an outage longer than about an hour leaves FAILED records that need manual replay.
