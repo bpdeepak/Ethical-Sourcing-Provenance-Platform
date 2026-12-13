@@ -41,7 +41,7 @@
             "type" : "array"
           },
           "rejectionReason" : {
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "standard" : {
             "enum" : [ "FAIR_TRADE", "GOTS", "OEKO_TEX", "SA8000", "BCI", "RCS" ],
@@ -66,10 +66,10 @@
             "type" : "string"
           },
           "verifiedBy" : {
-            "type" : "string"
+            "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "certificateNumber", "createdAt", "id", "issuer", "materials", "rejectionReason", "standard", "status", "submittedBy", "supplierId", "validFrom", "validTo", "verifiedBy" ],
+        "required" : [ "certificateNumber", "createdAt", "id", "issuer", "materials", "standard", "status", "submittedBy", "supplierId", "validFrom", "validTo" ],
         "type" : "object"
       },
       "CreateSupplierRequest" : {
@@ -356,7 +356,7 @@
       "SupplierResponse" : {
         "properties" : {
           "bannedReason" : {
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "contactEmail" : {
             "type" : "string"
@@ -389,7 +389,7 @@
             "type" : "integer"
           }
         },
-        "required" : [ "bannedReason", "contactEmail", "country", "id", "name", "sites", "status", "trustScore", "version" ],
+        "required" : [ "contactEmail", "country", "id", "name", "sites", "status", "trustScore", "version" ],
         "type" : "object"
       },
       "SupplierSummary" : {

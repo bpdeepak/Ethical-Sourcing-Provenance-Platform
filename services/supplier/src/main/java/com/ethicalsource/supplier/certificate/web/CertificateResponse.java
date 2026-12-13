@@ -7,10 +7,12 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 public record CertificateResponse(UUID id, String supplierId, CertificateStandard standard,
         String certificateNumber, String issuer, List<String> materials, LocalDate validFrom, LocalDate validTo,
-        CertificateStatus status, String rejectionReason, String submittedBy, String verifiedBy,
+        CertificateStatus status, @Nullable String rejectionReason, String submittedBy,
+        @Nullable String verifiedBy,
         Instant createdAt) {
 
     static CertificateResponse of(Certificate c) {
