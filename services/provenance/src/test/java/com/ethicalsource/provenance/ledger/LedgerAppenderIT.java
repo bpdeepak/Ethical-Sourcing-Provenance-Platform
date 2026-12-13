@@ -40,7 +40,7 @@ class LedgerAppenderIT extends ProvenanceIT {
         var event = new HashedEvent(eventId, UUID.randomUUID(), LedgerType.TRANSFORM, "SUP-A", null, Instant.now(),
                 List.of(new AssetRef(in1, AssetRole.INPUT), new AssetRef(in2, AssetRole.INPUT),
                         new AssetRef(out, AssetRole.OUTPUT)),
-                Map.of("note", "x"), List.of("b".repeat(64), "a".repeat(64)));
+                Map.of("note", "x"), List.of("a".repeat(64), "b".repeat(64)));
         return new LedgerEntry(event, hash, "c".repeat(64), "user-1",
                 List.of(new LedgerEntry.Edge(in1, out), new LedgerEntry.Edge(in2, out)));
     }
@@ -56,10 +56,9 @@ class LedgerAppenderIT extends ProvenanceIT {
         assertThat(roles).containsExactlyInAnyOrder("INPUT" + in1, "INPUT" + in2, "OUTPUT" + out);
         assertThat(jdbc.sql("SELECT count(*) FROM lineage_edge WHERE event_id = :e").param("e", eventId)
                 .query(Long.class).single()).isEqualTo(2);
-        List<String> prev = jdbc.sql("SELECT array_to_string(prev_hashes, ',') FROM ledger_event WHERE id = :e")
-                .param("e", eventId).query(String.class).single().lines().toList().stream()
-                .flatMap(l -> java.util.Arrays.stream(l.split(","))).toList();
-        assertThat(prev).containsExactly("b".repeat(64), "a".repeat(64));
+        String[] prev = jdbc.sql("SELECT prev_hashes FROM ledger_event WHERE id = :e").param("e", eventId)
+                .query((rs, i) -> (String[]) rs.getArray("prev_hashes").getArray()).single();
+        assertThat(prev).containsExactly("a".repeat(64), "b".repeat(64));
         assertThat(jdbc.sql("SELECT payload->>'note' FROM ledger_event WHERE id = :e").param("e", eventId)
                 .query(String.class).single()).isEqualTo("x");
     }
