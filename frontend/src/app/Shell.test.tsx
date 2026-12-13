@@ -1,6 +1,9 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, within } from "@testing-library/react";
+import { http, HttpResponse } from "msw";
 import { createMemoryHistory } from "@tanstack/react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { server } from "@/test/setup";
 import { makeAuth, type FakeAuthOptions } from "@/test/fakeAuth";
 import { ThemeProvider } from "@/theme/ThemeProvider";
 import { AppRouter } from "./router";
@@ -18,10 +21,20 @@ beforeEach(() => {
 
 async function openAs(opts: FakeAuthOptions, path: string) {
   current.auth = makeAuth(opts);
+  server.use(
+    http.get("*/api/suppliers", () =>
+      HttpResponse.json({
+        content: [],
+        page: { number: 0, size: 20, totalElements: 0, totalPages: 0 },
+      }),
+    ),
+  );
   render(
-    <ThemeProvider>
-      <AppRouter history={createMemoryHistory({ initialEntries: [path] })} />
-    </ThemeProvider>,
+    <QueryClientProvider client={new QueryClient()}>
+      <ThemeProvider>
+        <AppRouter history={createMemoryHistory({ initialEntries: [path] })} />
+      </ThemeProvider>
+    </QueryClientProvider>,
   );
   return screen.findByRole("navigation", { name: /^(Oversight|My supply chain)$/ });
 }

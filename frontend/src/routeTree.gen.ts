@@ -11,9 +11,13 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/_app'
+import { Route as AppSuppliersRouteRouteImport } from './routes/_app/suppliers/route'
 import { Route as AppAssetsIndexRouteImport } from './routes/_app/assets/index'
 import { Route as AppSuppliersIndexRouteImport } from './routes/_app/suppliers/index'
+import { Route as AppSuppliersSupplierIdRouteImport } from './routes/_app/suppliers/$supplierId'
 import { Route as AppMyAssetsIndexRouteImport } from './routes/_app/my/assets/index'
+import { Route as AppMyCertificatesIndexRouteImport } from './routes/_app/my/certificates/index'
+import { Route as AppMyProfileIndexRouteImport } from './routes/_app/my/profile/index'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -24,54 +28,104 @@ const AppRoute = AppRouteImport.update({
   id: '/_app',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppSuppliersRouteRoute = AppSuppliersRouteRouteImport.update({
+  id: '/suppliers',
+  path: '/suppliers',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppAssetsIndexRoute = AppAssetsIndexRouteImport.update({
   id: '/assets/',
   path: '/assets/',
   getParentRoute: () => AppRoute,
 } as any)
 const AppSuppliersIndexRoute = AppSuppliersIndexRouteImport.update({
-  id: '/suppliers/',
-  path: '/suppliers/',
-  getParentRoute: () => AppRoute,
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppSuppliersRouteRoute,
+} as any)
+const AppSuppliersSupplierIdRoute = AppSuppliersSupplierIdRouteImport.update({
+  id: '/$supplierId',
+  path: '/$supplierId',
+  getParentRoute: () => AppSuppliersRouteRoute,
 } as any)
 const AppMyAssetsIndexRoute = AppMyAssetsIndexRouteImport.update({
   id: '/my/assets/',
   path: '/my/assets/',
   getParentRoute: () => AppRoute,
 } as any)
+const AppMyCertificatesIndexRoute = AppMyCertificatesIndexRouteImport.update({
+  id: '/my/certificates/',
+  path: '/my/certificates/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMyProfileIndexRoute = AppMyProfileIndexRouteImport.update({
+  id: '/my/profile/',
+  path: '/my/profile/',
+  getParentRoute: () => AppRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/suppliers': typeof AppSuppliersRouteRouteWithChildren
+  '/suppliers/$supplierId': typeof AppSuppliersSupplierIdRoute
   '/assets/': typeof AppAssetsIndexRoute
   '/suppliers/': typeof AppSuppliersIndexRoute
   '/my/assets/': typeof AppMyAssetsIndexRoute
+  '/my/certificates/': typeof AppMyCertificatesIndexRoute
+  '/my/profile/': typeof AppMyProfileIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/suppliers/$supplierId': typeof AppSuppliersSupplierIdRoute
   '/assets': typeof AppAssetsIndexRoute
   '/suppliers': typeof AppSuppliersIndexRoute
   '/my/assets': typeof AppMyAssetsIndexRoute
+  '/my/certificates': typeof AppMyCertificatesIndexRoute
+  '/my/profile': typeof AppMyProfileIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_app': typeof AppRouteWithChildren
+  '/_app/suppliers': typeof AppSuppliersRouteRouteWithChildren
+  '/_app/suppliers/$supplierId': typeof AppSuppliersSupplierIdRoute
   '/_app/assets/': typeof AppAssetsIndexRoute
   '/_app/suppliers/': typeof AppSuppliersIndexRoute
   '/_app/my/assets/': typeof AppMyAssetsIndexRoute
+  '/_app/my/certificates/': typeof AppMyCertificatesIndexRoute
+  '/_app/my/profile/': typeof AppMyProfileIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/assets/' | '/suppliers/' | '/my/assets/'
+  fullPaths:
+    | '/'
+    | '/suppliers'
+    | '/suppliers/$supplierId'
+    | '/assets/'
+    | '/suppliers/'
+    | '/my/assets/'
+    | '/my/certificates/'
+    | '/my/profile/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/assets' | '/suppliers' | '/my/assets'
+  to:
+    | '/'
+    | '/suppliers/$supplierId'
+    | '/assets'
+    | '/suppliers'
+    | '/my/assets'
+    | '/my/certificates'
+    | '/my/profile'
   id:
     | '__root__'
     | '/'
     | '/_app'
+    | '/_app/suppliers'
+    | '/_app/suppliers/$supplierId'
     | '/_app/assets/'
     | '/_app/suppliers/'
     | '/_app/my/assets/'
+    | '/_app/my/certificates/'
+    | '/_app/my/profile/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -95,6 +149,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app/suppliers': {
+      id: '/_app/suppliers'
+      path: '/suppliers'
+      fullPath: '/suppliers'
+      preLoaderRoute: typeof AppSuppliersRouteRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/assets/': {
       id: '/_app/assets/'
       path: '/assets'
@@ -104,10 +165,17 @@ declare module '@tanstack/react-router' {
     }
     '/_app/suppliers/': {
       id: '/_app/suppliers/'
-      path: '/suppliers'
+      path: '/'
       fullPath: '/suppliers/'
       preLoaderRoute: typeof AppSuppliersIndexRouteImport
-      parentRoute: typeof AppRoute
+      parentRoute: typeof AppSuppliersRouteRoute
+    }
+    '/_app/suppliers/$supplierId': {
+      id: '/_app/suppliers/$supplierId'
+      path: '/$supplierId'
+      fullPath: '/suppliers/$supplierId'
+      preLoaderRoute: typeof AppSuppliersSupplierIdRouteImport
+      parentRoute: typeof AppSuppliersRouteRoute
     }
     '/_app/my/assets/': {
       id: '/_app/my/assets/'
@@ -116,19 +184,50 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppMyAssetsIndexRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/my/certificates/': {
+      id: '/_app/my/certificates/'
+      path: '/my/certificates'
+      fullPath: '/my/certificates/'
+      preLoaderRoute: typeof AppMyCertificatesIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/my/profile/': {
+      id: '/_app/my/profile/'
+      path: '/my/profile'
+      fullPath: '/my/profile/'
+      preLoaderRoute: typeof AppMyProfileIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
-interface AppRouteChildren {
-  AppAssetsIndexRoute: typeof AppAssetsIndexRoute
+interface AppSuppliersRouteRouteChildren {
+  AppSuppliersSupplierIdRoute: typeof AppSuppliersSupplierIdRoute
   AppSuppliersIndexRoute: typeof AppSuppliersIndexRoute
+}
+
+const AppSuppliersRouteRouteChildren: AppSuppliersRouteRouteChildren = {
+  AppSuppliersSupplierIdRoute: AppSuppliersSupplierIdRoute,
+  AppSuppliersIndexRoute: AppSuppliersIndexRoute,
+}
+
+const AppSuppliersRouteRouteWithChildren =
+  AppSuppliersRouteRoute._addFileChildren(AppSuppliersRouteRouteChildren)
+
+interface AppRouteChildren {
+  AppSuppliersRouteRoute: typeof AppSuppliersRouteRouteWithChildren
+  AppAssetsIndexRoute: typeof AppAssetsIndexRoute
   AppMyAssetsIndexRoute: typeof AppMyAssetsIndexRoute
+  AppMyCertificatesIndexRoute: typeof AppMyCertificatesIndexRoute
+  AppMyProfileIndexRoute: typeof AppMyProfileIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppSuppliersRouteRoute: AppSuppliersRouteRouteWithChildren,
   AppAssetsIndexRoute: AppAssetsIndexRoute,
-  AppSuppliersIndexRoute: AppSuppliersIndexRoute,
   AppMyAssetsIndexRoute: AppMyAssetsIndexRoute,
+  AppMyCertificatesIndexRoute: AppMyCertificatesIndexRoute,
+  AppMyProfileIndexRoute: AppMyProfileIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
