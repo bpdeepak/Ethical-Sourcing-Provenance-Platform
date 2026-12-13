@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useMemo } from "react";
 import { useAuth } from "react-oidc-context";
 import { decodeJwtPayload, rolesFromToken, type SessionUser } from "./roles";
 
@@ -6,19 +6,9 @@ export type { Role, SessionUser } from "./roles";
 
 export function useSession(): { user: SessionUser; signOut: () => void } {
   const auth = useAuth();
-  const { events, signinRedirect, signoutRedirect } = auth;
+  const { signoutRedirect } = auth;
   const token = auth.user?.access_token;
   const profile = auth.user?.profile;
-
-  // A failed renew means the session is gone; sign in again and come back to this route.
-  useEffect(
-    () =>
-      events.addSilentRenewError(() => {
-        const { pathname, search, hash } = window.location;
-        void signinRedirect({ state: { returnTo: pathname + search + hash } });
-      }),
-    [events, signinRedirect],
-  );
 
   const user = useMemo<SessionUser>(() => {
     if (!token) throw new Error("useSession needs a signed-in user");

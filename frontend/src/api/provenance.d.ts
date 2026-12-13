@@ -197,11 +197,6 @@ export interface components {
             siteId: string;
             unit: string;
         };
-        CurrentUser: {
-            roles: ("OFFICER" | "SUPPLIER" | "AUDITOR" | "SERVICE")[];
-            supplierId?: string | null;
-            userId: string;
-        };
         Edge: {
             /** Format: uuid */
             child: string;
@@ -304,8 +299,7 @@ export type $defs = Record<string, never>;
 export interface operations {
     list: {
         parameters: {
-            query: {
-                user: components["schemas"]["CurrentUser"];
+            query?: {
                 holder?: string;
                 status?: string;
                 material?: string;
@@ -331,9 +325,7 @@ export interface operations {
     };
     create: {
         parameters: {
-            query: {
-                user: components["schemas"]["CurrentUser"];
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
@@ -357,9 +349,7 @@ export interface operations {
     };
     get: {
         parameters: {
-            query: {
-                user: components["schemas"]["CurrentUser"];
-            };
+            query?: never;
             header?: never;
             path: {
                 id: string;
@@ -381,9 +371,7 @@ export interface operations {
     };
     receive: {
         parameters: {
-            query: {
-                user: components["schemas"]["CurrentUser"];
-            };
+            query?: never;
             header?: never;
             path: {
                 id: string;
@@ -409,9 +397,7 @@ export interface operations {
     };
     ship: {
         parameters: {
-            query: {
-                user: components["schemas"]["CurrentUser"];
-            };
+            query?: never;
             header?: never;
             path: {
                 id: string;
@@ -437,9 +423,7 @@ export interface operations {
     };
     cancel: {
         parameters: {
-            query: {
-                user: components["schemas"]["CurrentUser"];
-            };
+            query?: never;
             header?: never;
             path: {
                 id: string;
@@ -465,8 +449,7 @@ export interface operations {
     };
     trace: {
         parameters: {
-            query: {
-                user: components["schemas"]["CurrentUser"];
+            query?: {
                 direction?: string;
                 maxDepth?: number;
             };
@@ -491,9 +474,7 @@ export interface operations {
     };
     verify: {
         parameters: {
-            query: {
-                user: components["schemas"]["CurrentUser"];
-            };
+            query?: never;
             header?: never;
             path: {
                 id: string;
@@ -515,9 +496,7 @@ export interface operations {
     };
     transform: {
         parameters: {
-            query: {
-                user: components["schemas"]["CurrentUser"];
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;

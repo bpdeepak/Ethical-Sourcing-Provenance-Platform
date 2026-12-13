@@ -45,6 +45,7 @@ export function Sidebar({ user }: { user: SessionUser }) {
       ))}
       <div className="mt-auto px-2 text-xs leading-4 text-text-muted">
         {user.roles.map((r) => ROLE_LABEL[r]).join(", ")}
+        {user.supplierId && ` · ${user.supplierId}`}
       </div>
     </aside>
   );

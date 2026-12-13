@@ -4,8 +4,10 @@ const ROLES: readonly Role[] = ["officer", "supplier", "auditor"];
 
 export type SessionUser = { name: string; roles: Role[]; supplierId: string | null };
 
-export function landingFor(roles: readonly Role[]): "/suppliers" | "/my/assets" {
-  return roles.includes("officer") || roles.includes("auditor") ? "/suppliers" : "/my/assets";
+/** Home route for the role, or null when the token carries none of ours. */
+export function landingFor(roles: readonly Role[]): "/suppliers" | "/my/assets" | null {
+  if (roles.includes("officer") || roles.includes("auditor")) return "/suppliers";
+  return roles.includes("supplier") ? "/my/assets" : null;
 }
 
 export function rolesFromToken(claims: unknown): Role[] {

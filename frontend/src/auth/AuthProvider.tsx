@@ -1,42 +1,26 @@
-import { InMemoryWebStorage, WebStorageStateStore, type User } from "oidc-client-ts";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AuthProvider as OidcProvider, useAuth } from "react-oidc-context";
 import { setAccessTokenSource } from "@/api/client";
-import { loadConfig } from "@/config";
+import { oidcSettings } from "./oidcSettings";
 
-function safeReturnTo(state: unknown) {
-  const value = (state as { returnTo?: unknown } | undefined)?.returnTo;
-  return typeof value === "string" && value.startsWith("/") && !value.startsWith("//")
-    ? value
-    : "/";
-}
-
-function oidcSettings() {
-  const { authority, clientId } = loadConfig();
-  const origin = window.location.origin;
-  return {
-    authority,
-    client_id: clientId,
-    redirect_uri: `${origin}/`,
-    post_logout_redirect_uri: `${origin}/`,
-    response_type: "code",
-    scope: "openid profile email",
-    automaticSilentRenew: true,
-    // Tokens stay out of web storage; a reload signs in again through the Keycloak session.
-    userStore: new WebStorageStateStore({ store: new InMemoryWebStorage() }),
-    onSigninCallback: (user: User | undefined) => {
-      window.history.replaceState({}, document.title, safeReturnTo(user?.state));
-    },
-  };
-}
-
-function Gate({ children }: { children: ReactNode }) {
+export function Gate({ children }: { children: ReactNode }) {
   const auth = useAuth();
   const started = useRef(false);
   const token = auth.user?.access_token;
 
   // Set during render so children's first effects (which fetch) already see the token.
   setAccessTokenSource(() => token);
+
+  // One handler for the whole app: several useSession callers must not each redirect.
+  const { events, signinRedirect } = auth;
+  useEffect(
+    () =>
+      events.addSilentRenewError(() => {
+        const { pathname, search, hash } = window.location;
+        void signinRedirect({ state: { returnTo: pathname + search + hash } });
+      }),
+    [events, signinRedirect],
+  );
 
   useEffect(() => {
     if (auth.isLoading || auth.isAuthenticated || auth.error || started.current) return;

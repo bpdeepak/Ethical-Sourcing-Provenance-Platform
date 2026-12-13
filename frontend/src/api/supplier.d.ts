@@ -298,11 +298,6 @@ export interface components {
             country: string;
             name: string;
         };
-        CurrentUser: {
-            roles: ("OFFICER" | "SUPPLIER" | "AUDITOR" | "SERVICE")[];
-            supplierId?: string | null;
-            userId: string;
-        };
         DirectoryEntry: {
             country: string;
             id: string;
@@ -433,8 +428,7 @@ export type $defs = Record<string, never>;
 export interface operations {
     list: {
         parameters: {
-            query: {
-                user: components["schemas"]["CurrentUser"];
+            query?: {
                 status?: "PENDING" | "APPROVED" | "REJECTED" | "BANNED";
                 q?: string;
                 page?: number;
@@ -459,9 +453,7 @@ export interface operations {
     };
     create: {
         parameters: {
-            query: {
-                user: components["schemas"]["CurrentUser"];
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
@@ -485,8 +477,7 @@ export interface operations {
     };
     directory: {
         parameters: {
-            query: {
-                user: components["schemas"]["CurrentUser"];
+            query?: {
                 q?: string;
                 ids?: string[];
             };
@@ -509,9 +500,7 @@ export interface operations {
     };
     me: {
         parameters: {
-            query: {
-                user: components["schemas"]["CurrentUser"];
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
@@ -531,9 +520,7 @@ export interface operations {
     };
     get: {
         parameters: {
-            query: {
-                user: components["schemas"]["CurrentUser"];
-            };
+            query?: never;
             header?: never;
             path: {
                 id: string;
@@ -555,9 +542,7 @@ export interface operations {
     };
     approve: {
         parameters: {
-            query: {
-                user: components["schemas"]["CurrentUser"];
-            };
+            query?: never;
             header?: never;
             path: {
                 id: string;
@@ -579,9 +564,7 @@ export interface operations {
     };
     ban: {
         parameters: {
-            query: {
-                user: components["schemas"]["CurrentUser"];
-            };
+            query?: never;
             header?: never;
             path: {
                 id: string;
@@ -607,8 +590,7 @@ export interface operations {
     };
     eligibility: {
         parameters: {
-            query: {
-                user: components["schemas"]["CurrentUser"];
+            query?: {
                 material?: string;
                 site?: string;
             };
@@ -633,9 +615,7 @@ export interface operations {
     };
     updateProfile: {
         parameters: {
-            query: {
-                user: components["schemas"]["CurrentUser"];
-            };
+            query?: never;
             header?: never;
             path: {
                 id: string;
@@ -661,9 +641,7 @@ export interface operations {
     };
     reinstate: {
         parameters: {
-            query: {
-                user: components["schemas"]["CurrentUser"];
-            };
+            query?: never;
             header?: never;
             path: {
                 id: string;
@@ -689,9 +667,7 @@ export interface operations {
     };
     reject_1: {
         parameters: {
-            query: {
-                user: components["schemas"]["CurrentUser"];
-            };
+            query?: never;
             header?: never;
             path: {
                 id: string;
@@ -717,9 +693,7 @@ export interface operations {
     };
     list_1: {
         parameters: {
-            query: {
-                user: components["schemas"]["CurrentUser"];
-            };
+            query?: never;
             header?: never;
             path: {
                 supplierId: string;
@@ -741,9 +715,7 @@ export interface operations {
     };
     submit: {
         parameters: {
-            query: {
-                user: components["schemas"]["CurrentUser"];
-            };
+            query?: never;
             header?: never;
             path: {
                 supplierId: string;
@@ -769,9 +741,7 @@ export interface operations {
     };
     reject: {
         parameters: {
-            query: {
-                user: components["schemas"]["CurrentUser"];
-            };
+            query?: never;
             header?: never;
             path: {
                 supplierId: string;
@@ -798,9 +768,7 @@ export interface operations {
     };
     verify: {
         parameters: {
-            query: {
-                user: components["schemas"]["CurrentUser"];
-            };
+            query?: never;
             header?: never;
             path: {
                 supplierId: string;
@@ -823,9 +791,7 @@ export interface operations {
     };
     add: {
         parameters: {
-            query: {
-                user: components["schemas"]["CurrentUser"];
-            };
+            query?: never;
             header?: never;
             path: {
                 supplierId: string;
@@ -851,9 +817,7 @@ export interface operations {
     };
     update: {
         parameters: {
-            query: {
-                user: components["schemas"]["CurrentUser"];
-            };
+            query?: never;
             header?: never;
             path: {
                 supplierId: string;
@@ -880,9 +844,7 @@ export interface operations {
     };
     remove: {
         parameters: {
-            query: {
-                user: components["schemas"]["CurrentUser"];
-            };
+            query?: never;
             header?: never;
             path: {
                 supplierId: string;
@@ -903,9 +865,7 @@ export interface operations {
     };
     history: {
         parameters: {
-            query: {
-                user: components["schemas"]["CurrentUser"];
-            };
+            query?: never;
             header?: never;
             path: {
                 supplierId: string;

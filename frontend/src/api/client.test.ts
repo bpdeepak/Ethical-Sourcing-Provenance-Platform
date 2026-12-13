@@ -4,9 +4,7 @@ import { server } from "@/test/setup";
 import { supplierApi, setAccessTokenSource } from "./client";
 import { ApiProblem } from "./problem";
 
-// The snapshot wrongly lists CurrentUser as a required query param; undefined is dropped on the wire.
-const callMe = () =>
-  supplierApi.GET("/api/suppliers/me", { params: { query: { user: undefined as never } } });
+const callMe = () => supplierApi.GET("/api/suppliers/me");
 
 beforeEach(() => setAccessTokenSource(() => "tok-123"));
 

@@ -16,5 +16,7 @@ export function requireRole(...allowed: Role[]) {
 }
 
 export function redirectToLanding({ context }: { context: { user: SessionUser } }): never {
-  throw redirect({ to: landingFor(context.user.roles) });
+  const to = landingFor(context.user.roles);
+  if (!to) throw new ForbiddenError();
+  throw redirect({ to });
 }
