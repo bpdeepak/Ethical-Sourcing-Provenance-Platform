@@ -124,7 +124,7 @@ export function SuppliersPage() {
                 type="button"
                 aria-pressed={status === s}
                 onClick={() => filter(s)}
-                className="h-[30px] rounded-[6px] px-3 text-sm text-text-2 transition-colors duration-(--dur-fast) ease-(--ease) hover:text-text aria-pressed:bg-bg-sunken aria-pressed:text-text aria-pressed:shadow-[inset_0_0_0_1px_var(--hairline)]"
+                className="h-8 rounded-control px-3 text-sm text-text-2 transition-colors duration-(--dur-fast) ease-(--ease) hover:text-text aria-pressed:bg-bg-sunken aria-pressed:text-text aria-pressed:shadow-[inset_0_0_0_1px_var(--hairline)]"
               >
                 {s ? materialLabel(s) : "All"}
               </button>

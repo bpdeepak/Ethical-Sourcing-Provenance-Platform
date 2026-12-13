@@ -62,6 +62,20 @@ describe("MyProfilePage", () => {
     );
   });
 
+  it("showsSavedAfterProfileSave", async () => {
+    server.use(
+      http.get("*/api/suppliers/me", () =>
+        HttpResponse.json({ userId: "u-1", roles: ["supplier"], supplierId: "SUP-007" }),
+      ),
+      http.get("*/api/suppliers/SUP-007", () => HttpResponse.json(supplier({ id: "SUP-007" }))),
+      http.put("*/api/suppliers/SUP-007/profile", () => HttpResponse.json(supplier())),
+    );
+    const user = userEvent.setup();
+    renderWithClient(<MyProfilePage />);
+    await user.click(await screen.findByRole("button", { name: "Save profile" }));
+    expect(await screen.findByText("Saved")).toBeInTheDocument();
+  });
+
   it("noLinkedSupplierSaysSo", async () => {
     server.use(
       http.get("*/api/suppliers/me", () =>

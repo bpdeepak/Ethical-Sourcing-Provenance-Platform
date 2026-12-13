@@ -35,7 +35,7 @@ export function MyProfilePage() {
         </p>
       </div>
       <div className="grid max-w-[1000px] grid-cols-2 items-start gap-6">
-        <ProfileForm key={s.version} supplier={s} />
+        <ProfileForm key={s.id} supplier={s} />
         <SitesPanel supplierId={s.id} sites={s.sites} canEdit />
       </div>
     </div>

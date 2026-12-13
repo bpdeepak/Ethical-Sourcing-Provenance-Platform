@@ -1,5 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
+import { ApiProblem } from "@/api/problem";
 import { supplierApi } from "@/api/client";
 import { button } from "@/ui/controls";
 import { ProblemNotice } from "@/ui/ProblemNotice";
@@ -53,11 +54,13 @@ export function LifecycleActions({ supplierId, status }: Props) {
         });
       }
     },
-    // A lost race (409) is answered by showing the current state, so refetch either way.
-    onSettled: () => {
-      setAsking(undefined);
-      return refresh();
+    onSuccess: () => setAsking(undefined),
+    // A lost race (409) means our view is stale: close and show the current state.
+    // Any other error keeps the dialog open so the typed reason survives.
+    onError: (e) => {
+      if (e instanceof ApiProblem && e.status === 409) setAsking(undefined);
     },
+    onSettled: refresh,
   });
 
   const actions = allowedTransitions(status);
@@ -84,7 +87,7 @@ export function LifecycleActions({ supplierId, status }: Props) {
           </button>
         ))}
       </div>
-      {run.error && (
+      {run.error && !asking && (
         <div className="w-full max-w-sm text-left">
           <ProblemNotice problem={run.error} />
         </div>
@@ -95,6 +98,7 @@ export function LifecycleActions({ supplierId, status }: Props) {
           title={COPY[asking].title}
           description={COPY[asking].description}
           pending={run.isPending}
+          problem={run.error}
           onSubmit={(reason) => run.mutate({ action: asking, reason })}
           onClose={() => setAsking(undefined)}
         />

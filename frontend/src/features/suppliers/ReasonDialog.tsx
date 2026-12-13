@@ -2,6 +2,7 @@ import { useState } from "react";
 import { button, inputClass } from "@/ui/controls";
 import { Dialog } from "@/ui/Dialog";
 import { Field } from "@/ui/Field";
+import { ProblemNotice } from "@/ui/ProblemNotice";
 import { REASON_MAX, reasonError } from "./model";
 
 type Props = {
@@ -9,12 +10,21 @@ type Props = {
   title: string;
   description: string;
   pending: boolean;
+  problem?: unknown;
   onSubmit: (reason: string) => void;
   onClose: () => void;
 };
 
 /** Collects the 1 to 500 character reason that reject, ban and reinstate require. */
-export function ReasonDialog({ open, title, description, pending, onSubmit, onClose }: Props) {
+export function ReasonDialog({
+  open,
+  title,
+  description,
+  pending,
+  problem,
+  onSubmit,
+  onClose,
+}: Props) {
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string>();
 
@@ -40,6 +50,7 @@ export function ReasonDialog({ open, title, description, pending, onSubmit, onCl
             />
           )}
         </Field>
+        {problem != null && <ProblemNotice problem={problem} />}
         <div className="flex justify-end gap-2">
           <button type="button" className={button.secondary} onClick={onClose}>
             Cancel

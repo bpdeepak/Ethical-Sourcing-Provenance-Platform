@@ -1,5 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
+import { ApiProblem } from "@/api/problem";
 import { supplierApi } from "@/api/client";
 import type { CertificateResponse } from "./model";
 import { button, cardClass } from "@/ui/controls";
@@ -31,10 +32,11 @@ export function CertificatesPanel({ supplierId, canReview, headerAction }: Props
         });
       }
     },
-    onSettled: () => {
-      setRejecting(undefined);
-      return refresh();
+    onSuccess: () => setRejecting(undefined),
+    onError: (e) => {
+      if (e instanceof ApiProblem && e.status === 409) setRejecting(undefined);
     },
+    onSettled: refresh,
   });
 
   const certs = data ?? [];
@@ -53,7 +55,7 @@ export function CertificatesPanel({ supplierId, canReview, headerAction }: Props
         </div>
         {headerAction}
       </div>
-      {(error || review.error) && (
+      {(error || (review.error && !rejecting)) && (
         <div className="px-5 pb-4">
           <ProblemNotice
             problem={error ?? review.error}
@@ -100,6 +102,7 @@ export function CertificatesPanel({ supplierId, canReview, headerAction }: Props
           title="Reject certificate"
           description="The supplier sees this reason next to the certificate."
           pending={review.isPending}
+          problem={review.error}
           onSubmit={(reason) => review.mutate({ id: rejecting, reason })}
           onClose={() => setRejecting(undefined)}
         />

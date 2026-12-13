@@ -65,6 +65,22 @@ describe("LifecycleActions", () => {
     await waitFor(() => expect(bodies).toEqual([{ reason: "Audit found forced overtime" }]));
   });
 
+  it("otherErrorKeepsDialogAndReason", async () => {
+    server.use(
+      http.get("*/api/suppliers/SUP-003", () => HttpResponse.json(supplier())),
+      http.post("*/api/suppliers/SUP-003/ban", () =>
+        problem(422, "Unprocessable", "Supplier cannot be banned right now"),
+      ),
+    );
+    const user = userEvent.setup();
+    setup("APPROVED");
+    await user.click(screen.getByRole("button", { name: "Ban supplier" }));
+    await user.type(screen.getByLabelText("Reason"), "Forced overtime");
+    await user.click(screen.getByRole("button", { name: "Confirm" }));
+    expect(await screen.findByText("Supplier cannot be banned right now")).toBeInTheDocument();
+    expect(screen.getByLabelText("Reason")).toHaveValue("Forced overtime");
+  });
+
   it("conflictFromRaceShowsInline", async () => {
     let reads = 0;
     server.use(

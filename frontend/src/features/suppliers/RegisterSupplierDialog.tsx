@@ -1,11 +1,10 @@
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { supplierApi } from "@/api/client";
 import { button, inputClass } from "@/ui/controls";
 import { Dialog } from "@/ui/Dialog";
 import { Field } from "@/ui/Field";
 import { ProblemNotice } from "@/ui/ProblemNotice";
-import { useQueryClient } from "@tanstack/react-query";
 
 type Draft = { name: string; country: string; contactEmail: string };
 
