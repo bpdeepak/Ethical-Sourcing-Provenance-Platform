@@ -27,6 +27,14 @@ public final class ContractSchemas {
         Schema envelopeSchema = load("envelope.v1.json", false);
 
         List<String> errors = messages(check(envelopeSchema, envelope));
+        JsonNode actualType = envelope.get("type");
+        if (actualType == null || !type.equals(actualType.asString())) {
+            errors.add("type: expected " + type + " but was " + (actualType == null ? "missing" : actualType.asString()));
+        }
+        JsonNode actualVersion = envelope.get("version");
+        if (actualVersion == null || !actualVersion.isInt() || actualVersion.asInt() != version) {
+            errors.add("version: expected " + version + " but was " + (actualVersion == null ? "missing" : actualVersion));
+        }
         JsonNode payload = envelope.get("payload");
         if (payload != null && payload.isObject()) {
             messages(check(payloadSchema, payload)).stream().map(m -> "payload: " + m).forEach(errors::add);

@@ -107,6 +107,24 @@ class ContractSchemasTest {
     }
 
     @Test
+    void envelopeTypeDifferingFromRequestedTypeIsReported() throws IOException {
+        ObjectNode envelope = (ObjectNode) read("SupplierApproved");
+        envelope.put("type", "supplier.SupplierBanned");
+
+        assertThat(ContractSchemas.validate("supplier.SupplierApproved", 1, envelope))
+                .contains("type: expected supplier.SupplierApproved but was supplier.SupplierBanned");
+    }
+
+    @Test
+    void envelopeVersionDifferingFromRequestedVersionIsReported() throws IOException {
+        ObjectNode envelope = (ObjectNode) read("SupplierApproved");
+        envelope.put("version", 2);
+
+        assertThat(ContractSchemas.validate("supplier.SupplierApproved", 1, envelope))
+                .contains("version: expected 1 but was 2");
+    }
+
+    @Test
     void unknownVersionThrows() throws IOException {
         JsonNode envelope = read("SupplierApproved");
 
