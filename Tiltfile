@@ -74,7 +74,7 @@ helm_resource(
 
 local_resource(
     'smoke',
-    cmd='./scripts/smoke.sh http://esp.localhost:8088 http://auth.esp.localhost:8088',
+    cmd='./scripts/smoke.sh http://esp.localhost:8088 http://auth.esp.localhost:8088 kind',
     resource_deps=['esp'],
     trigger_mode=TRIGGER_MODE_MANUAL,
     auto_init=False,
