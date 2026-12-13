@@ -8,7 +8,7 @@ It runs on Docker Compose for quick local use and on a kind (Kubernetes) cluster
 production-like showcase. The full design is in
 [the design spec](docs/superpowers/specs/2026-12-12-provenance-platform-rebuild-design.md).
 
-## Status: phase 2b of 8 (supplier domain, provenance ledger and lineage)
+## Status: phase 2c of 8 (supplier domain, provenance ledger, lineage and the screens)
 
 Most of the domain is not built yet. This is what exists today:
 
@@ -26,17 +26,39 @@ Most of the domain is not built yet. This is what exists today:
   `provenance.events.v1` through the outbox.
 - Two ways to run it: Docker Compose, and a kind cluster with Helm, Envoy Gateway (Gateway API),
   Strimzi and CloudNativePG. Tilt gives a fast inner loop on kind.
-- Eighteen ADRs ([index](docs/adr/README.md)) and GitHub Actions workflows for build, tests,
+- A React app (`frontend/`) with role-based screens: officers manage suppliers, certificates and assets and
+  check chains; suppliers keep their profile, record harvests and transformations, ship and receive; auditors
+  read suppliers. See [Screens](#screens).
+- Twenty-two ADRs ([index](docs/adr/README.md)) and GitHub Actions workflows for build, tests,
   a Compose smoke test, chart checks and a kind smoke test.
 
 Not used yet: MinIO and Mailpit run, and so do four of the six service databases, but no
 service talks to them (Kafka is used by supplier and provenance, as a producer). Compliance, document-AI, risk-ML and notification services,
-the frontend, and all ML and LLM features are planned for phases 2 to 8.
+and all ML and LLM features are planned for phases 2 to 8.
 
 The CI workflow files are committed but have not run on GitHub yet, so there are no badges and
 no claim that they pass. Verified locally on Linux x86_64: `./gradlew check`, the Compose stack with `smoke.sh`
 (through a scratch env file, not `make up`), `make chart-check`, and `make kind-deploy` with `make kind-smoke`.
-Not verified in this round: `make up-full`, `make dev` (Tilt), and anything on macOS.
+Not verified in this round: `make up-full`, `make dev` (Tilt), and anything on macOS. The frontend on kind
+(Envoy splitting `/` and `/api`) was checked by rendering the chart only: the kind smoke could not run on the
+development machine in phase 2c because the host's inotify limit crashed kube-proxy.
+
+## Screens
+
+Every role signs in through Keycloak and lands on its own screens. The asset page shows the trace back to the
+raw material as a place-led list, each transformation as a card (inputs, site, outputs with quantities), and a
+chain check that re-verifies the ledger when you open it. Light and dark follow the OS, with a toggle.
+
+![Asset detail, light theme](docs/assets/2c-asset-light.png)
+![Asset detail, dark theme](docs/assets/2c-asset-dark.png)
+
+Run the frontend after `make up` and `make seed`:
+
+- **Compose:** http://localhost:8090 (`FRONTEND_HOST_PORT` to change). nginx serves the app and proxies `/api`.
+- **Dev:** `make frontend-dev` starts Vite on http://localhost:5173; `/api` proxies to the gateway on `localhost:18080`, so start Compose with `GATEWAY_HOST_PORT=18080` (edit `frontend/vite.config.ts` to change it).
+- **kind:** the app is on the same host as the API (see [Kubernetes](#kubernetes-kind)).
+
+Sign in with a demo user from [Demo logins](#demo-logins). More in [`frontend/README.md`](frontend/README.md).
 
 ## Quick start (Docker Compose)
 
@@ -82,6 +104,10 @@ The OpenAPI document is at http://localhost:8080/api/suppliers/v3/api-docs (thro
 
 Behaviours worth knowing:
 
+- The app keeps tokens in memory only, so a reload signs in again. Keycloak's session answers silently, so you
+  usually see a brief redirect and no login form ([ADR 0020](docs/adr/0020-browser-auth-pkce-in-memory.md)).
+- Each write form creates one `requestId` when it opens and reuses it on retry, so a double click or a retry
+  after a timeout is one ledger event.
 - Provenance writes need a client `requestId` (UUID). Repeating one returns the asset's current state, not
   its state at the time of the original event (with holder and consignee hidden once you no longer have custody),
   and does not call the supplier service again.
@@ -185,12 +211,15 @@ make dev     # tilt up, pinned to context kind-esp; needs make kind-up first
 make test    # ./gradlew check; needs JDK 25 and Docker (Testcontainers)
 ```
 
+Frontend tests: `cd frontend && npm run lint && npm test` (see [`frontend/README.md`](frontend/README.md)).
+
 
 ## Repository layout
 
 | Path | Contents |
 | --- | --- |
 | `services/gateway`, `services/supplier`, `services/provenance` | The three Spring Boot services |
+| `frontend/` | React app, committed OpenAPI snapshots and Playwright tests |
 | `libs/platform-starter` | Shared starter: JWT security, Problem Details errors, defaults |
 | `build-logic/` | Gradle convention plugins (see ADR 0002) |
 | `deploy/compose/` | Compose files for infrastructure and services (`compose.yaml` includes them) |
