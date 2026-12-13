@@ -59,3 +59,7 @@ state.
 - Bad: verify cost grows with the lineage, hence the node cap and 5 s statement timeout.
 - Known limit: a superuser who rewrites an event and recomputes every later hash up to the head, and the head
   too, is not detected. Only an external anchor of head hashes would close that.
+- Known limit: a write on an asset the caller cannot see answers 409 `not-holder`/`not-consignee`, not 404, which
+  is an existence oracle; random UUIDs make it impractical to exploit.
+- Known limit: verify is gated on asset visibility only, so a former holder sees the chain's event count and the
+  id of a later broken event.

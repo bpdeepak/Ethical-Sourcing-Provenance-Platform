@@ -85,7 +85,8 @@ Behaviours worth knowing:
 - Provenance writes need a client `requestId` (UUID). Repeating one returns the asset's current state, not
   its state at the time of the original event, and does not call the supplier service again.
 - Visibility: officers see everything, suppliers see assets they hold, held or are consigned, and only
-  officers can trace forward. An asset you cannot see is a 404.
+  officers can trace forward. An asset you cannot see is a 404. A supplier's asset list includes shipments
+  consigned to them.
 - Eligibility answers `eligible` plus reason codes `SUPPLIER_BANNED`, `SUPPLIER_NOT_APPROVED` and
   `NO_VALID_CERTIFICATE_FOR_MATERIAL`.
 - A certificate number is unique only among live claims (`PENDING_VERIFICATION`, `VERIFIED`), so rejecting a
