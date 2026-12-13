@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
-# End-to-end check of the running stack. Usage: scripts/smoke.sh <api-base> <keycloak-base> <compose|kind>
+# End-to-end check of the running stack. Usage: scripts/smoke.sh <api-base> <keycloak-base> <compose|kind> [frontend-base]
+# frontend-base defaults to api-base (kind serves both on one origin).
 set -euo pipefail
 
-usage="usage: smoke.sh <api-base> <keycloak-base> <compose|kind>"
+usage="usage: smoke.sh <api-base> <keycloak-base> <compose|kind> [frontend-base]"
 api="${1:?$usage}"
 kc="${2:?$usage}"
 mode="${3:?$usage}"
+frontend="${4:-$api}"
 case "$mode" in compose | kind) ;; *) echo "$usage" >&2; exit 2 ;; esac
 here="$(cd "$(dirname "$0")" && pwd)"
 export PATH="$here/../.tools/bin:$PATH"
@@ -23,6 +25,16 @@ call() {
 
 code="$(curl -sS -o /dev/null -w '%{http_code}' "$api/actuator/health/readiness" || true)"
 check "gateway readiness is 200 (got $code)" "$([ "$code" = 200 ]; echo $?)"
+
+out="$(curl -sS -w '\n%{http_code}' "$frontend/" || true)"
+status="$(tail -n1 <<<"$out")"
+check "frontend GET / serves the app shell (got $status)" \
+  "$([ "$status" = 200 ] && grep -q '<div id="root">' <<<"$out"; echo $?)"
+
+# Same authority the browser must use; Keycloak's base is the host part of it.
+out="$(curl -sS "$frontend/config.js" || true)"
+check "frontend /config.js points at the realm on $kc" \
+  "$(grep -qF "authority: \"$kc/realms/esp\"" <<<"$out"; echo $?)"
 
 out="$(call "$api/api/suppliers/me")"
 ctype="$(tail -n1 <<<"$out")"

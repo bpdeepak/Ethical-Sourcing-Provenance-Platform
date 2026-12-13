@@ -3,7 +3,7 @@ CHART_FLAGS := $(shell ./scripts/chart-flags.sh)
 # Put pinned CLI tools (.tools/bin) first on PATH for every recipe
 export PATH := $(CURDIR)/.tools/bin:$(PATH)
 
-.PHONY: tools test infra-up up up-full smoke logs down token kind-up kind-deploy kind-smoke kind-down dev chart-check seed
+.PHONY: tools test infra-up up up-full smoke logs down token kind-up kind-deploy kind-smoke kind-down dev chart-check seed frontend-dev
 
 tools:
 	./scripts/tools.sh
@@ -26,7 +26,7 @@ up-full:
 	ESP_OTEL_ENABLED=true docker compose --profile full up -d --build --wait
 
 smoke:
-	./scripts/smoke.sh http://localhost:$${GATEWAY_HOST_PORT:-8080} http://localhost:$${KEYCLOAK_HOST_PORT:-8180} compose
+	./scripts/smoke.sh http://localhost:$${GATEWAY_HOST_PORT:-8080} http://localhost:$${KEYCLOAK_HOST_PORT:-8180} compose http://localhost:$${FRONTEND_HOST_PORT:-8090}
 
 logs:
 	docker compose logs -f --tail=100
@@ -34,6 +34,10 @@ logs:
 # Idempotent demo data (four suppliers and the cotton-to-garment chain); needs the stack up
 seed:
 	./scripts/seed-demo.sh http://localhost:$${GATEWAY_HOST_PORT:-8080} http://localhost:$${KEYCLOAK_HOST_PORT:-8180}
+
+# Vite dev server on :5173; /api proxies to the Compose gateway on GATEWAY_HOST_PORT (see vite.config.ts)
+frontend-dev:
+	cd frontend && npm run dev
 
 # The full profile is named so otel-lgtm, started by up-full, is stopped too.
 down:

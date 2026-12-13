@@ -30,7 +30,10 @@ if [[ "${SKIP_BUILD:-0}" != 1 ]]; then
     docker build -f deploy/docker/java-service.Dockerfile --build-arg "SERVICE=$svc" -t "esp/$svc:latest" .
   done
 fi
-for svc in "${SERVICES[@]}"; do
+if [[ "${SKIP_BUILD:-0}" != 1 ]]; then
+  docker build -f deploy/docker/frontend.Dockerfile -t esp/frontend:latest .
+fi
+for svc in "${SERVICES[@]}" frontend; do
   kind load docker-image "esp/$svc:latest" --name "$CLUSTER"
 done
 
@@ -38,8 +41,8 @@ helm dependency build deploy/helm/esp >/dev/null
 
 # Pod annotations roll the pods when an image is rebuilt under the same tag or the shared env files change.
 shared_sum="$(cat deploy/config/common.env deploy/config/env/kind.env | sha256sum | cut -c1-16)"
-extra=(--set-string "gateway.podAnnotations.sharedConfig=$shared_sum" --set-string "supplier.podAnnotations.sharedConfig=$shared_sum" --set-string "provenance.podAnnotations.sharedConfig=$shared_sum")
-for svc in "${SERVICES[@]}"; do
+extra=(--set-string "gateway.podAnnotations.sharedConfig=$shared_sum" --set-string "supplier.podAnnotations.sharedConfig=$shared_sum" --set-string "provenance.podAnnotations.sharedConfig=$shared_sum" --set-string "frontend.podAnnotations.sharedConfig=$shared_sum")
+for svc in "${SERVICES[@]}" frontend; do
   id="$(docker image inspect --format '{{.Id}}' "esp/$svc:latest" | cut -d: -f2 | cut -c1-12)"
   extra+=(--set-string "$svc.podAnnotations.imageId=$id")
 done
@@ -54,7 +57,7 @@ helm upgrade --install esp deploy/helm/esp --namespace "$NS" \
 # Helm does not wait on operator custom resources, so wait for them explicitly.
 kubectl -n "$NS" wait --for=condition=Ready cluster.postgresql.cnpg.io/postgres --timeout=600s
 kubectl -n "$NS" wait --for=condition=Ready kafka.kafka.strimzi.io/kafka --timeout=600s
-for d in keycloak redis minio mailpit otel-lgtm supplier provenance gateway; do
+for d in keycloak redis minio mailpit otel-lgtm supplier provenance gateway frontend; do
   kubectl -n "$NS" rollout status "deployment/$d" --timeout=600s
 done
 kubectl -n "$NS" wait --for=condition=Programmed gateway/esp --timeout=300s

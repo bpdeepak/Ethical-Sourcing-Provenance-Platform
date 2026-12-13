@@ -17,3 +17,7 @@ dependencies:
     alias: provenance
     version: 0.1.0
     repository: file://../service
+  - name: service
+    alias: frontend
+    version: 0.1.0
+    repository: file://../service

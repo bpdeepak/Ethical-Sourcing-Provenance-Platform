@@ -1,0 +1,3 @@
+# Replaces the root .dockerignore for this Dockerfile, which excludes frontend/ and deploy/.
+**/node_modules
+frontend/dist
