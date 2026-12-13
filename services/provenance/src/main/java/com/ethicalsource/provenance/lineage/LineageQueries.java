@@ -57,8 +57,10 @@ public class LineageQueries {
     /** The cap is a parameter so tests can exercise it without a special context. */
     @Transactional(readOnly = true)
     public LineageGraph trace(UUID root, TraceDirection dir, int maxDepth, int maxNodes) {
-        limitStatementTime();
-        return guarded(() -> traceGraph(root, dir, maxDepth, maxNodes));
+        return guarded(() -> {
+            limitStatementTime();
+            return traceGraph(root, dir, maxDepth, maxNodes);
+        });
     }
 
     private LineageGraph traceGraph(UUID root, TraceDirection dir, int maxDepth, int maxNodes) {
@@ -92,21 +94,23 @@ public class LineageQueries {
 
     @Transactional(readOnly = true)
     public Set<UUID> ancestors(UUID root, int maxNodes) {
-        limitStatementTime();
-        Set<UUID> all = guarded(() -> new java.util.HashSet<>(jdbc.sql(ANCESTOR_WALK).param("root", root)
-                .param("cap", maxNodes + 1).query(UUID.class).list()));
+        Set<UUID> all = guarded(() -> {
+            limitStatementTime();
+            return new java.util.HashSet<>(jdbc.sql(ANCESTOR_WALK).param("root", root)
+                    .param("cap", maxNodes + 1).query(UUID.class).list());
+        });
         if (all.size() > maxNodes) {
             throw tooLarge(maxNodes);
         }
         return all.stream().filter(id -> !id.equals(root)).collect(Collectors.toSet());
     }
 
-    /** Bounds the rest of the current read-only transaction; a no-op outside one would not hold, so callers open one. */
+    /** Caps statement time for the rest of the current transaction at the configured budget, never loosening a tighter bound. */
     public void limitStatementTime() {
         limitStatementTime(props.statementTimeout());
     }
 
-    /** Only ever tightens an existing bound, which lets tests force a timeout without a new property. */
+    /** Tighten-only variant; public so ITs can force a timeout without a new property. */
     public void limitStatementTime(Duration timeout) {
         jdbc.sql("""
                 SELECT set_config('statement_timeout', CAST(CASE WHEN s = 0 OR s > :ms THEN :ms ELSE s END AS text), true)

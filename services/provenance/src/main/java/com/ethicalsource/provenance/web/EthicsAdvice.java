@@ -1,5 +1,6 @@
 package com.ethicalsource.provenance.web;
 
+import com.ethicalsource.platform.web.PlatformException;
 import com.ethicalsource.platform.web.ProblemTypes;
 import com.ethicalsource.provenance.ethics.ComplianceViolationException;
 import com.ethicalsource.provenance.ethics.SupplierUnavailableException;
@@ -28,14 +29,15 @@ class EthicsAdvice {
 
     @ExceptionHandler(SupplierUnavailableException.class)
     ResponseEntity<ProblemDetail> handleUnavailable(SupplierUnavailableException e) {
-        var problem = ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, e.getMessage());
-        problem.setType(ProblemTypes.of(e.errorType()));
-        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).header(HttpHeaders.RETRY_AFTER, "5")
-                .body(problem);
+        return unavailable(e);
     }
 
     @ExceptionHandler(TraceTimeoutException.class)
     ResponseEntity<ProblemDetail> handleTraceTimeout(TraceTimeoutException e) {
+        return unavailable(e);
+    }
+
+    private static ResponseEntity<ProblemDetail> unavailable(PlatformException e) {
         var problem = ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, e.getMessage());
         problem.setType(ProblemTypes.of(e.errorType()));
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).header(HttpHeaders.RETRY_AFTER, "5")

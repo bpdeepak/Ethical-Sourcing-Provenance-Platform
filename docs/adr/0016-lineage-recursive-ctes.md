@@ -23,8 +23,8 @@ non-aggregate queries). Indexes on both `lineage_edge` columns make each hop an 
   path column.
 - **Bounds that fail closed.** `maxDepth` defaults to 50 and is capped at 200. `esp.lineage.max-nodes`
   (10000) limits the walk with `LIMIT cap+1`; reaching it returns 422 `graph-too-large`, never a silently
-  truncated graph. `SET LOCAL statement_timeout` (5 s) runs inside the read-only transaction and maps to the
-  same 422.
+  truncated graph. `SET LOCAL statement_timeout` (5 s) runs inside the read-only transaction; a timeout maps to
+  503 `trace-timeout` with `Retry-After: 5`, while the node cap stays 422.
 - **Id sets as one array.** Follow-up queries bind ids as a single `uuid[]` with
   `IN (SELECT unnest(CAST(:ids AS uuid[])))`. `= ANY(:ids)` re-scanned the array per row and timed out at 40k
   ids; a long `IN (...)` list hits bind-parameter limits.
@@ -51,5 +51,5 @@ capture on a 5001-node tree (about 31 ms worst case).
 - Good: one database and one transaction boundary. Lineage and ledger cannot disagree.
 - Good: the plan was measured and corrected, not assumed.
 - Bad: very wide or deep graphs are refused (422) rather than served; raise the cap deliberately.
-- Bad: a statement timeout is reported as 422, where 503 or 504 would be more accurate.
+- Bad: a timed-out walk answers 503 and a retry may time out again; the cause is a graph too heavy for the budget.
 - Watch: recursive CTE cost scales with edges visited. Re-run the EXPLAIN if the graph shape changes.
