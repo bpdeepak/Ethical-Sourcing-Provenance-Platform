@@ -13,6 +13,7 @@
             "type" : "array"
           }
         },
+        "required" : [ "asset", "events" ],
         "type" : "object"
       },
       "AssetPage" : {
@@ -36,22 +37,23 @@
             "type" : "integer"
           }
         },
+        "required" : [ "content", "page", "size", "total" ],
         "type" : "object"
       },
       "AssetSummary" : {
         "properties" : {
           "consignedTo" : {
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "createdAt" : {
             "format" : "date-time",
             "type" : "string"
           },
           "headHash" : {
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "holderSupplierId" : {
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "id" : {
             "format" : "uuid",
@@ -65,7 +67,7 @@
           },
           "siteId" : {
             "format" : "uuid",
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "status" : {
             "enum" : [ "ACTIVE", "IN_TRANSIT", "CONSUMED" ],
@@ -75,15 +77,16 @@
             "type" : "string"
           }
         },
+        "required" : [ "createdAt", "id", "material", "quantity", "status", "unit" ],
         "type" : "object"
       },
       "AssetView" : {
         "properties" : {
           "consignedTo" : {
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "holderSupplierId" : {
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "id" : {
             "format" : "uuid",
@@ -107,6 +110,7 @@
             "type" : "string"
           }
         },
+        "required" : [ "id", "material", "quantity", "role", "status", "unit" ],
         "type" : "object"
       },
       "Broken" : {
@@ -119,6 +123,7 @@
             "type" : "string"
           }
         },
+        "required" : [ "eventId", "reason" ],
         "type" : "object"
       },
       "CancelShipmentRequest" : {
@@ -173,12 +178,13 @@
             "uniqueItems" : true
           },
           "supplierId" : {
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "userId" : {
             "type" : "string"
           }
         },
+        "required" : [ "roles", "userId" ],
         "type" : "object"
       },
       "Edge" : {
@@ -204,6 +210,7 @@
             "type" : [ "string", "null" ]
           }
         },
+        "required" : [ "child", "eventId", "parent", "recordedAt" ],
         "type" : "object"
       },
       "EventView" : {
@@ -234,13 +241,14 @@
           },
           "siteId" : {
             "format" : "uuid",
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "type" : {
             "enum" : [ "CREATE", "TRANSFORM", "SHIP", "RECEIVE", "CANCEL_SHIPMENT" ],
             "type" : "string"
           }
         },
+        "required" : [ "actorSupplierId", "eventId", "hash", "occurredAt", "prevHashes", "role", "type" ],
         "type" : "object"
       },
       "LedgerWriteResult" : {
@@ -266,6 +274,7 @@
             "type" : "string"
           }
         },
+        "required" : [ "assets", "eventId", "hash", "replayed", "type" ],
         "type" : "object"
       },
       "LineageGraph" : {
@@ -287,6 +296,7 @@
             "type" : "string"
           }
         },
+        "required" : [ "edges", "nodes", "root" ],
         "type" : "object"
       },
       "Node" : {
@@ -329,6 +339,7 @@
             "type" : "string"
           }
         },
+        "required" : [ "depth", "id", "material", "originActorSupplierId", "originAt", "originType", "quantity", "status", "unit" ],
         "type" : "object"
       },
       "Output" : {
@@ -416,15 +427,20 @@
         "properties" : {
           "eventsChecked" : {
             "format" : "int32",
-            "type" : "integer"
+            "type" : [ "integer", "null" ]
           },
           "firstBroken" : {
-            "$ref" : "#/components/schemas/Broken"
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/Broken"
+            }, {
+              "type" : "null"
+            } ]
           },
           "valid" : {
             "type" : "boolean"
           }
         },
+        "required" : [ "valid" ],
         "type" : "object"
       }
     }

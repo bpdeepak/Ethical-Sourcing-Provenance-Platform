@@ -15,6 +15,7 @@
             "type" : "string"
           }
         },
+        "required" : [ "id", "standard", "validTo" ],
         "type" : "object"
       },
       "CertificateResponse" : {
@@ -68,6 +69,7 @@
             "type" : "string"
           }
         },
+        "required" : [ "certificateNumber", "createdAt", "id", "issuer", "materials", "rejectionReason", "standard", "status", "submittedBy", "supplierId", "validFrom", "validTo", "verifiedBy" ],
         "type" : "object"
       },
       "CreateSupplierRequest" : {
@@ -103,12 +105,13 @@
             "uniqueItems" : true
           },
           "supplierId" : {
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "userId" : {
             "type" : "string"
           }
         },
+        "required" : [ "roles", "userId" ],
         "type" : "object"
       },
       "DirectoryEntry" : {
@@ -129,6 +132,7 @@
             "type" : "array"
           }
         },
+        "required" : [ "country", "id", "name", "sites" ],
         "type" : "object"
       },
       "DirectorySite" : {
@@ -150,6 +154,7 @@
             "type" : "string"
           }
         },
+        "required" : [ "id", "kind", "latitude", "longitude", "name" ],
         "type" : "object"
       },
       "Eligibility" : {
@@ -183,6 +188,7 @@
             "type" : "string"
           }
         },
+        "required" : [ "certificates", "checkedAt", "eligible", "material", "reasons", "status", "supplierId" ],
         "type" : "object"
       },
       "MeResponse" : {
@@ -194,12 +200,13 @@
             "type" : "array"
           },
           "supplierId" : {
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "userId" : {
             "type" : "string"
           }
         },
+        "required" : [ "roles", "userId" ],
         "type" : "object"
       },
       "PageMetadata" : {
@@ -306,6 +313,7 @@
             "type" : "string"
           }
         },
+        "required" : [ "id", "kind", "latitude", "longitude", "name" ],
         "type" : "object"
       },
       "SubmitCertificateRequest" : {
@@ -381,6 +389,7 @@
             "type" : "integer"
           }
         },
+        "required" : [ "bannedReason", "contactEmail", "country", "id", "name", "sites", "status", "trustScore", "version" ],
         "type" : "object"
       },
       "SupplierSummary" : {
@@ -403,6 +412,7 @@
             "type" : "integer"
           }
         },
+        "required" : [ "country", "id", "name", "status", "trustScore" ],
         "type" : "object"
       },
       "TrustChangeResponse" : {
@@ -435,6 +445,7 @@
             "type" : "string"
           }
         },
+        "required" : [ "cause", "createdAt", "delta", "id", "newScore", "previousScore", "reason" ],
         "type" : "object"
       },
       "UpdateProfileRequest" : {
