@@ -33,6 +33,5 @@
     }
   },
   "if": { "properties": { "ledgerType": { "const": "CANCEL_SHIPMENT" } } },
-  "then": {},
   "else": { "properties": { "siteId": { "type": "string" } } }
 }
