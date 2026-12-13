@@ -50,6 +50,9 @@ class GatewayRoutingIT {
         if (!GatewayTestInfra.SUPPLIER.isRunning()) {
             GatewayTestInfra.SUPPLIER.start();
         }
+        if (!GatewayTestInfra.PROVENANCE.isRunning()) {
+            GatewayTestInfra.PROVENANCE.start();
+        }
     }
 
     @Test
@@ -127,6 +130,17 @@ class GatewayRoutingIT {
         var token = GatewayTestInfra.token("user-" + UUID.randomUUID());
 
         mvc.perform(get("/api/suppliers/me").header("Authorization", "Bearer " + token))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.type").value("https://errors.ethicalsource.dev/upstream-unavailable"));
+    }
+
+    @Test
+    void provenanceUpstreamDownIs503ProblemJson() throws Exception {
+        GatewayTestInfra.PROVENANCE.stop();
+        var token = GatewayTestInfra.token("user-" + UUID.randomUUID());
+
+        mvc.perform(get("/api/provenance/assets").header("Authorization", "Bearer " + token))
                 .andExpect(status().isServiceUnavailable())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.type").value("https://errors.ethicalsource.dev/upstream-unavailable"));
