@@ -113,6 +113,32 @@
           }
         }
       ]
+    },
+    {
+      "clientId": "esp-provenance",
+      "name": "Provenance service",
+      "description": "Machine-to-machine: client credentials for calling the supplier service.",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${PROVENANCE_CLIENT_SECRET}",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "serviceAccountsEnabled": true,
+      "protocolMappers": [
+        {
+          "name": "esp-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "esp-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
     }
   ],
   "users": [
@@ -177,6 +203,86 @@
         "auditor"
       ],
       "requiredActions": []
+    },
+    {
+      "username": "service-account-esp-provenance",
+      "enabled": true,
+      "serviceAccountClientId": "esp-provenance",
+      "realmRoles": [
+        "service"
+      ]
+    },
+    {
+      "username": "supplier.spinning@demo.esp",
+      "email": "supplier.spinning@demo.esp",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Sam",
+      "lastName": "Spinner",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "demo1234",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "supplier"
+      ],
+      "requiredActions": [],
+      "attributes": {
+        "supplier_id": [
+          "SUP-002"
+        ]
+      }
+    },
+    {
+      "username": "supplier.weaving@demo.esp",
+      "email": "supplier.weaving@demo.esp",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Sam",
+      "lastName": "Weaver",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "demo1234",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "supplier"
+      ],
+      "requiredActions": [],
+      "attributes": {
+        "supplier_id": [
+          "SUP-003"
+        ]
+      }
+    },
+    {
+      "username": "supplier.garment@demo.esp",
+      "email": "supplier.garment@demo.esp",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Sam",
+      "lastName": "Garment",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "demo1234",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "supplier"
+      ],
+      "requiredActions": [],
+      "attributes": {
+        "supplier_id": [
+          "SUP-004"
+        ]
+      }
     }
   ],
   "components": {
