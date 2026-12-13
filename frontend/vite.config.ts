@@ -14,7 +14,8 @@ export default defineConfig({
     react(),
     tailwindcss(),
   ],
-  build: { chunkSizeWarningLimit: 600 }, // radix + oidc put the single entry chunk just over 500 kB
+  // "assets" would shadow the SPA route /assets/:id on a static host.
+  build: { assetsDir: "static", chunkSizeWarningLimit: 600 }, // radix + oidc put the single entry chunk just over 500 kB
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   server: {
     port: 5173,
