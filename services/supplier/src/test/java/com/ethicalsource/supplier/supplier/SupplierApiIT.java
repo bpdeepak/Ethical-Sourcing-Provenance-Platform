@@ -221,6 +221,90 @@ class SupplierApiIT {
                 .andExpect(jsonPath("$.supplierId").value("SUP-001"));
     }
 
+    private String createIn(String name, String command) throws Exception {
+        var id = create(name);
+        if (command.equals("approve") || command.equals("ban")) {
+            mvc.perform(post("/api/suppliers/{id}/approve", id).with(OFFICER)).andExpect(status().isOk());
+        }
+        if (command.equals("ban")) {
+            mvc.perform(post("/api/suppliers/{id}/ban", id).with(OFFICER).contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"reason\":\"x\"}")).andExpect(status().isOk());
+        }
+        if (command.equals("reject")) {
+            mvc.perform(post("/api/suppliers/{id}/reject", id).with(OFFICER).contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"reason\":\"x\"}")).andExpect(status().isOk());
+        }
+        return id;
+    }
+
+    @Test
+    void directoryListsApprovedAndBannedOnly() throws Exception {
+        var approved = createIn("Status Approved", "approve");
+        var banned = createIn("Status Banned", "ban");
+        var pending = createIn("Status Pending", "none");
+        var rejected = createIn("Status Rejected", "reject");
+
+        mvc.perform(get("/api/suppliers/directory").param("q", "Status ").with(OFFICER))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].id").value(org.hamcrest.Matchers.containsInAnyOrder(approved, banned)))
+                .andExpect(jsonPath("$[*].id").value(org.hamcrest.Matchers.not(
+                        org.hamcrest.Matchers.hasItems(pending, rejected))));
+    }
+
+    @Test
+    void directoryHidesPrivateFields() throws Exception {
+        var id = createIn("Dir Private", "approve");
+        mvc.perform(post("/api/suppliers/{id}/sites", id).with(OFFICER)
+                .contentType(MediaType.APPLICATION_JSON).content(SITE)).andExpect(status().isCreated());
+
+        var body = mvc.perform(get("/api/suppliers/directory").param("ids", id).with(OFFICER))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].name").value("Dir Private"))
+                .andExpect(jsonPath("$[0].country").value("IN"))
+                .andExpect(jsonPath("$[0].sites[0].name").value("Farm 1"))
+                .andExpect(jsonPath("$[0].sites[0].kind").value("FARM"))
+                .andReturn().getResponse().getContentAsString();
+
+        for (var forbidden : List.of("trustScore", "status", "contactEmail", "bannedReason")) {
+            assertThat(body).doesNotContain("\"" + forbidden + "\"");
+        }
+    }
+
+    @Test
+    void directoryOpenToEveryRoleButNotAnonymous() throws Exception {
+        for (var role : List.of(token("supplier", "SUP-001"), token("auditor", null), OFFICER)) {
+            mvc.perform(get("/api/suppliers/directory").with(role)).andExpect(status().isOk());
+        }
+        mvc.perform(get("/api/suppliers/directory")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void directoryFiltersByIdsAndName() throws Exception {
+        var a = createIn("Filter Alpha", "approve");
+        var b = createIn("Filter Beta", "ban");
+        createIn("Filter Gamma", "approve");
+        createIn("100% Pure Filter", "approve");
+
+        mvc.perform(get("/api/suppliers/directory").param("ids", a + "," + b).with(OFFICER))
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].id").value(a))
+                .andExpect(jsonPath("$[1].id").value(b));
+        mvc.perform(get("/api/suppliers/directory").param("q", "%").with(OFFICER))
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].name").value("100% Pure Filter"));
+        mvc.perform(get("/api/suppliers/directory").param("q", "fILTER b").with(OFFICER))
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(b));
+    }
+
+    @Test
+    void directoryPathIsNotTreatedAsSupplierId() throws Exception {
+        // get(id) would answer 404 for the unknown id "directory"
+        mvc.perform(get("/api/suppliers/directory").with(OFFICER))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isArray());
+    }
+
     @Test
     void apiDocsArePublic() throws Exception {
         mvc.perform(get("/api/suppliers/v3/api-docs"))
