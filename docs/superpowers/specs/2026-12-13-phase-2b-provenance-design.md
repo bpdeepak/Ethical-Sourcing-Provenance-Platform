@@ -90,7 +90,8 @@ ship/receive times and places for the phase-5 "impossible travel" anomaly featur
 - `lineage_edge` — `(parent_asset_id, child_asset_id, event_id)`, PK on the pair, index on both
   columns. Written only by TRANSFORM.
 - A trigger `BEFORE UPDATE OR DELETE` on `ledger_event`, `ledger_event_asset`, `lineage_edge` raises
-  an exception; `TRUNCATE` is revoked from the app role (**my call**: trigger + grants, documented in
+  an exception; `TRUNCATE` is blocked by a statement-level trigger, since the app role owns the tables and a revoke
+  would not bind it (**my call**, documented in
   the ADR as "the app cannot rewrite history; a DB superuser still can, which is what the hash chain
   detects").
 - Modulith + Namastack outbox tables, same DDL as supplier V2.
@@ -134,8 +135,10 @@ lives in that service, not the starter).
 - `GET /api/provenance/assets/{id}/trace?direction=back|forward&maxDepth=50` → graph
   `{root, nodes:[{id, material, quantity, unit, holder, status, depth}], edges:[{parent, child,
   eventId}]}`. `maxDepth` default 50, cap 200 (**my call**).
-- Recursive CTE over `lineage_edge` using Postgres `CYCLE … SET … USING` as the cycle guard
-  (cycles are impossible by construction, but the guard is cheap insurance) and a depth limit. Executed
+- Recursive CTE over `lineage_edge` using `UNION` (dedupe on asset and depth; `UNION ALL` explodes on
+  diamond-heavy graphs) and a depth limit; no `CYCLE` clause, as cycles are impossible by construction and
+  `UNION` terminates anyway. A hard cap `esp.lineage.max-nodes` (10000) fails closed with 422
+  `graph-too-large`, and lineage queries run with `SET LOCAL statement_timeout` (5 s). Executed
   with `JdbcClient` (ADR 0011 already allows that for non-aggregate queries).
 - `GET /api/provenance/assets/{id}` (asset + its events, newest first) and
   `GET /api/provenance/assets?holder=&status=&material=` (paged) for the 2c screens.

@@ -18,3 +18,7 @@ One file per significant decision, using [the template](0000-template.md). All a
 | [0012](0012-transactional-outbox-modulith-namastack.md) | Transactional outbox with Spring Modulith and Namastack |
 | [0013](0013-event-contracts-json-schema.md) | Event contracts as versioned JSON Schema |
 | [0014](0014-trust-score-event-driven.md) | Trust score moves only through domain events |
+| [0015](0015-provenance-ledger-hash-chain.md) | Provenance ledger: append-only events with a per-asset hash chain |
+| [0016](0016-lineage-recursive-ctes.md) | Lineage as recursive CTEs in PostgreSQL |
+| [0017](0017-ethical-check-fails-closed.md) | The ethical check is synchronous and fails closed |
+| [0018](0018-service-to-service-client-credentials.md) | Service-to-service calls use OAuth2 client credentials |

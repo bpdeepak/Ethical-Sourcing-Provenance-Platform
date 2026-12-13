@@ -8,7 +8,7 @@ It runs on Docker Compose for quick local use and on a kind (Kubernetes) cluster
 production-like showcase. The full design is in
 [the design spec](docs/superpowers/specs/2026-12-12-provenance-platform-rebuild-design.md).
 
-## Status: phase 2a of 8 (supplier domain and event backbone)
+## Status: phase 2b of 8 (supplier domain, provenance ledger and lineage)
 
 Most of the domain is not built yet. This is what exists today:
 
@@ -19,13 +19,18 @@ Most of the domain is not built yet. This is what exists today:
   score that moves only through events, and an eligibility check for the future provenance service.
   Every state change is published to Kafka topic `supplier.events.v1` through a transactional outbox, with
   versioned JSON Schema contracts in `libs/contracts`.
+- A provenance service: assets (`/api/provenance/assets`), shipments, receipts and transformations (cotton to
+  yarn to fabric to garment), each write appended to a hash-chained, append-only ledger. `trace` walks the
+  lineage back or forward, `verify` re-checks the hashes. Every write first asks the supplier service
+  whether the supplier is eligible, and fails closed (503) if it cannot be reached. Events go to
+  `provenance.events.v1` through the outbox.
 - Two ways to run it: Docker Compose, and a kind cluster with Helm, Envoy Gateway (Gateway API),
   Strimzi and CloudNativePG. Tilt gives a fast inner loop on kind.
-- Fourteen ADRs ([index](docs/adr/README.md)) and GitHub Actions workflows for build, tests,
+- Eighteen ADRs ([index](docs/adr/README.md)) and GitHub Actions workflows for build, tests,
   a Compose smoke test, chart checks and a kind smoke test.
 
-Not used yet: MinIO and Mailpit run, and so do five of the six service databases, but no
-service talks to them (Kafka is used only by the supplier service, as a producer). Provenance, compliance, document-AI, risk-ML and notification services,
+Not used yet: MinIO and Mailpit run, and so do four of the six service databases, but no
+service talks to them (Kafka is used by supplier and provenance, as a producer). Compliance, document-AI, risk-ML and notification services,
 the frontend, and all ML and LLM features are planned for phases 2 to 8.
 
 The CI workflow files are committed but have not run on GitHub yet, so there are no badges and
@@ -40,12 +45,12 @@ Docker.
 
 ```bash
 make up      # copies .env.example to .env on first run, builds images, starts the stack
-make smoke   # 9 checks against the gateway, including the event on Kafka; prints "smoke passed"
+make smoke   # 15 checks against the gateway, including events on Kafka; prints "smoke passed"
 make down    # stops the stack AND deletes its volumes (databases, MinIO data)
 ```
 
-The first `make up` takes a few minutes. `make seed` creates the demo supplier `SUP-001` (approved, with a site and a verified Fair Trade cotton certificate);
-it is idempotent and `make smoke` runs it too. Other targets: `make logs`, `make up-full` (adds
+The first `make up` takes a few minutes. `make seed` creates the demo suppliers `SUP-001` to `SUP-004` (approved, each with a site and a verified certificate) and builds the chain cotton to yarn to fabric to garment across them;
+it is idempotent (fixed request ids, so a second run is a set of replays) and `make smoke` runs it too. Other targets: `make logs`, `make up-full` (adds
 Grafana and OpenTelemetry export), `make token TOKEN_USER=officer@demo.esp` (prints an access
 token).
 
@@ -64,15 +69,35 @@ make seed
 curl -H "Authorization: Bearer $TOKEN" "http://localhost:8080/api/suppliers/SUP-001/eligibility?material=COTTON"
 ```
 
+Trace and verify the seeded garment (use your `GATEWAY_HOST_PORT` if you changed it from 8080):
+
+```bash
+OFFICER=$(make -s token TOKEN_USER=officer@demo.esp)
+GARMENT=$(curl -s -H "Authorization: Bearer $OFFICER" "http://localhost:8080/api/provenance/assets?material=GARMENT" | jq -r '.content[0].id')
+curl -s -H "Authorization: Bearer $OFFICER" "http://localhost:8080/api/provenance/assets/$GARMENT/trace?direction=back" | jq .
+curl -s -H "Authorization: Bearer $OFFICER" "http://localhost:8080/api/provenance/assets/$GARMENT/verify" | jq .
+```
+
 The OpenAPI document is at http://localhost:8080/api/suppliers/v3/api-docs (through the gateway it still needs a bearer token).
 
 Behaviours worth knowing:
+
+- Provenance writes need a client `requestId` (UUID). Repeating one returns the asset's current state, not
+  its state at the time of the original event, and does not call the supplier service again.
+- Visibility: officers see everything, suppliers see assets they hold, held or are consigned, and only
+  officers can trace forward. An asset you cannot see is a 404.
 
 - Eligibility answers `eligible` plus reason codes `SUPPLIER_BANNED`, `SUPPLIER_NOT_APPROVED` and
   `NO_VALID_CERTIFICATE_FOR_MATERIAL`.
 - A certificate number is unique only among live claims (`PENDING_VERIFICATION`, `VERIFIED`), so rejecting a
   squatter frees the number.
 - Two concurrent edits to one supplier: the loser gets 409 `concurrent-modification`.
+
+### Upgrading from phase 2a
+
+Add `PROVENANCE_CLIENT_SECRET` to your `.env` (see `.env.example`); Compose refuses to start without it.
+Keycloak imports the realm only once, so an existing Keycloak must be re-created (`make down`, or a fresh
+pod on kind) to get the `esp-provenance` client and the new demo suppliers.
 
 ### Demo logins
 
@@ -84,6 +109,7 @@ These users are intentional demo data in the committed Keycloak realm
 | --- | --- | --- |
 | `officer@demo.esp` | `officer` | no supplier id |
 | `supplier.cotton@demo.esp` | `supplier` | `supplier_id` claim `SUP-001` |
+| `supplier.spinning@demo.esp`, `supplier.weaving@demo.esp`, `supplier.garment@demo.esp` | `supplier` | `supplier_id` claim `SUP-002`, `SUP-003`, `SUP-004` |
 | `auditor@demo.esp` | `auditor` | no supplier id |
 
 The `esp-dev` client used by `make token` allows the password grant for dev and smoke tests only.
@@ -127,7 +153,7 @@ Needs Docker and `make tools`, which downloads pinned, checksum-verified `kind`,
 make tools
 make kind-up       # creates cluster "esp", installs Envoy Gateway, Strimzi, CloudNativePG
 make kind-deploy   # builds images, loads them into kind, installs the Helm chart (needs .env)
-make kind-smoke    # same 9 checks, through Envoy Gateway
+make kind-smoke    # same 15 checks, through Envoy Gateway
 make kind-down     # deletes the cluster
 ```
 
@@ -161,7 +187,7 @@ make test    # ./gradlew check; needs JDK 25 and Docker (Testcontainers)
 
 | Path | Contents |
 | --- | --- |
-| `services/gateway`, `services/supplier` | The two Spring Boot services |
+| `services/gateway`, `services/supplier`, `services/provenance` | The three Spring Boot services |
 | `libs/platform-starter` | Shared starter: JWT security, Problem Details errors, defaults |
 | `build-logic/` | Gradle convention plugins (see ADR 0002) |
 | `deploy/compose/` | Compose files for infrastructure and services (`compose.yaml` includes them) |

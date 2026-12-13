@@ -1,10 +1,10 @@
 # Architecture overview
 
-Two views: what runs today (phase 2a of 8), and the target design from the
+Two views: what runs today (phase 2b of 8), and the target design from the
 [design spec](../superpowers/specs/2026-12-12-provenance-platform-rebuild-design.md). Do not read
 the second as a description of the current code.
 
-## Phase 2a: what runs today
+## Phase 2b: what runs today
 
 ```mermaid
 flowchart LR
@@ -26,11 +26,17 @@ flowchart LR
 
     gw["gateway<br/>Spring Cloud Gateway (WebMVC)<br/>JWT check, rate limit, CORS"]
     sup["supplier<br/>suppliers, sites, certificates,<br/>trust score, eligibility"]
+    prov["provenance<br/>assets, lineage, hash-chained ledger"]
     kc["Keycloak 26.8<br/>realm esp, own embedded DB"]
     redis[("Redis<br/>rate-limit buckets")]
     pg[("PostgreSQL 18<br/>database: supplier")]
 
     gw -- "/api/suppliers/**" --> sup
+    gw -- "/api/provenance/**" --> prov
+    prov -- "eligibility check (client credentials)" --> sup
+    prov --> pgp[("PostgreSQL 18<br/>database: provenance")]
+    prov -- "provenance.events.v1<br/>(transactional outbox)" --> kafka
+    prov -. "fetch signing keys, service token" .-> kc
     gw --> redis
     gw -. "fetch signing keys" .-> kc
     sup -. "fetch signing keys" .-> kc
@@ -43,7 +49,7 @@ flowchart LR
         direction TB
         minio[("MinIO")]
         mailpit["Mailpit"]
-        pg5[("5 other databases<br/>(empty, same Postgres)")]
+        pg5[("4 other databases<br/>(empty, same Postgres)")]
     end
 
     lgtm["Grafana LGTM<br/>Compose: make up-full only<br/>kind: always on"]
@@ -58,7 +64,7 @@ How a request flows:
 2. The request reaches the gateway directly on Compose, or through Envoy Gateway on kind
    (Gateway API `HTTPRoute`, [ADR 0009](../adr/0009-gateway-api-envoy-gateway.md)).
 3. The gateway validates the JWT (signature, issuer, audience `esp-api`), applies rate limits
-   kept in Redis, and proxies `/api/suppliers/**` to the supplier service.
+   kept in Redis, and proxies `/api/suppliers/**` to supplier and `/api/provenance/**` to provenance.
 4. The supplier service validates the token again, so it is safe if called without the gateway,
    and maps roles and the `supplier_id` claim to a `CurrentUser`.
 5. Errors, including 401 and 403, are RFC 9457 `application/problem+json`.
@@ -92,15 +98,47 @@ flowchart LR
   `VERIFIED`), so rejecting a squatter frees the number.
 - Concurrent edits to one supplier answer 409 `concurrent-modification`.
 
+## Provenance service and the write flow
+
+Modules (checked by `ModularityTest`): `asset` (state, commands, visibility, reads), `ledger` (hashing, append,
+verify), `lineage` (recursive CTE queries), `ethics` (eligibility gate), `events` (envelope mapping), `web`.
+
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant A as Gate aspect
+    participant S as supplier
+    participant T as Transaction
+    participant K as Kafka
+    C->>A: POST create / ship / receive / transform
+    A->>S: eligibility per material (parallel, 3 s budget, breaker)
+    S-->>A: eligible or reasons
+    Note over A,T: refused: 422 reasons, unreachable: 503, no write
+    A->>T: open transaction (no check connection held during the call)
+    T->>T: lock assets, update state, append hashed ledger event, lineage edges
+    T->>T: LedgerEventRecorded into the outbox
+    T-->>C: 201 (a replay of the same requestId returns current state, no supplier call)
+    T-)K: provenance.events.v1, key = acting supplier id
+```
+
+- The eligibility call happens before the transaction and fails closed
+  ([ADR 0017](../adr/0017-ethical-check-fails-closed.md)), authenticated by a Keycloak service account
+  ([ADR 0018](../adr/0018-service-to-service-client-credentials.md)).
+- Every write appends a hash-chained ledger event; `GET /api/provenance/assets/{id}/verify` re-checks the chain
+  ([ADR 0015](../adr/0015-provenance-ledger-hash-chain.md)).
+- Trace and verify walk the lineage with recursive CTEs, capped and timed
+  ([ADR 0016](../adr/0016-lineage-recursive-ctes.md)).
+- The provenance database is `provenance` (Flyway `V1` outbox, `V2` ledger, assets and lineage).
+
 Notes on the picture:
 
-- Only `gateway` and `supplier` are application services. Both read their settings from env
+- Only `gateway`, `supplier` and `provenance` are application services. Both read their settings from env
   files in `deploy/config/` ([ADR 0004](../adr/0004-one-config-source-for-compose-and-kubernetes.md)).
 - The supplier service owns its database through Flyway (`V1` to `V4`): suppliers and sites, the Modulith and
   Namastack outbox tables, certificates, and the trust score history.
 - All six service databases are created on one Postgres instance
-  ([ADR 0005](../adr/0005-database-per-service-on-shared-instance.md)). Only `supplier` is
-  connected to a service. Kafka is used only by the supplier service as a producer.
+  ([ADR 0005](../adr/0005-database-per-service-on-shared-instance.md)). `supplier` and `provenance` are
+  connected to a service. Kafka is used by those two services as producers.
 - Keycloak runs in `start-dev` mode with its own embedded database, not the Postgres above.
 - Compose and kind differ in places: Compose runs Kafka 4.4.0 and plain containers; kind runs
   Kafka 4.3.2 through Strimzi and Postgres through CloudNativePG
@@ -113,7 +151,7 @@ Notes on the picture:
 
 This is the design spec's architecture, simplified: it omits some edges (every service validates tokens
 against Keycloak and reads its own database). Everything below except Keycloak, the gateway, the supplier
-service (phase 2a) and the infrastructure that already runs (Postgres, Redis, Kafka, MinIO, Mailpit,
+and provenance services (phase 2a, 2b) and the infrastructure that already runs (Postgres, Redis, Kafka, MinIO, Mailpit,
 Grafana LGTM) is future work.
 
 ```mermaid
