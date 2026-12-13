@@ -17,7 +17,8 @@ export function MyAssetsPage() {
   const { data, error, refetch } = useAssets({ page: 0, size: LIST_LIMIT });
   const [tab, setTab] = useState<Tab>("held");
   const all = data?.content ?? [];
-  const held = all.filter((a) => a.holderSupplierId === user.supplierId);
+  // Consumed assets keep their holder but are no longer held stock.
+  const held = all.filter((a) => a.holderSupplierId === user.supplierId && a.status !== "CONSUMED");
   const incoming = all.filter(
     (a) =>
       a.consignedTo === user.supplierId &&

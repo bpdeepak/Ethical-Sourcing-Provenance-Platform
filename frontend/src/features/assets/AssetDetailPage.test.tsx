@@ -1,3 +1,4 @@
+import { oldestFirst } from "./queries";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
@@ -150,5 +151,14 @@ describe("AssetDetailPage", () => {
     const rows = await screen.findAllByRole("row");
     expect(rows[1]).toHaveTextContent(/^1\D*Shipped.*1 Dec/);
     expect(rows[3]).toHaveTextContent(/^3\D*Shipped.*3 Dec/);
+  });
+
+  it("oldestFirstComparesInstantsNotStrings", () => {
+    const events = [
+      { id: "c", occurredAt: "2026-12-01T08:00:00.123456Z" },
+      { id: "b", occurredAt: "2026-12-01T08:00:00.123Z" },
+      { id: "a", occurredAt: "2026-12-01T08:00:00Z" },
+    ];
+    expect(oldestFirst(events).map((e) => e.id)).toEqual(["a", "b", "c"]);
   });
 });

@@ -26,6 +26,8 @@ export function oidcSettings() {
     automaticSilentRenew: true,
     // Tokens stay out of web storage; a reload signs in again through the Keycloak session.
     userStore: new WebStorageStateStore({ store: new InMemoryWebStorage() }),
+    // The library defaults state to localStorage; keep the PKCE verifier tab-scoped.
+    stateStore: new WebStorageStateStore({ store: window.sessionStorage }),
     onSigninCallback,
   };
 }

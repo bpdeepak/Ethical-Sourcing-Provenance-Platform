@@ -16,7 +16,7 @@ page, so a stolen token is the main risk. The roles and the `supplier_id` claim 
 
 - **Tokens in memory.** The user store is an `InMemoryWebStorage`, so access and refresh tokens never reach
   `localStorage` or `sessionStorage`. Only the PKCE state needed for the redirect round trip lives in
-  `sessionStorage`, as the library does by default.
+  `sessionStorage`; `stateStore` is set explicitly because the library defaults it to `localStorage`.
 - **Silent renew.** `automaticSilentRenew` refreshes the access token with the refresh token before it expires,
   so an open form keeps working.
 - **Renew failure.** If renewal fails, the app signs the user in again and returns them to the same route

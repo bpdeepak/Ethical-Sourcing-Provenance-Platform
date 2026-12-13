@@ -91,4 +91,30 @@ describe("AssetsPage", () => {
     openAs(current, { roles: ["supplier"], supplierId: "SUP-002" }, "/my/assets");
     expect(await screen.findByText("Showing the newest 1 of 250")).toBeVisible();
   });
+
+  it("heldTabHidesConsumedAssets", async () => {
+    server.use(
+      http.get("*/api/suppliers/directory", () => HttpResponse.json([])),
+      http.get("*/api/provenance/assets", () =>
+        HttpResponse.json(
+          assetPage([asset(1), asset(2, { material: "YARN", status: "CONSUMED" })]),
+        ),
+      ),
+    );
+    openAs(current, { roles: ["supplier"], supplierId: "SUP-002" }, "/my/assets");
+    expect(await screen.findByRole("link", { name: "Cotton" })).toBeVisible();
+    expect(screen.queryByRole("link", { name: "Yarn" })).not.toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /Held/ })).toHaveTextContent("1");
+  });
+
+  it("saysWhenSupplierNamesCouldNotBeLoaded", async () => {
+    server.use(
+      http.get("*/api/suppliers/directory", () => new HttpResponse(null, { status: 400 })),
+      http.get("*/api/provenance/assets", () => HttpResponse.json(assetPage([asset(1)]))),
+    );
+    openAs(current, { roles: ["supplier"], supplierId: "SUP-002" }, "/my/assets");
+    expect(
+      await screen.findByText("Supplier names could not be loaded, so ids are shown instead."),
+    ).toBeVisible();
+  });
 });

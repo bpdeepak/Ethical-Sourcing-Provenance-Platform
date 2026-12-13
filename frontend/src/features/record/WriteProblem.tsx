@@ -9,12 +9,9 @@ type Props = { problem: ApiProblem; materials?: string[] };
 export function WriteProblem({ problem, materials }: Props) {
   if (problem.status === 503) {
     const wait = problem.retryAfterSeconds;
+    const retry = `try again ${wait === undefined ? "shortly" : `in ${wait} s`}`;
     return (
-      <Notice
-        title={`Compliance check unavailable, try again ${wait === undefined ? "shortly" : `in ${wait} s`}`}
-      >
-        Your input is kept.
-      </Notice>
+      <Notice title={`${unavailableTitle(problem.type)}, ${retry}`}>Your input is kept.</Notice>
     );
   }
   if (problem.status === 404) {
@@ -33,6 +30,13 @@ export function WriteProblem({ problem, materials }: Props) {
     );
   }
   return <ProblemNotice problem={problem} />;
+}
+
+function unavailableTitle(type: string) {
+  if (type.endsWith("/supplier-unavailable")) return "Compliance check unavailable";
+  if (type.endsWith("/trace-timeout")) return "The trace took too long";
+  if (type.endsWith("/upstream-unavailable")) return "The ledger service is unavailable";
+  return "Service temporarily unavailable";
 }
 
 function Notice({ title, children }: { title: string; children: React.ReactNode }) {

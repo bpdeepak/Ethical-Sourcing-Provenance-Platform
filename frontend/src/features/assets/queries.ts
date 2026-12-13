@@ -49,11 +49,11 @@ export function useAsset(id: string) {
 
 type Timed = { occurredAt: string };
 
-/** The API lists events newest first; every consumer numbers them from the oldest. */
+/** The API lists events newest first; every consumer numbers them from the oldest. Dates are parsed because ISO strings with different fraction lengths do not sort as text. */
 export function oldestFirst<T extends Timed>(events: T[]): T[] {
   return events
     .map((e, i) => ({ e, i }))
-    .sort((a, b) => a.e.occurredAt.localeCompare(b.e.occurredAt) || b.i - a.i)
+    .sort((a, b) => Date.parse(a.e.occurredAt) - Date.parse(b.e.occurredAt) || b.i - a.i)
     .map(({ e }) => e);
 }
 

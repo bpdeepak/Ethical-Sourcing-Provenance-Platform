@@ -1,4 +1,5 @@
 import type { components } from "@/api/provenance";
+import { DirectoryNotice } from "@/features/directory/DirectoryNotice";
 import { useDirectory } from "@/features/directory/useDirectory";
 import { cardClass } from "@/ui/controls";
 import { formatWhen, shortId } from "@/ui/format";
@@ -14,12 +15,13 @@ const typeLabel: Record<EventView["type"], string> = {
 };
 
 export function EventsPanel({ events }: { events: EventView[] }) {
-  const { supplierName } = useDirectory(events.map((e) => e.actorSupplierId));
+  const { supplierName, failed } = useDirectory(events.map((e) => e.actorSupplierId));
   return (
     <section className={cardClass} aria-labelledby="events-h">
       <h2 id="events-h" className="px-5 pt-4 pb-2 text-md leading-6 font-medium">
         Ledger events
       </h2>
+      <DirectoryNotice failed={failed} />
       <table className="w-full border-collapse">
         <thead>
           <tr className="border-b border-hairline-strong text-left text-sm text-text-muted">

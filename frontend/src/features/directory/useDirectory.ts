@@ -11,7 +11,7 @@ const none: DirectoryEntry[] = [];
 /** Names for supplier and site ids; unresolved ids return null so callers decide the fallback. */
 export function useDirectory(ids?: string[]) {
   const key = ids ? [...new Set(ids)].sort() : undefined;
-  const { data } = useQuery({
+  const { data, isError } = useQuery({
     queryKey: ["directory", key ?? "all"],
     enabled: key === undefined || key.length > 0,
     staleTime: FIVE_MINUTES,
@@ -29,8 +29,9 @@ export function useDirectory(ids?: string[]) {
     const sites = new Map(entries.flatMap((e) => e.sites.map((s) => [s.id, s.name] as const)));
     return {
       entries,
+      failed: isError,
       supplierName: (id: string) => suppliers.get(id) ?? null,
       siteName: (id: string) => sites.get(id) ?? null,
     };
-  }, [entries]);
+  }, [entries, isError]);
 }

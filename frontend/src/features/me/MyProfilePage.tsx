@@ -51,7 +51,7 @@ function ProfileForm({ supplier }: { supplier: SupplierResponse }) {
   const [saved, setSaved] = useState(false);
   const [seen, setSeen] = useState({ name: supplier.name, email: supplier.contactEmail });
 
-  // Adopt newer server values unless the user has edited; edits win and the backend version check guards the save.
+  // Adopt newer server values unless the user has edited; edits win, and the save is last-write-wins.
   if (seen.name !== supplier.name || seen.email !== supplier.contactEmail) {
     if (name === seen.name) setName(supplier.name);
     if (email === seen.email) setEmail(supplier.contactEmail);
