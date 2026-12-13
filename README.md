@@ -83,7 +83,8 @@ The OpenAPI document is at http://localhost:8080/api/suppliers/v3/api-docs (thro
 Behaviours worth knowing:
 
 - Provenance writes need a client `requestId` (UUID). Repeating one returns the asset's current state, not
-  its state at the time of the original event, and does not call the supplier service again.
+  its state at the time of the original event (with holder and consignee hidden once you no longer have custody),
+  and does not call the supplier service again.
 - Visibility: officers see everything, suppliers see assets they hold, held or are consigned, and only
   officers can trace forward. An asset you cannot see is a 404. A supplier's asset list includes shipments
   consigned to them.

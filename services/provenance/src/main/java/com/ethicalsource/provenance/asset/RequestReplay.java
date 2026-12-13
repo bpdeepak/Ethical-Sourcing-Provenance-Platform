@@ -9,7 +9,7 @@ import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
-/** Rebuilds the result of an already-recorded request from the ledger and the current asset rows. */
+/** Rebuilds an already-recorded request's result from current asset rows, hiding custody the actor no longer has. */
 @Component
 class RequestReplay {
 
@@ -34,11 +34,12 @@ class RequestReplay {
                         throw new ConflictException("request-id-reused",
                                 "requestId " + requestId + " was already used for a different request");
                     }
-                    return new LedgerWriteResult(stored.id(), stored.type(), stored.hash(), true, assets(stored.id()));
+                    return new LedgerWriteResult(stored.id(), stored.type(), stored.hash(), true,
+                            assets(stored.id(), actor));
                 });
     }
 
-    private List<AssetView> assets(UUID eventId) {
+    private List<AssetView> assets(UUID eventId, String actor) {
         return jdbc.sql("""
                 SELECT a.id, ea.role, a.material, a.quantity, a.unit, a.status, a.holder_supplier_id, a.consigned_to
                 FROM ledger_event_asset ea JOIN asset a ON a.id = ea.asset_id
@@ -47,10 +48,16 @@ class RequestReplay {
                     WITH ORDINALITY AS t(o, ord) WHERE (t.o ->> 'assetId')::uuid = a.id) pos ON true
                 WHERE ea.event_id = :e ORDER BY ea.role, pos.ord, a.id""")
                 .param("e", eventId)
-                .query((rs, i) -> new AssetView(rs.getObject("id", UUID.class), AssetRole.valueOf(rs.getString("role")),
-                        rs.getString("material"), rs.getBigDecimal("quantity"), rs.getString("unit"),
-                        AssetStatus.valueOf(rs.getString("status")), rs.getString("holder_supplier_id"),
-                        rs.getString("consigned_to")))
+                .query((rs, i) -> {
+                    String holder = rs.getString("holder_supplier_id");
+                    String consignee = rs.getString("consigned_to");
+                    // same rule as AssetQueries.get: a former holder must not learn where the asset went
+                    boolean seesCustody = actor.equals(holder) || actor.equals(consignee);
+                    return new AssetView(rs.getObject("id", UUID.class), AssetRole.valueOf(rs.getString("role")),
+                            rs.getString("material"), rs.getBigDecimal("quantity"), rs.getString("unit"),
+                            AssetStatus.valueOf(rs.getString("status")), seesCustody ? holder : null,
+                            seesCustody ? consignee : null);
+                })
                 .list();
     }
 }

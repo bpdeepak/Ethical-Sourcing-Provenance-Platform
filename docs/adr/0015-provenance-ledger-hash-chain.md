@@ -35,7 +35,8 @@ state.
   false alarm, and it is bounded by the lineage node cap ([ADR 0016](0016-lineage-recursive-ctes.md)).
 - **Idempotency key in the body.** Every write carries a client `requestId` (UUID) that is unique per acting
   supplier in `ledger_event` (`UNIQUE (actor_supplier_id, request_id)`). A replay returns the asset's current state, not its state at that event, so a retry after a
-  later write shows the newer state. A reused `requestId` with a different body is a 409.
+  later write shows the newer state; holder and consignee are null when the caller no longer has custody, as in
+  `GET /assets/{id}`. A reused `requestId` with a different body is a 409.
 - **Events leave through the outbox.** `LedgerEventRecorded` is published in the same transaction
   ([ADR 0012](0012-transactional-outbox-modulith-namastack.md), contract in
   [ADR 0013](0013-event-contracts-json-schema.md)). The Kafka key is the acting supplier id. SHIP and RECEIVE

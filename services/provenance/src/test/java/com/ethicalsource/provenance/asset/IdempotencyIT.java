@@ -57,6 +57,21 @@ class IdempotencyIT extends ProvenanceIT {
     }
 
     @Test
+    void replayByAFormerHolderHidesCurrentCustody() throws Exception {
+        UUID rid = UUID.randomUUID();
+        var b = createBody(rid, 5);
+        String id = body(json, create("SUP-001", b)).get("assets").get(0).get("id").asString();
+        AssetFlows.ship(mvc, json, supplier("SUP-001"), id, "SUP-002");
+        AssetFlows.receive(mvc, json, supplier("SUP-002"), id);
+
+        var replayed = body(json, create("SUP-001", b)).get("assets").get(0);
+
+        assertThat(replayed.get("id").asString()).isEqualTo(id);
+        assertThat(replayed.get("holderSupplierId").isNull()).isTrue();
+        assertThat(replayed.get("consignedTo").isNull()).isTrue();
+    }
+
+    @Test
     void sameIdDifferentBodyIsConflict() throws Exception {
         UUID rid = UUID.randomUUID();
         var b = createBody(rid, 5);
