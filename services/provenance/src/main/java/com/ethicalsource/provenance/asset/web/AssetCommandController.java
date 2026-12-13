@@ -27,6 +27,12 @@ class AssetCommandController {
         return ResponseEntity.status(result.replayed() ? HttpStatus.OK : HttpStatus.CREATED).body(result);
     }
 
+    @PostMapping("/api/provenance/transformations")
+    ResponseEntity<LedgerWriteResult> transform(CurrentUser user, @Valid @RequestBody TransformRequest body) {
+        var result = commands.transform(user, body);
+        return ResponseEntity.status(result.replayed() ? HttpStatus.OK : HttpStatus.CREATED).body(result);
+    }
+
     @PostMapping("/api/provenance/assets/{id}/shipments")
     LedgerWriteResult ship(CurrentUser user, @PathVariable UUID id, @Valid @RequestBody ShipRequest body) {
         return commands.ship(user, id, body);

@@ -42,7 +42,10 @@ class RequestReplay {
         return jdbc.sql("""
                 SELECT a.id, ea.role, a.material, a.quantity, a.unit, a.status, a.holder_supplier_id, a.consigned_to
                 FROM ledger_event_asset ea JOIN asset a ON a.id = ea.asset_id
-                WHERE ea.event_id = :e ORDER BY a.id""")
+                JOIN ledger_event ev ON ev.id = ea.event_id
+                LEFT JOIN LATERAL (SELECT t.ord FROM jsonb_array_elements(ev.payload -> 'outputs')
+                    WITH ORDINALITY AS t(o, ord) WHERE (t.o ->> 'assetId')::uuid = a.id) pos ON true
+                WHERE ea.event_id = :e ORDER BY ea.role, pos.ord, a.id""")
                 .param("e", eventId)
                 .query((rs, i) -> new AssetView(rs.getObject("id", UUID.class), AssetRole.valueOf(rs.getString("role")),
                         rs.getString("material"), rs.getBigDecimal("quantity"), rs.getString("unit"),

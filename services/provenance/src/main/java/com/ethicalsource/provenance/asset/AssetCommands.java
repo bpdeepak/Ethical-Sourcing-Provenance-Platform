@@ -8,16 +8,21 @@ import com.ethicalsource.provenance.asset.commands.CancelShipment;
 import com.ethicalsource.provenance.asset.commands.CreateAsset;
 import com.ethicalsource.provenance.asset.commands.ReceiveAsset;
 import com.ethicalsource.provenance.asset.commands.ShipAsset;
+import com.ethicalsource.provenance.asset.commands.TransformAssets;
+import com.ethicalsource.provenance.asset.commands.TransformAssets.OutputSpec;
 import com.ethicalsource.provenance.asset.web.CancelShipmentRequest;
 import com.ethicalsource.provenance.asset.web.CreateAssetRequest;
 import com.ethicalsource.provenance.asset.web.ReceiveRequest;
 import com.ethicalsource.provenance.asset.web.ShipRequest;
+import com.ethicalsource.provenance.asset.web.TransformRequest;
+import com.ethicalsource.provenance.common.InvalidRequestException;
 import com.ethicalsource.provenance.ledger.CanonicalJson;
 import com.ethicalsource.provenance.ledger.LedgerType;
 import java.math.BigDecimal;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -28,6 +33,8 @@ import org.springframework.stereotype.Service;
 /** Entry point for writes: checks the caller, replays known requests, then delegates to the writer. */
 @Service
 public class AssetCommands {
+
+    private static final int MAX_OUTPUT_MATERIALS = 5;
 
     private final AssetLedgerWriter writer;
     private final RequestReplay replay;
@@ -73,6 +80,26 @@ public class AssetCommands {
         return execute(actor, cmd.requestId(), hash, h -> writer.cancel(cmd, h));
     }
 
+    public LedgerWriteResult transform(CurrentUser user, TransformRequest r) {
+        String actor = supplierOf(user);
+        if (r.inputs().stream().distinct().count() != r.inputs().size()) {
+            throw new InvalidRequestException("Inputs must be distinct");
+        }
+        List<OutputSpec> outputs = r.outputs().stream().map(o -> new OutputSpec(Material.normalise(o.material()),
+                o.quantity(), MeasureUnit.of(o.unit()))).toList();
+        var cmd = new TransformAssets(r.requestId(), actor, user.userId(), r.siteId(), r.inputs(), outputs);
+        if (cmd.materials().size() > MAX_OUTPUT_MATERIALS) {
+            throw new InvalidRequestException("At most " + MAX_OUTPUT_MATERIALS + " distinct output materials");
+        }
+        // Inputs are sorted so the same set in another order is the same request.
+        List<String> sortedInputs = r.inputs().stream().sorted().map(UUID::toString).toList();
+        List<Map<String, String>> hashedOutputs = outputs.stream().map(o -> Map.of("material", o.material(),
+                "quantity", plain(o.quantity()), "unit", o.unit().code())).toList();
+        String hash = requestHash(LedgerType.TRANSFORM, cmd.requestId(), actor, Map.of("siteId",
+                cmd.siteId().toString(), "inputs", sortedInputs, "outputs", hashedOutputs));
+        return execute(actor, cmd.requestId(), hash, h -> writer.transform(cmd, h));
+    }
+
     private LedgerWriteResult execute(String actor, UUID requestId, String requestHash,
             Function<String, LedgerWriteResult> write) {
         var known = replay.find(actor, requestId, requestHash);
@@ -104,7 +131,7 @@ public class AssetCommands {
         return quantity.stripTrailingZeros().toPlainString();
     }
 
-    private static String requestHash(LedgerType type, UUID requestId, String actor, Map<String, String> fields) {
+    private static String requestHash(LedgerType type, UUID requestId, String actor, Map<String, ?> fields) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("type", type.name());
         m.put("requestId", requestId.toString());
