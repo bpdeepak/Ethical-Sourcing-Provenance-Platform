@@ -64,23 +64,58 @@ status="$(tail -n2 <<<"$out" | head -n1)"
 check "officer eligibility for COTTON is eligible (got $status)" \
   "$([ "$status" = 200 ] && grep -q '"eligible":true' <<<"$out"; echo $?)"
 
-# Reads the topic from the start with the broker's own CLI; timeout covers a slow first poll.
+# consume <topic>: reads the topic from the start with the broker's own CLI; timeout covers a slow first poll.
 consume() {
   if [ "$mode" = compose ]; then
     docker compose exec -T kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server localhost:9092 \
-      --topic supplier.events.v1 --from-beginning --max-messages 50 --timeout-ms 15000 2>/dev/null
+      --topic "$1" --from-beginning --max-messages 50 --timeout-ms 15000 2>/dev/null
   else
     local pod
     pod="$(kubectl --context kind-esp -n esp get pod -l strimzi.io/cluster=kafka,strimzi.io/kind=Kafka \
       -o jsonpath='{.items[0].metadata.name}')"
     kubectl --context kind-esp -n esp exec "$pod" -c kafka -- /opt/kafka/bin/kafka-console-consumer.sh \
-      --bootstrap-server localhost:9092 --topic supplier.events.v1 \
+      --bootstrap-server localhost:9092 --topic "$1" \
       --from-beginning --max-messages 50 --timeout-ms 15000 2>/dev/null
   fi
 }
-messages="$(consume || true)"
+messages="$(consume supplier.events.v1 || true)"
 check "supplier.SupplierApproved is on supplier.events.v1" \
   "$(grep -q 'supplier.SupplierApproved' <<<"$messages"; echo $?)"
+
+# Provenance: the seed built SUP-001 cotton -> SUP-002 yarn -> SUP-003 fabric -> SUP-004 garment.
+out="$(call -H "Authorization: Bearer $token" "$api/api/provenance/assets?material=GARMENT")"
+status="$(tail -n2 <<<"$out" | head -n1)"
+garment="$(head -n -2 <<<"$out" | jq -r '.content[0].id // empty' 2>/dev/null || true)"
+check "officer lists the seeded GARMENT asset (got $status)" "$([ "$status" = 200 ] && [ -n "$garment" ]; echo $?)"
+
+out="$(call -H "Authorization: Bearer $token" "$api/api/provenance/assets/$garment/trace?direction=back")"
+status="$(tail -n2 <<<"$out" | head -n1)"
+check "officer back trace from the garment reaches both cotton batches (got $status)" \
+  "$([ "$status" = 200 ] && head -n -2 <<<"$out" |
+    jq -e '[.nodes[] | select(.material == "COTTON" and .quantity == 500)] | length == 2' >/dev/null; echo $?)"
+
+out="$(call -H "Authorization: Bearer $token" "$api/api/provenance/assets/$garment/verify")"
+status="$(tail -n2 <<<"$out" | head -n1)"
+check "verify on the garment -> valid: true (got $status)" \
+  "$([ "$status" = 200 ] && head -n -2 <<<"$out" | jq -e '.valid == true' >/dev/null; echo $?)"
+
+site_1="$(call -H "Authorization: Bearer $token" "$api/api/suppliers/SUP-001" | head -n -2 | jq -r '.sites[0].id // empty')"
+silk="$(jq -n --arg r "$(cat /proc/sys/kernel/random/uuid)" --arg s "$site_1" \
+  '{requestId: $r, material: "SILK", quantity: 10, unit: "kg", siteId: $s}')"
+out="$(call -X POST -H "Authorization: Bearer $supplier_token" -H 'Content-Type: application/json' -d "$silk" \
+  "$api/api/provenance/assets")"
+status="$(tail -n2 <<<"$out" | head -n1)"
+check "SUP-001 creating SILK -> 422 NO_VALID_CERTIFICATE_FOR_MATERIAL (got $status)" \
+  "$([ "$status" = 422 ] && grep -q 'NO_VALID_CERTIFICATE_FOR_MATERIAL' <<<"$out"; echo $?)"
+
+spinning_token="$("$here/get-token.sh" supplier.spinning@demo.esp "$kc")"
+out="$(call -H "Authorization: Bearer $spinning_token" "$api/api/provenance/assets/$garment/trace?direction=forward")"
+status="$(tail -n2 <<<"$out" | head -n1)"
+check "supplier forward trace -> 403 (got $status)" "$([ "$status" = 403 ]; echo $?)"
+
+messages="$(consume provenance.events.v1 || true)"
+check "provenance.LedgerEventRecorded is on provenance.events.v1" \
+  "$(grep -q 'provenance.LedgerEventRecorded' <<<"$messages"; echo $?)"
 
 [ "$failures" -eq 0 ] || { echo "$failures check(s) failed"; exit 1; }
 echo "smoke passed"
