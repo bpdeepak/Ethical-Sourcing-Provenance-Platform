@@ -100,4 +100,88 @@ class IdempotencyIT extends ProvenanceIT {
             pool.shutdownNow();
         }
     }
+
+    private String newAsset(String sup) throws Exception {
+        return body(json, create(sup, createBody(UUID.randomUUID(), 5))).get("assets").get(0).get("id").asString();
+    }
+
+    private MvcResult shipWith(String sup, String id, UUID rid, String to, String site) throws Exception {
+        return post(mvc, json, supplier(sup), "/api/provenance/assets/" + id + "/shipments",
+                Map.of("requestId", rid.toString(), "to", to, "siteId", site));
+    }
+
+    private MvcResult receiveWith(String sup, String id, UUID rid, String site) throws Exception {
+        return post(mvc, json, supplier(sup), "/api/provenance/assets/" + id + "/receipt",
+                Map.of("requestId", rid.toString(), "siteId", site));
+    }
+
+    private MvcResult cancelWith(String sup, String id, UUID rid) throws Exception {
+        return post(mvc, json, supplier(sup), "/api/provenance/assets/" + id + "/shipments/cancel",
+                Map.of("requestId", rid.toString(), "reason", "wrong recipient"));
+    }
+
+    private void assertReplayed(MvcResult first, MvcResult second, String actor, UUID rid) throws Exception {
+        assertThat(first.getResponse().getStatus()).isEqualTo(200);
+        assertThat(second.getResponse().getStatus()).isEqualTo(200);
+        var s = body(json, second);
+        assertThat(s.get("replayed").asBoolean()).isTrue();
+        assertThat(s.get("eventId")).isEqualTo(body(json, first).get("eventId"));
+        assertThat(rows(actor, rid)).isEqualTo(1);
+    }
+
+    @Test
+    void shipReplays() throws Exception {
+        String id = newAsset("SUP-001");
+        UUID rid = UUID.randomUUID();
+        String site = UUID.randomUUID().toString();
+        assertReplayed(shipWith("SUP-001", id, rid, "SUP-002", site), shipWith("SUP-001", id, rid, "SUP-002", site),
+                "SUP-001", rid);
+    }
+
+    @Test
+    void receiveReplays() throws Exception {
+        String id = newAsset("SUP-001");
+        shipWith("SUP-001", id, UUID.randomUUID(), "SUP-002", UUID.randomUUID().toString());
+        UUID rid = UUID.randomUUID();
+        String site = UUID.randomUUID().toString();
+        assertReplayed(receiveWith("SUP-002", id, rid, site), receiveWith("SUP-002", id, rid, site), "SUP-002", rid);
+    }
+
+    @Test
+    void cancelReplays() throws Exception {
+        String id = newAsset("SUP-001");
+        shipWith("SUP-001", id, UUID.randomUUID(), "SUP-002", UUID.randomUUID().toString());
+        UUID rid = UUID.randomUUID();
+        assertReplayed(cancelWith("SUP-001", id, rid), cancelWith("SUP-001", id, rid), "SUP-001", rid);
+    }
+
+    @Test
+    void concurrentIdenticalShipsRecordOneEvent() throws Exception {
+        int threads = 8;
+        String id = newAsset("SUP-001");
+        UUID rid = UUID.randomUUID();
+        String site = UUID.randomUUID().toString();
+        var start = new CountDownLatch(1);
+        ExecutorService pool = Executors.newFixedThreadPool(threads);
+        try {
+            List<Future<MvcResult>> futures = new ArrayList<>();
+            for (int i = 0; i < threads; i++) {
+                futures.add(pool.submit(() -> {
+                    start.await();
+                    return shipWith("SUP-001", id, rid, "SUP-002", site);
+                }));
+            }
+            start.countDown();
+            var eventIds = new java.util.HashSet<String>();
+            for (var f : futures) {
+                MvcResult r = f.get();
+                assertThat(r.getResponse().getStatus()).as(r.getResponse().getContentAsString()).isEqualTo(200);
+                eventIds.add(body(json, r).get("eventId").asString());
+            }
+            assertThat(eventIds).hasSize(1);
+            assertThat(rows("SUP-001", rid)).isEqualTo(1);
+        } finally {
+            pool.shutdownNow();
+        }
+    }
 }
