@@ -98,6 +98,13 @@ public class AssetQueries {
         return new LineageGraph(graph.root(), nodes, graph.edges());
     }
 
+    /** Whether the caller may see the asset's current custody: officer, holder or consignee. */
+    public boolean seesCustody(CurrentUser user, UUID assetId) {
+        var custody = jdbc.sql("SELECT holder_supplier_id, consigned_to FROM asset WHERE id = :id")
+                .param("id", assetId).query((rs, i) -> new String[] {rs.getString(1), rs.getString(2)}).single();
+        return seesCustody(user, custody[0], custody[1]);
+    }
+
     private static boolean seesCustody(CurrentUser user, @Nullable String holder, @Nullable String consignee) {
         String self = user.supplierId();
         return user.has(Role.OFFICER) || (self != null && (self.equals(holder) || self.equals(consignee)));

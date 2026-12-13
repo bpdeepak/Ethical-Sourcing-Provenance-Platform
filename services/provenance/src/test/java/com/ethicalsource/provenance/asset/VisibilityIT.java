@@ -4,6 +4,7 @@ import static com.ethicalsource.provenance.asset.AssetFlows.create;
 import static com.ethicalsource.provenance.asset.AssetFlows.receive;
 import static com.ethicalsource.provenance.asset.AssetFlows.ship;
 import static com.ethicalsource.provenance.asset.AssetFlows.transform;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -11,10 +12,14 @@ import com.ethicalsource.provenance.ProvenanceIT;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 class VisibilityIT extends ProvenanceIT {
+
+    @Autowired JdbcClient jdbc;
 
     private String cotton;
     private String yarn;
@@ -128,5 +133,70 @@ class VisibilityIT extends ProvenanceIT {
 
     private tools.jackson.databind.JsonNode trace(RequestPostProcessor who, String path) throws Exception {
         return detail(who, path);
+    }
+
+    private long ledgerRows() {
+        return jdbc.sql("SELECT count(*) FROM ledger_event").query(Long.class).single();
+    }
+
+    private ResultActions write(RequestPostProcessor who, String path, java.util.Map<String, ?> body)
+            throws Exception {
+        return mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(path).with(who)
+                .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(body)));
+    }
+
+    private static String id() {
+        return java.util.UUID.randomUUID().toString();
+    }
+
+    private static final String NOT_FOUND = "https://errors.ethicalsource.dev/not-found";
+
+    @Test
+    void shipOnAssetNeverSeenIs404() throws Exception {
+        long before = ledgerRows();
+        write(supplier("SUP-V3"), "/api/provenance/assets/" + cotton + "/shipments",
+                java.util.Map.of("requestId", id(), "to", "SUP-V4", "siteId", id()))
+                .andExpect(status().isNotFound())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.type")
+                        .value(NOT_FOUND));
+        assertThat(ledgerRows()).isEqualTo(before);
+    }
+
+    @Test
+    void receiveAndCancelOnUnseenAssetAre404() throws Exception {
+        long before = ledgerRows();
+        write(supplier("SUP-V3"), "/api/provenance/assets/" + cotton + "/receipt",
+                java.util.Map.of("requestId", id(), "siteId", id()))
+                .andExpect(status().isNotFound())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.type")
+                        .value(NOT_FOUND));
+        write(supplier("SUP-V3"), "/api/provenance/assets/" + cotton + "/shipments/cancel",
+                java.util.Map.of("requestId", id(), "reason", "nope"))
+                .andExpect(status().isNotFound())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.type")
+                        .value(NOT_FOUND));
+        assertThat(ledgerRows()).isEqualTo(before);
+    }
+
+    @Test
+    void formerHolderMayStillGet409OnAssetItSees() throws Exception {
+        String bale = create(mvc, json, supplier("SUP-V1"), "cotton");
+        ship(mvc, json, supplier("SUP-V1"), bale, "SUP-V2");
+        receive(mvc, json, supplier("SUP-V2"), bale);
+        write(supplier("SUP-V1"), "/api/provenance/assets/" + bale + "/shipments",
+                java.util.Map.of("requestId", id(), "to", "SUP-V3", "siteId", id()))
+                .andExpect(status().isConflict())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.type")
+                        .value("https://errors.ethicalsource.dev/not-holder"));
+    }
+
+    @Test
+    void verifyHidesEventCountFromFormerHolder() throws Exception {
+        var former = detail(supplier("SUP-V1"), cotton + "/verify");
+        assertThat(former.get("valid").asBoolean()).isTrue();
+        assertThat(former.get("eventsChecked").isNull()).isTrue();
+        assertThat(detail(officer(), cotton + "/verify").get("eventsChecked").asInt()).isPositive();
+        assertThat(detail(supplier("SUP-V2"), yarn + "/verify").get("eventsChecked").asInt()).isPositive();
     }
 }

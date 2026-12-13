@@ -39,11 +39,14 @@ public class AssetCommands {
     private final AssetLedgerWriter writer;
     private final RequestReplay replay;
     private final AssetRepository assets;
+    private final AssetVisibility visibility;
 
-    AssetCommands(AssetLedgerWriter writer, RequestReplay replay, AssetRepository assets) {
+    AssetCommands(AssetLedgerWriter writer, RequestReplay replay, AssetRepository assets,
+            AssetVisibility visibility) {
         this.writer = writer;
         this.replay = replay;
         this.assets = assets;
+        this.visibility = visibility;
     }
 
     public LedgerWriteResult create(CurrentUser user, CreateAssetRequest r) {
@@ -58,6 +61,7 @@ public class AssetCommands {
 
     public LedgerWriteResult ship(CurrentUser user, UUID assetId, ShipRequest r) {
         String actor = supplierOf(user);
+        requireSeen(user, assetId);
         var cmd = new ShipAsset(r.requestId(), actor, user.userId(), assetId, materialOf(assetId), r.to(),
                 r.siteId());
         String hash = requestHash(LedgerType.SHIP, cmd.requestId(), actor, Map.of("assetId", assetId.toString(),
@@ -67,6 +71,7 @@ public class AssetCommands {
 
     public LedgerWriteResult receive(CurrentUser user, UUID assetId, ReceiveRequest r) {
         String actor = supplierOf(user);
+        requireSeen(user, assetId);
         var cmd = new ReceiveAsset(r.requestId(), actor, user.userId(), assetId, materialOf(assetId), r.siteId());
         String hash = requestHash(LedgerType.RECEIVE, cmd.requestId(), actor, Map.of("assetId", assetId.toString(),
                 "material", cmd.material(), "siteId", cmd.siteId().toString()));
@@ -75,6 +80,7 @@ public class AssetCommands {
 
     public LedgerWriteResult cancel(CurrentUser user, UUID assetId, CancelShipmentRequest r) {
         String actor = supplierOf(user);
+        requireSeen(user, assetId);
         var cmd = new CancelShipment(r.requestId(), actor, user.userId(), assetId, r.reason());
         String hash = requestHash(LedgerType.CANCEL_SHIPMENT, cmd.requestId(), actor,
                 Map.of("assetId", assetId.toString(), "reason", cmd.reason()));
@@ -83,6 +89,7 @@ public class AssetCommands {
 
     public LedgerWriteResult transform(CurrentUser user, TransformRequest r) {
         String actor = supplierOf(user);
+        r.inputs().forEach(id -> requireSeen(user, id));
         if (r.inputs().stream().distinct().count() != r.inputs().size()) {
             throw new InvalidRequestException("Inputs must be distinct");
         }
@@ -113,6 +120,13 @@ public class AssetCommands {
         } catch (DuplicateKeyException e) {
             // A concurrent identical request won the unique key; its row is now visible.
             return replay.find(actor, requestId, requestHash).map(LedgerWriteResult::asReplay).orElseThrow(() -> e);
+        }
+    }
+
+    // Same 404 as a missing asset, so a write cannot probe which asset ids exist.
+    private void requireSeen(CurrentUser user, UUID assetId) {
+        if (!visibility.canSee(user, assetId)) {
+            throw new NotFoundException("Asset " + assetId + " not found");
         }
     }
 

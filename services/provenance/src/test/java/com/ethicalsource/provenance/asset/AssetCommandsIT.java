@@ -88,8 +88,8 @@ class AssetCommandsIT extends ProvenanceIT {
         assertThat(s.get("assets").get(0).get("consignedTo").asString()).isEqualTo("SUP-002");
 
         MvcResult wrong = receive("SUP-003", id);
-        assertThat(wrong.getResponse().getStatus()).isEqualTo(409);
-        assertThat(wrong.getResponse().getContentAsString()).contains("not-consignee");
+        assertThat(wrong.getResponse().getStatus()).isEqualTo(404);
+        assertThat(wrong.getResponse().getContentAsString()).contains("not-found");
 
         MvcResult received = receive("SUP-002", id);
         assertThat(received.getResponse().getStatus()).isEqualTo(200);

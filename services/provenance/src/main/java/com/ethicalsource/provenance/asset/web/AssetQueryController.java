@@ -65,7 +65,9 @@ class AssetQueryController {
     @GetMapping("/api/provenance/assets/{id}/verify")
     VerifyResult verify(CurrentUser user, @PathVariable UUID id) {
         queries.requireVisible(user, id);
-        return verifier.verify(id);
+        VerifyResult result = verifier.verify(id);
+        // The event count would tell a former holder how much happened after it let go.
+        return queries.seesCustody(user, id) ? result : result.withoutCount();
     }
 
     private static TraceDirection parse(String direction) {
