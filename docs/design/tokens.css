@@ -1,0 +1,117 @@
+/* Design tokens for the Ethical Sourcing & Provenance Platform: the single source for mockups and the SPA.
+   Theme: follows the OS; [data-theme="light"|"dark"] on <html> overrides it.
+   Contrast ratios (WCAG 2.x) are in the trailing comments; every text pair is >= 4.5:1. */
+
+:root {
+  color-scheme: light;
+
+  /* surfaces: near-neutral graphite with a faint sage tint */
+  --bg: #f4f5f3;
+  --bg-sunken: #ebedea;
+  --surface: #f9faf8;
+  --surface-raised: #ffffff;
+  --hairline: color-mix(in srgb, var(--text) 9%, transparent);
+  --hairline-strong: color-mix(in srgb, var(--text) 16%, transparent);
+
+  /* text roles, ratios against bg / bg-sunken / surface / surface-raised */
+  --text: #1a1d1b; /* 15.5 / 14.4 / 16.2 / 17.0 */
+  --text-2: #4b524d; /* 7.3 / 6.8 / 7.7 / 8.0 */
+  --text-muted: #5e675f; /* 5.4 / 5.0 / 5.6 / 5.9 */
+
+  /* moss accent */
+  --accent: #3b6a3a; /* primary fill; on-accent on it 6.3 */
+  --on-accent: #ffffff;
+  --accent-ink: #2f5a2e; /* 7.3 / 6.8 / 7.6 / 8.0 */
+  --accent-subtle: color-mix(in srgb, var(--accent) 12%, transparent);
+
+  /* semantic, toned to the ramp: text colour on bg / bg-sunken / surface / surface-raised */
+  --positive: #2b6639; /* 6.3 / 5.8 / 6.5 / 6.9 */
+  --warning: #85560a; /* 5.8 / 5.4 / 6.0 / 6.3 */
+  --negative: #a3302a; /* 6.4 / 5.9 / 6.7 / 7.0 */
+
+  --focus: #3b6a3a;
+  --shadow-card: 0 1px 2px rgb(20 28 22 / 0.06);
+  --shadow-pop: 0 8px 24px rgb(20 28 22 / 0.10);
+
+  --radius-control: 8px;
+  --radius-card: 14px;
+  --radius-inner: 6px; /* card radius 14 minus 8 px padding */
+
+  --font-ui: "Figtree", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 120ms;
+  --dur-base: 180ms;
+
+  /* type scale (px) */
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-base: 14px;
+  --text-md: 16px;
+  --text-lg: 20px;
+  --text-xl: 28px;
+
+  /* 4 px grid */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --nav-row: 36px;
+  --control-h: 36px;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: #121413;
+  --bg-sunken: #0d0f0e;
+  --surface: #181b19;
+  --surface-raised: #202422;
+
+  --text: #e8ece9; /* 15.5 / 16.1 / 14.6 / 13.2 */
+  --text-2: #b2bab4; /* 9.3 / 9.7 / 8.7 / 7.9 */
+  --text-muted: #8c968f; /* 6.1 / 6.3 / 5.7 / 5.1 */
+
+  --accent: #8dbd84; /* primary fill; on-accent on it 8.1 */
+  --on-accent: #0f1d0e;
+  --accent-ink: #a2cf99; /* 10.5 / 10.9 / 9.9 / 8.9 */
+
+  --positive: #8cc796; /* 9.4 / 9.8 / 8.9 / 8.0 */
+  --warning: #d9a95a; /* 8.6 / 9.0 / 8.1 / 7.3 */
+  --negative: #ee8f87; /* 7.9 / 8.2 / 7.4 / 6.7 */
+
+  --focus: #a2cf99;
+  --shadow-card: none;
+  --shadow-pop: 0 8px 24px rgb(0 0 0 / 0.4);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+
+    --bg: #121413;
+    --bg-sunken: #0d0f0e;
+    --surface: #181b19;
+    --surface-raised: #202422;
+
+    --text: #e8ece9;
+    --text-2: #b2bab4;
+    --text-muted: #8c968f;
+
+    --accent: #8dbd84;
+    --on-accent: #0f1d0e;
+    --accent-ink: #a2cf99;
+
+    --positive: #8cc796;
+    --warning: #d9a95a;
+    --negative: #ee8f87;
+
+    --focus: #a2cf99;
+    --shadow-card: none;
+    --shadow-pop: 0 8px 24px rgb(0 0 0 / 0.4);
+  }
+}

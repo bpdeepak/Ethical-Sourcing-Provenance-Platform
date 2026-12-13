@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Record transformation - supplier</title>
+<meta name="color-scheme" content="light dark">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="mockup.css">
+<script>
+(function () {
+  var q = new URLSearchParams(location.search).get("theme");
+  var t = q || localStorage.getItem("esp-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  document.documentElement.dataset.theme = t;
+})();
+</script>
+<style>
+
+.grid { display: grid; grid-template-columns: minmax(0, 1fr) 440px; gap: 24px; align-items: start; }
+.preview { position: sticky; top: 24px; display: flex; flex-direction: column; gap: 12px; }
+.preview-label { display: flex; align-items: center; gap: 8px; color: var(--text-muted); font-size: var(--text-sm); }
+.sec { padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+.sec-head { display: flex; align-items: baseline; justify-content: space-between; }
+.sec-head .hint { color: var(--text-muted); font-size: var(--text-sm); }
+.pick { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 12px; align-items: center; min-height: 52px; padding: 8px 12px; border-radius: var(--radius-control); box-shadow: inset 0 0 0 1px var(--hairline); transition: background-color var(--dur-fast) var(--ease); }
+.pick.sel { background: var(--accent-subtle); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent); }
+.pick.sel .meta .small { color: var(--text-2); }
+.pick.off .check { opacity: 0.5; }
+.pick.off .meta .small { color: var(--text-2); }
+.pick .meta { display: flex; flex-direction: column; gap: 2px; }
+.pick .meta .line { display: flex; align-items: center; gap: 8px; }
+.pick .meta .small { color: var(--text-muted); }
+.picks { display: flex; flex-direction: column; gap: 8px; }
+.site-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.site-note { display: flex; align-items: center; gap: 8px; color: var(--text-muted); font-size: var(--text-sm); }
+.out-row { display: grid; grid-template-columns: minmax(0, 1fr) 128px 88px 36px; gap: 8px; align-items: center; }
+.out-head { display: grid; grid-template-columns: minmax(0, 1fr) 128px 88px 36px; gap: 8px; color: var(--text-muted); font-size: var(--text-sm); }
+.out-head span:nth-child(2) { text-align: right; padding-right: 12px; }
+.actions { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.actions .right { display: flex; gap: 8px; }
+.req { color: var(--text-muted); font-size: var(--text-sm); display: flex; flex-direction: column; gap: 2px; }
+.req code { color: var(--text-2); }
+.preview .merge-body { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.preview .merge-arrow { transform: rotate(90deg); height: 16px; }
+.tot { display: flex; align-items: center; gap: 8px; color: var(--text-2); font-size: var(--text-sm); }
+
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"></span>Provenance</div>
+    <div class="nav-group"><div class="nav-label">My supply chain</div><nav class="nav" aria-label="My supply chain"><a href="#"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><path d="m3.3 7 8.7 5 8.7-5"/></svg><span>My assets</span></a><a href="#"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M7 20h10"/><path d="M10 20c5.5-2.5.8-6.4 3-10"/><path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z"/><path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z"/></svg><span>Record harvest</span></a><a href="#" aria-current="page"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M6 21V9a9 9 0 0 0 9 9"/></svg><span>Record transformation</span></a><a href="#"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg><span>Ship</span></a><a href="#"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg><span>Receive</span></a></nav></div><div class="nav-group"><div class="nav-label">Account</div><nav class="nav" aria-label="Account"><a href="#"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="m15.477 12.89 1.515 8.526a.5.5 0 0 1-.81.47l-3.58-2.687a1 1 0 0 0-1.197 0l-3.586 2.686a.5.5 0 0 1-.81-.469l1.514-8.526"/><circle cx="12" cy="8" r="6"/></svg><span>Certificates</span></a><a href="#"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/></svg><span>Profile and sites</span></a></nav></div>
+    <div class="sidebar-foot">Supplier &middot; SUP-002</div>
+  </aside>
+  <div class="content">
+    <header class="topbar">
+      <div class="crumbs"><a href="#">My assets</a><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg><span aria-current="page">Record transformation</span></div>
+      <div class="top-actions">
+        <button class="icon-btn theme-toggle" type="button" aria-label="Switch theme"><svg class="i sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg><svg class="i moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button>
+        <div class="user"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>Supplier</span><small>supplier.spinning@demo.esp</small></div>
+      </div>
+    </header>
+    <main>
+
+      <div class="page-head"><div><h1>Record transformation</h1>
+        <p class="sub">Pick the batches you used, the site where it happened and what came out.</p></div></div>
+      <div class="grid">
+        <form class="stack" onsubmit="return false">
+          <section class="card sec" aria-labelledby="in-h">
+            <div class="sec-head"><h2 id="in-h">Inputs</h2><span class="hint">2 of 2 usable batches selected</span></div>
+            <div class="picks"><div class="pick sel"><span class="check on"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>
+      <div class="meta"><div class="line"><span>Cotton</span><span class="aid"><code title="3d8a61f4-0b72-4e19-a5c3-8f64d1e0b925">3d8a61f4</code><button class="copy" type="button" aria-label="Copy asset id 3d8a61f4"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button></span><span class="status positive"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>Held</span></div><div class="small">Created 8 Dec 2026</div></div>
+      <span class="qty">500 kg</span></div><div class="pick sel"><span class="check on"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>
+      <div class="meta"><div class="line"><span>Cotton</span><span class="aid"><code title="b05c9e27-d418-4f6a-9e03-72a1c58d6f40">b05c9e27</code><button class="copy" type="button" aria-label="Copy asset id b05c9e27"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button></span><span class="status positive"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>Held</span></div><div class="small">Created 8 Dec 2026</div></div>
+      <span class="qty">500 kg</span></div><div class="pick off"><span class="check"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>
+      <div class="meta"><div class="line"><span>Cotton</span><span class="aid"><code title="7a20d3b9-5c14-4e8f-b6d2-0e91a3f7c458">7a20d3b9</code><button class="copy" type="button" aria-label="Copy asset id 7a20d3b9"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button></span><span class="status warning"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg>In transit</span></div><div class="small">Created 10 Dec 2026</div></div>
+      <span class="qty">250 kg</span></div><div class="pick off"><span class="check"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>
+      <div class="meta"><div class="line"><span>Yarn</span><span class="aid"><code title="e2b7c850-91d4-4a36-b7f8-5c0d2e9a8b17">e2b7c850</code><button class="copy" type="button" aria-label="Copy asset id e2b7c850"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button></span><span class="status neutral"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M6 21V9a9 9 0 0 0 9 9"/></svg>Consumed</span></div><div class="small">Created 9 Dec 2026</div></div>
+      <span class="qty">900 kg</span></div></div>
+          </section>
+          <section class="card sec" aria-labelledby="site-h">
+            <div class="sec-head"><h2 id="site-h">Site</h2></div>
+            <div class="site-row"><label class="field"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg><span class="sr-only">Site</span><select><option>Deccan Spinning Mill</option></select><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></label>
+            <div class="site-note">Only your own sites are listed</div></div>
+          </section>
+          <section class="card sec" aria-labelledby="out-h">
+            <div class="sec-head"><h2 id="out-h">Outputs</h2><span class="hint">2 of 5 materials</span></div>
+            <div class="out-head"><span>Material</span><span>Quantity</span><span>Unit</span><span></span></div>
+            <div class="out-row">
+      <label class="field"><span class="sr-only">Material</span><select><option>Yarn</option></select><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></label>
+      <label class="field num"><span class="sr-only">Quantity</span><input value="900" inputmode="decimal"></label>
+      <label class="field"><span class="sr-only">Unit</span><select><option>kg</option></select><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></label>
+      <button class="icon-btn" type="button" aria-label="Remove output"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg></button></div>
+            <div class="out-row">
+      <label class="field"><span class="sr-only">Material</span><select><option>Cotton</option></select><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></label>
+      <label class="field num"><span class="sr-only">Quantity</span><input value="40" inputmode="decimal"></label>
+      <label class="field"><span class="sr-only">Unit</span><select><option>kg</option></select><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></label>
+      <button class="icon-btn" type="button" aria-label="Remove output"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg></button></div>
+            <div><button class="btn sm" type="button"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Add output</button></div>
+          </section>
+          <div class="actions">
+            <div class="req"><span>Safe to retry: a repeat submit replays this record</span><code>5eed0000-0000-5000-8000-000000000007</code></div>
+            <div class="right"><button class="btn" type="button">Cancel</button><button class="btn primary" type="submit">Record transformation</button></div>
+          </div>
+        </form>
+        <aside class="preview" aria-label="Preview">
+          <div class="preview-label"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span>Preview, updates as you type</span></div>
+          <article class="merge">
+  <div class="merge-head"><div><div class="place">Deccan Spinning Mill</div><div class="who">Deccan Spinning Mills &middot; SUP-002</div></div><div class="when">Not recorded yet</div></div>
+  <div class="merge-body">
+    <div class="merge-col"><div class="col-label">In</div><div class="item"><span class="what"><span class="mat">Cotton</span><span class="aid"><code title="3d8a61f4-0b72-4e19-a5c3-8f64d1e0b925">3d8a61f4</code><button class="copy" type="button" aria-label="Copy asset id 3d8a61f4"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button></span></span><span class="qty">500 kg</span></div><div class="item"><span class="what"><span class="mat">Cotton</span><span class="aid"><code title="b05c9e27-d418-4f6a-9e03-72a1c58d6f40">b05c9e27</code><button class="copy" type="button" aria-label="Copy asset id b05c9e27"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button></span></span><span class="qty">500 kg</span></div></div>
+    <div class="merge-arrow"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></div>
+    <div class="merge-col"><div class="col-label">Out</div><div class="item"><span class="what"><span class="mat">Yarn</span><span class="note">new asset</span></span><span class="qty">900 kg</span></div><div class="item"><span class="what"><span class="mat">Cotton</span><span class="note">new asset</span></span><span class="qty">40 kg</span></div></div>
+  </div>
+  <p class="merge-summary"><strong>1,000 kg cotton</strong> in &rarr; <strong>900 kg yarn</strong> and <strong>40 kg cotton</strong> out</p>
+  
+</article>
+        </aside>
+      </div>
+
+    </main>
+  </div>
+</div>
+<script>
+document.querySelector(".theme-toggle").addEventListener("click", function () {
+  var next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  document.documentElement.dataset.theme = next;
+  localStorage.setItem("esp-theme", next);
+});
+document.querySelectorAll(".copy").forEach(function (b) {
+  b.addEventListener("click", function () {
+    var id = b.closest(".aid").querySelector("code").title;
+    if (navigator.clipboard) navigator.clipboard.writeText(id);
+  });
+});
+
+</script>
+</body>
+</html>
