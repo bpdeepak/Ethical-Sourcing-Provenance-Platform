@@ -38,9 +38,11 @@ services:
       - ../config/supplier.env
     environment:
       <<: *java-env
-      SPRING_DATASOURCE_PASSWORD: ${SUPPLIER_DB_PASSWORD:?set SUPPLIER_DB_PASSWORD in .env}
+      SUPPLIER_DB_PASSWORD: ${SUPPLIER_DB_PASSWORD:?set SUPPLIER_DB_PASSWORD in .env}
     depends_on:
       postgres:
+        condition: service_healthy
+      kafka:
         condition: service_healthy
       keycloak:
         condition: service_healthy

@@ -1,10 +1,10 @@
 # Architecture overview
 
-Two views: what runs today (phase 1 of 8), and the target design from the
+Two views: what runs today (phase 2a of 8), and the target design from the
 [design spec](../superpowers/specs/2026-12-12-provenance-platform-rebuild-design.md). Do not read
 the second as a description of the current code.
 
-## Phase 1: what runs today
+## Phase 2a: what runs today
 
 ```mermaid
 flowchart LR
@@ -25,7 +25,7 @@ flowchart LR
     envoy -- "auth.esp.localhost" --> kc
 
     gw["gateway<br/>Spring Cloud Gateway (WebMVC)<br/>JWT check, rate limit, CORS"]
-    sup["supplier<br/>GET /api/suppliers/me"]
+    sup["supplier<br/>suppliers, sites, certificates,<br/>trust score, eligibility"]
     kc["Keycloak 26.8<br/>realm esp, own embedded DB"]
     redis[("Redis<br/>rate-limit buckets")]
     pg[("PostgreSQL 18<br/>database: supplier")]
@@ -35,10 +35,12 @@ flowchart LR
     gw -. "fetch signing keys" .-> kc
     sup -. "fetch signing keys" .-> kc
     sup --> pg
+    sup -- "supplier.events.v1<br/>(transactional outbox)" --> kafka
+
+    kafka[("Kafka")]
 
     subgraph idle["Running, not used by any service yet"]
         direction TB
-        kafka[("Kafka")]
         minio[("MinIO")]
         mailpit["Mailpit"]
         pg5[("5 other databases<br/>(empty, same Postgres)")]
@@ -61,14 +63,44 @@ How a request flows:
    and maps roles and the `supplier_id` claim to a `CurrentUser`.
 5. Errors, including 401 and 403, are RFC 9457 `application/problem+json`.
 
+## Supplier service and the event flow
+
+Modules (Spring Modulith, checked by `ModularityTest`): `supplier` (aggregate, lifecycle, sites), `certificate`,
+`trust`, `eligibility`, `events` (envelope mapping and topic). Persistence is Spring Data JDBC
+([ADR 0011](../adr/0011-spring-data-jdbc.md)).
+
+```mermaid
+flowchart LR
+    api["REST call"] --> agg["Supplier / Certificate aggregate<br/>save + domain event"]
+    agg -- "same transaction" --> ob[("event_publication +<br/>outbox_record")]
+    ob -- "Namastack poller, per-key order" --> kafka{{"Kafka<br/>supplier.events.v1<br/>key = supplier id"}}
+    job["certificate expiry job"] --> agg
+    agg -. "CertificateExpired (in process)" .-> trust["trust listener<br/>score -10, auto-ban below 40"]
+    trust --> agg
+```
+
+- Every state change writes its event to the outbox in the same transaction, then Kafka gets it
+  at-least-once and in order per supplier ([ADR 0012](../adr/0012-transactional-outbox-modulith-namastack.md)).
+  Consumers must dedupe by `eventId`; the first ones arrive in phase 3.
+- Messages use a versioned JSON Schema envelope from `libs/contracts`
+  ([ADR 0013](../adr/0013-event-contracts-json-schema.md)).
+- The trust score moves only through domain events, with optimistic locking and retry
+  ([ADR 0014](../adr/0014-trust-score-event-driven.md)).
+- `GET /api/suppliers/{id}/eligibility?material=COTTON` tells provenance whether a supplier may back a
+  ledger write. Reasons: `SUPPLIER_BANNED`, `SUPPLIER_NOT_APPROVED`, `NO_VALID_CERTIFICATE_FOR_MATERIAL`.
+- A certificate number is unique only among live claims (partial unique index on `PENDING_VERIFICATION` and
+  `VERIFIED`), so rejecting a squatter frees the number.
+- Concurrent edits to one supplier answer 409 `concurrent-modification`.
+
 Notes on the picture:
 
 - Only `gateway` and `supplier` are application services. Both read their settings from env
   files in `deploy/config/` ([ADR 0004](../adr/0004-one-config-source-for-compose-and-kubernetes.md)).
-- The supplier database exists and Flyway is enabled, but there are no migrations or tables yet.
+- The supplier service owns its database through Flyway (`V1` to `V4`): suppliers and sites, the Modulith and
+  Namastack outbox tables, certificates, and the trust score history.
 - All six service databases are created on one Postgres instance
   ([ADR 0005](../adr/0005-database-per-service-on-shared-instance.md)). Only `supplier` is
-  connected to a service.
+  connected to a service. Kafka is used only by the supplier service as a producer.
 - Keycloak runs in `start-dev` mode with its own embedded database, not the Postgres above.
 - Compose and kind differ in places: Compose runs Kafka 4.4.0 and plain containers; kind runs
   Kafka 4.3.2 through Strimzi and Postgres through CloudNativePG
@@ -81,7 +113,7 @@ Notes on the picture:
 
 This is the design spec's architecture, simplified: it omits some edges (every service validates tokens
 against Keycloak and reads its own database). Everything below except Keycloak, the gateway, the supplier
-service's identity endpoint and the infrastructure that already runs (Postgres, Redis, Kafka, MinIO, Mailpit,
+service (phase 2a) and the infrastructure that already runs (Postgres, Redis, Kafka, MinIO, Mailpit,
 Grafana LGTM) is future work.
 
 ```mermaid

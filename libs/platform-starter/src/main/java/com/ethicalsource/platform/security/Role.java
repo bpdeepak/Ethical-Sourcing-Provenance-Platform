@@ -7,7 +7,8 @@ import java.util.Optional;
 public enum Role {
     OFFICER,
     SUPPLIER,
-    AUDITOR;
+    AUDITOR,
+    SERVICE;
 
     public static Optional<Role> fromClaim(String value) {
         if (value == null) {

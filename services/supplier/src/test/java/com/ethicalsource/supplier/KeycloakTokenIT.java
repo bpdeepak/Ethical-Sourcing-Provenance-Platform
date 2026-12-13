@@ -19,10 +19,12 @@ import org.keycloak.admin.client.CreatedResponseUtil;
 import org.keycloak.representations.idm.ClientRepresentation;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.MountableFile;
 import tools.jackson.databind.ObjectMapper;
 
@@ -30,20 +32,20 @@ import tools.jackson.databind.ObjectMapper;
  * Real Keycloak. Keycloak derives the issuer from the request host, so tokens are fetched via
  * localhost while keys are fetched via 127.0.0.1: public issuer and JWKS host differ, as in a deployment.
  */
-@SpringBootTest(properties = {"ESP_OTEL_ENABLED=false",
-        // Identity-only test: no database, so readiness must not require db.
-        "management.endpoint.health.group.readiness.include=readinessState",
-        "spring.autoconfigure.exclude=org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration,"
-                + "org.springframework.boot.flyway.autoconfigure.FlywayAutoConfiguration"},
+@SpringBootTest(properties = {"ESP_OTEL_ENABLED=false"},
         webEnvironment = SpringBootTest.WebEnvironment.MOCK)
 @AutoConfigureMockMvc
 class KeycloakTokenIT {
+
+    @ServiceConnection
+    static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:18-alpine");
 
     static final KeycloakContainer KEYCLOAK = new KeycloakContainer("quay.io/keycloak/keycloak:26.8.2")
             .withCopyFileToContainer(MountableFile.forHostPath("../../deploy/keycloak/realm-esp.json"),
                     "/opt/keycloak/data/import/realm-esp.json");
 
     static {
+        POSTGRES.start();
         KEYCLOAK.start();
     }
 

@@ -23,7 +23,7 @@ supplier:
   image: {repository: esp/supplier}
   sharedConfigMaps: [esp-common, esp-env]
   secretEnv: [SUPPLIER_DB_PASSWORD]
-  waitFor: ["postgres:5432"]
+  waitFor: ["postgres:5432", "kafka:9092"]
   waitForDb: {host: postgres, port: 5432, name: supplier, user: supplier, passwordKey: SUPPLIER_DB_PASSWORD}
   resources:
     requests: {cpu: 100m, memory: 384Mi}

@@ -45,4 +45,12 @@ class KeycloakJwtAuthenticationConverterTest {
         assertThat(converter.convert(jwt).getAuthorities()).isEmpty();
         assertThat(CurrentUser.from(jwt).roles()).isEmpty();
     }
+
+    @Test
+    void mapsServiceRole() {
+        var jwt = jwt(Map.of("sub", "svc-1", "realm_access", Map.of("roles", List.of("service"))));
+
+        assertThat(converter.convert(jwt).getAuthorities()).extracting(GrantedAuthority::getAuthority)
+                .containsExactly("ROLE_SERVICE");
+    }
 }

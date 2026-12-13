@@ -8,22 +8,24 @@ It runs on Docker Compose for quick local use and on a kind (Kubernetes) cluster
 production-like showcase. The full design is in
 [the design spec](docs/superpowers/specs/2026-12-12-provenance-platform-rebuild-design.md).
 
-## Status: phase 1 of 8 (foundation)
+## Status: phase 2a of 8 (supplier domain and event backbone)
 
 Most of the domain is not built yet. This is what exists today:
 
 - Login through Keycloak (realm `esp`, three demo roles, JWT bearer tokens).
 - An API gateway (Spring Cloud Gateway Server WebMVC) with JWT validation, Redis-backed rate
   limiting, CORS and request ids.
-- A minimal supplier service with one endpoint, `GET /api/suppliers/me`, which echoes the
-  caller's identity. It has no business logic and no tables yet.
+- A supplier service: onboarding and approval, sites, certificates with verification and expiry, a trust
+  score that moves only through events, and an eligibility check for the future provenance service.
+  Every state change is published to Kafka topic `supplier.events.v1` through a transactional outbox, with
+  versioned JSON Schema contracts in `libs/contracts`.
 - Two ways to run it: Docker Compose, and a kind cluster with Helm, Envoy Gateway (Gateway API),
   Strimzi and CloudNativePG. Tilt gives a fast inner loop on kind.
-- Ten ADRs ([index](docs/adr/README.md)) and GitHub Actions workflows for build, tests,
+- Fourteen ADRs ([index](docs/adr/README.md)) and GitHub Actions workflows for build, tests,
   a Compose smoke test, chart checks and a kind smoke test.
 
-Not used yet: Kafka, MinIO and Mailpit run, and so do five of the six service databases, but no
-service talks to them. Provenance, compliance, document-AI, risk-ML and notification services,
+Not used yet: MinIO and Mailpit run, and so do five of the six service databases, but no
+service talks to them (Kafka is used only by the supplier service, as a producer). Provenance, compliance, document-AI, risk-ML and notification services,
 the frontend, and all ML and LLM features are planned for phases 2 to 8.
 
 The CI workflow files are committed but have not run on GitHub yet, so there are no badges and
@@ -33,16 +35,17 @@ Not verified in this round: `make up-full`, `make dev` (Tilt), and anything on m
 
 ## Quick start (Docker Compose)
 
-You need Docker with Compose v2, `make`, `curl` and `python3`. No JDK: the images build inside
+You need Docker with Compose v2, `make`, `curl`, `python3` and `jq` (`jq` is used by `make seed` and `make smoke`). No JDK: the images build inside
 Docker.
 
 ```bash
 make up      # copies .env.example to .env on first run, builds images, starts the stack
-make smoke   # 4 checks against the gateway; prints "smoke passed"
+make smoke   # 9 checks against the gateway, including the event on Kafka; prints "smoke passed"
 make down    # stops the stack AND deletes its volumes (databases, MinIO data)
 ```
 
-The first `make up` takes a few minutes. Other targets: `make logs`, `make up-full` (adds
+The first `make up` takes a few minutes. `make seed` creates the demo supplier `SUP-001` (approved, with a site and a verified Fair Trade cotton certificate);
+it is idempotent and `make smoke` runs it too. Other targets: `make logs`, `make up-full` (adds
 Grafana and OpenTelemetry export), `make token TOKEN_USER=officer@demo.esp` (prints an access
 token).
 
@@ -56,7 +59,20 @@ Try it by hand:
 ```bash
 TOKEN=$(make -s token TOKEN_USER=supplier.cotton@demo.esp)
 curl -H "Authorization: Bearer $TOKEN" http://localhost:8080/api/suppliers/me
+
+make seed
+curl -H "Authorization: Bearer $TOKEN" "http://localhost:8080/api/suppliers/SUP-001/eligibility?material=COTTON"
 ```
+
+The OpenAPI document is at http://localhost:8080/api/suppliers/v3/api-docs (through the gateway it still needs a bearer token).
+
+Behaviours worth knowing:
+
+- Eligibility answers `eligible` plus reason codes `SUPPLIER_BANNED`, `SUPPLIER_NOT_APPROVED` and
+  `NO_VALID_CERTIFICATE_FOR_MATERIAL`.
+- A certificate number is unique only among live claims (`PENDING_VERIFICATION`, `VERIFIED`), so rejecting a
+  squatter frees the number.
+- Two concurrent edits to one supplier: the loser gets 409 `concurrent-modification`.
 
 ### Demo logins
 
@@ -111,7 +127,7 @@ Needs Docker and `make tools`, which downloads pinned, checksum-verified `kind`,
 make tools
 make kind-up       # creates cluster "esp", installs Envoy Gateway, Strimzi, CloudNativePG
 make kind-deploy   # builds images, loads them into kind, installs the Helm chart (needs .env)
-make kind-smoke    # same 4 checks, through Envoy Gateway
+make kind-smoke    # same 9 checks, through Envoy Gateway
 make kind-down     # deletes the cluster
 ```
 

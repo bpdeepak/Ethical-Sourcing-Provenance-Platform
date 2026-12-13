@@ -6,6 +6,46 @@ spring:
     password: ${SUPPLIER_DB_PASSWORD:}
   flyway:
     enabled: true
+  kafka:
+    producer:
+      acks: all
+      properties:
+        enable.idempotence: true
+  modulith:
+    events:
+      externalization:
+        mode: outbox
+      jdbc:
+        schema-initialization:
+          enabled: false
+      # Crashed in-flight publications become FAILED so the resubmitter can pick them up
+      staleness:
+        published: 5m
+        processing: 5m
+        resubmitted: 5m
+namastack:
+  outbox:
+    retry:
+      policy: exponential
+      # records go FAILED for good after max-retries: ~60 x 60s caps cover a Kafka outage of about an hour
+      max-retries: 60
+      exponential:
+        initial-delay: 1s
+        multiplier: 2.0
+        max-delay: 60s
+    jdbc:
+      schema-initialization:
+        enabled: false
+esp:
+  trust:
+    resubmit:
+      interval: 5m
+      min-age: 5m
+  security:
+    public-paths: /api/suppliers/v3/api-docs/**
+springdoc:
+  api-docs:
+    path: /api/suppliers/v3/api-docs
 management:
   endpoints:
     web:

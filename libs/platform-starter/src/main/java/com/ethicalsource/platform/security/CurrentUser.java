@@ -1,9 +1,11 @@
 package com.ethicalsource.platform.security;
 
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.EnumSet;
 import java.util.Map;
 import java.util.Set;
+import com.ethicalsource.platform.web.ForbiddenException;
 import org.jspecify.annotations.Nullable;
 import org.springframework.security.oauth2.jwt.Jwt;
 
@@ -29,5 +31,24 @@ public record CurrentUser(String userId, Set<Role> roles, @Nullable String suppl
 
     public boolean has(Role role) {
         return roles.contains(role);
+    }
+
+    /** Passes if the user holds at least one of the roles. */
+    public void requireAny(Role... allowed) {
+        if (!hasAny(allowed)) {
+            throw new ForbiddenException("Insufficient role for this operation");
+        }
+    }
+
+    /** Passes for any of the roles, or for a supplier acting on its own supplier id. */
+    public void requireSupplierOrAny(String ownerSupplierId, Role... allowed) {
+        if (hasAny(allowed) || (has(Role.SUPPLIER) && ownerSupplierId.equals(supplierId))) {
+            return;
+        }
+        throw new ForbiddenException("Not permitted to access this supplier");
+    }
+
+    private boolean hasAny(Role... allowed) {
+        return Arrays.stream(allowed).anyMatch(this::has);
     }
 }

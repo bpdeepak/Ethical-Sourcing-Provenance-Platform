@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "TrustScoreChanged v1 payload",
+  "type": "object",
+  "required": ["supplierId", "previousScore", "newScore", "reason", "cause"],
+  "additionalProperties": false,
+  "properties": {
+    "supplierId": { "type": "string", "pattern": "^SUP-[0-9]{3,}$" },
+    "previousScore": { "type": "integer", "minimum": 0, "maximum": 100 },
+    "newScore": { "type": "integer", "minimum": 0, "maximum": 100 },
+    "reason": { "type": "string", "minLength": 1 },
+    "cause": { "enum": ["CERTIFICATE_EXPIRED", "AUDIT_CLOSED", "RULE_VIOLATED"] }
+  }
+}

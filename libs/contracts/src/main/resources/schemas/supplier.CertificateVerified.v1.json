@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CertificateVerified v1 payload",
+  "type": "object",
+  "required": ["certificateId", "supplierId", "standard", "materials", "validFrom", "validTo"],
+  "additionalProperties": false,
+  "properties": {
+    "certificateId": { "type": "string", "minLength": 1 },
+    "supplierId": { "type": "string", "pattern": "^SUP-[0-9]{3,}$" },
+    "standard": { "type": "string", "minLength": 1 },
+    "materials": { "type": "array", "items": { "type": "string", "pattern": "^[A-Z][A-Z_]{1,31}$" } },
+    "validFrom": { "type": "string", "format": "date" },
+    "validTo": { "type": "string", "format": "date" }
+  }
+}

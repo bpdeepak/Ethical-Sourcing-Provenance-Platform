@@ -9,6 +9,6 @@ dependencyResolutionManagement {
 }
 
 // Include only modules that exist yet, so each later task just adds its directory.
-listOf("libs:platform-starter", "services:supplier", "services:gateway")
+listOf("libs:platform-starter", "libs:contracts", "services:supplier", "services:gateway")
     .filter { file(it.replace(':', '/')).isDirectory }
     .forEach { include(it) }
