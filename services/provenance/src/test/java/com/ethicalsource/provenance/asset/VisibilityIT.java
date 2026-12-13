@@ -137,7 +137,9 @@ class VisibilityIT extends ProvenanceIT {
         ship(mvc, json, supplier("SUP-V1"), bale, "SUP-V2");
         receive(mvc, json, supplier("SUP-V2"), bale);
 
-        var root = trace(supplier("SUP-V1"), bale + "/trace?direction=back").get("nodes").get(0);
+        var nodes = trace(supplier("SUP-V1"), bale + "/trace?direction=back").get("nodes");
+        assertThat(nodes).hasSize(1);
+        var root = nodes.get(0);
 
         assertThat(root.get("holderSupplierId").isNull()).isTrue();
         assertThat(root.get("originType").asString()).isEqualTo("CREATE");

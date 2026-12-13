@@ -78,7 +78,7 @@ class LineageQueriesIT extends ProvenanceIT {
     private UUID originEvent(String assetId) {
         return jdbc.sql("""
                 SELECT e.id FROM ledger_event e JOIN ledger_event_asset ea ON ea.event_id = e.id
-                WHERE ea.asset_id = CAST(:a AS uuid) AND ((e.type = 'CREATE') OR (e.type = 'TRANSFORM' AND ea.role = 'OUTPUT'))""")
+                WHERE ea.asset_id = CAST(:a AS uuid) AND ((e.type = 'CREATE' AND ea.role = 'SUBJECT') OR (e.type = 'TRANSFORM' AND ea.role = 'OUTPUT'))""")
                 .param("a", assetId).query(UUID.class).single();
     }
 
