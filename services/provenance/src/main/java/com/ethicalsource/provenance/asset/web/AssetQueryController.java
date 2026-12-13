@@ -13,6 +13,7 @@ import com.ethicalsource.provenance.lineage.LineageGraph;
 import com.ethicalsource.provenance.lineage.LineageQueries;
 import com.ethicalsource.provenance.lineage.TraceDirection;
 import java.util.Locale;
+import java.util.OptionalLong;
 import java.util.UUID;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -65,9 +66,12 @@ class AssetQueryController {
     @GetMapping("/api/provenance/assets/{id}/verify")
     VerifyResult verify(CurrentUser user, @PathVariable UUID id) {
         queries.requireVisible(user, id);
-        VerifyResult result = verifier.verify(id);
+        OptionalLong cutoff = queries.historyCutoff(user, id);
+        if (cutoff.isEmpty()) {
+            return verifier.verify(id);
+        }
         // The event count would tell a former holder how much happened after it let go.
-        return queries.seesCustody(user, id) ? result : result.withoutCount();
+        return verifier.verifyUpTo(id, cutoff.getAsLong()).withoutCount();
     }
 
     private static TraceDirection parse(String direction) {

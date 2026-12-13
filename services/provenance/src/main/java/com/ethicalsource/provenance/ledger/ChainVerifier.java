@@ -29,7 +29,7 @@ import tools.jackson.databind.ObjectMapper;
 @Component
 public class ChainVerifier {
 
-    private record Stored(UUID id, String hash, List<String> prevHashes, @Nullable HashedEvent event) {}
+    private record Stored(UUID id, long seq, String hash, List<String> prevHashes, @Nullable HashedEvent event) {}
 
     private final JdbcClient jdbc;
     private final ObjectMapper json;
@@ -44,18 +44,29 @@ public class ChainVerifier {
     /** One repeatable-read snapshot, so a concurrent legitimate write cannot look like tampering. */
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public VerifyResult verify(UUID assetId) {
+        return verifyWithinBudget(assetId, null);
+    }
+
+    /** Checks only events up to maxSeq, so a former holder learns nothing about history after it let go. */
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public VerifyResult verifyUpTo(UUID assetId, long maxSeq) {
+        return verifyWithinBudget(assetId, maxSeq);
+    }
+
+    private VerifyResult verifyWithinBudget(UUID assetId, @Nullable Long maxSeq) {
         try {
-            return verifyWithinBudget(assetId);
+            return verifyChain(assetId, maxSeq);
         } catch (QueryTimeoutException e) {
             throw new TraceTimeoutException("Verification exceeded its time budget; retry shortly");
         }
     }
 
-    private VerifyResult verifyWithinBudget(UUID assetId) {
+    private VerifyResult verifyChain(UUID assetId, @Nullable Long maxSeq) {
         lineage.limitStatementTime();
         Set<UUID> assets = new HashSet<>(lineage.ancestors(assetId));
         assets.add(assetId);
-        List<Stored> checked = load(touching(assets));
+        List<Stored> checked = load(touching(assets)).stream()
+                .filter(s -> maxSeq == null || s.seq() <= maxSeq).toList();
         Set<UUID> checkedIds = new HashSet<>();
         checked.forEach(s -> checkedIds.add(s.id()));
 
@@ -75,7 +86,8 @@ public class ChainVerifier {
             }
             refs.forEach(r -> latest.put(r.id(), s.hash()));
         }
-        if (broken == null) {
+        // Heads move after the cutoff, so only a full verify compares them.
+        if (broken == null && maxSeq == null) {
             broken = checkHeads(assets, latest);
         }
         return new VerifyResult(broken == null, checked.size(), broken);
@@ -144,7 +156,7 @@ public class ChainVerifier {
             return List.of();
         }
         return jdbc.sql("""
-                SELECT id, request_id, type, actor_supplier_id, site_id, occurred_at, payload::text AS payload,
+                SELECT id, seq, request_id, type, actor_supplier_id, site_id, occurred_at, payload::text AS payload,
                     prev_hashes, hash FROM ledger_event WHERE id IN (SELECT unnest(CAST(:ids AS uuid[]))) ORDER BY seq""")
                 .param("ids", PgArrays.uuids(eventIds)).query((rs, i) -> {
                     List<String> prev = prevHashes(rs.getArray("prev_hashes"));
@@ -158,7 +170,7 @@ public class ChainVerifier {
                     } catch (JacksonException | IllegalArgumentException e) {
                         // Unparseable payload or type: leave event null so the hash check reports it.
                     }
-                    return new Stored(rs.getObject("id", UUID.class), rs.getString("hash").strip(), prev, event);
+                    return new Stored(rs.getObject("id", UUID.class), rs.getLong("seq"), rs.getString("hash").strip(), prev, event);
                 }).list();
     }
 

@@ -13,6 +13,7 @@ import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.OptionalLong;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -104,6 +105,17 @@ public class AssetQueries {
         var custody = jdbc.sql("SELECT holder_supplier_id, consigned_to FROM asset WHERE id = :id")
                 .param("id", assetId).query((rs, i) -> new String[] {rs.getString(1), rs.getString(2)}).single();
         return seesCustody(user, custody[0], custody[1]);
+    }
+
+    /** The last event seq a former holder may see on the asset; empty when the caller sees all of it. */
+    public OptionalLong historyCutoff(CurrentUser user, UUID assetId) {
+        if (seesCustody(user, assetId)) {
+            return OptionalLong.empty();
+        }
+        return OptionalLong.of(jdbc.sql("""
+                SELECT COALESCE(MAX(e.seq), -1) FROM ledger_event e JOIN ledger_event_asset ea ON ea.event_id = e.id
+                WHERE ea.asset_id = :id AND e.actor_supplier_id = :self""")
+                .param("id", assetId).param("self", user.supplierId()).query(Long.class).single());
     }
 
     private static boolean seesCustody(CurrentUser user, @Nullable String holder, @Nullable String consignee) {

@@ -216,4 +216,44 @@ class VisibilityIT extends ProvenanceIT {
         assertThat(detail(officer(), cotton + "/verify").get("eventsChecked").asInt()).isPositive();
         assertThat(detail(supplier("SUP-V2"), yarn + "/verify").get("eventsChecked").asInt()).isPositive();
     }
+
+    @Test
+    void verifyHidesBreaksAfterAFormerHoldersCustody() throws Exception {
+        String receive = eventOf(cotton, "RECEIVE");
+        breakHash(receive);
+
+        var former = detail(supplier("SUP-V1"), cotton + "/verify");
+        assertThat(former.get("valid").asBoolean()).isTrue();
+        assertThat(former.get("firstBroken").isNull()).isTrue();
+        var officer = detail(officer(), cotton + "/verify");
+        assertThat(officer.get("valid").asBoolean()).isFalse();
+        assertThat(officer.get("firstBroken").get("eventId").asText()).isEqualTo(receive);
+    }
+
+    @Test
+    void verifyShowsAFormerHolderBreaksInItsOwnHistory() throws Exception {
+        String create = eventOf(cotton, "CREATE");
+        breakHash(create);
+
+        var former = detail(supplier("SUP-V1"), cotton + "/verify");
+        assertThat(former.get("valid").asBoolean()).isFalse();
+        assertThat(former.get("firstBroken").get("eventId").asText()).isEqualTo(create);
+    }
+
+    private String eventOf(String asset, String type) {
+        return jdbc.sql("""
+                SELECT e.id FROM ledger_event e JOIN ledger_event_asset ea ON ea.event_id = e.id
+                WHERE ea.asset_id = CAST(:a AS uuid) AND e.type = :t""")
+                .param("a", asset).param("t", type).query(String.class).single();
+    }
+
+    private void breakHash(String eventId) {
+        jdbc.sql("ALTER TABLE ledger_event DISABLE TRIGGER USER").update();
+        try {
+            jdbc.sql("UPDATE ledger_event SET occurred_at = occurred_at + interval '1 second' WHERE id = CAST(:id AS uuid)")
+                    .param("id", eventId).update();
+        } finally {
+            jdbc.sql("ALTER TABLE ledger_event ENABLE TRIGGER USER").update();
+        }
+    }
 }

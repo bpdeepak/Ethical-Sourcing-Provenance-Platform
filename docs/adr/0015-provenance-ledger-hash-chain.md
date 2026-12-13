@@ -65,5 +65,6 @@ state.
   only returned to callers who can see the asset.
 - Closed in 2c: verify no longer shows a former holder the chain's event count (`eventsChecked` is null for
   callers without custody).
-- Known limit: a former holder still sees `valid` and the id of the first broken event, which verify needs to
-  report.
+- Closed in 2c: for a former holder, verify checks only events up to its own last event on the asset (the
+  same cutoff as the asset detail) and skips the head comparison, so `valid` and `firstBroken` say nothing
+  about history after it let go. A break inside its own history is still reported.
