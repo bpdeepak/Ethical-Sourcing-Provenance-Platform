@@ -93,6 +93,8 @@ Behaviours worth knowing:
 - A certificate number is unique only among live claims (`PENDING_VERIFICATION`, `VERIFIED`), so rejecting a
   squatter frees the number.
 - Two concurrent edits to one supplier: the loser gets 409 `concurrent-modification`.
+- `frontend/openapi/*.json` are committed API snapshots and the tests fail when they drift; refresh them with
+  `./gradlew :services:supplier:test --tests '*SupplierApiIT' :services:provenance:test --tests '*OpenApiSnapshotIT' -Desp.openapi.update=true`.
 
 ### Upgrading from phase 2a
 

@@ -347,4 +347,13 @@ class SupplierApiIT {
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.openapi").exists());
     }
+
+    @Test
+    void openApiSnapshotIsCurrent() throws Exception {
+        var docs = mvc.perform(get("/api/suppliers/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        OpenApiSnapshot.verify("supplier", docs);
+    }
 }
