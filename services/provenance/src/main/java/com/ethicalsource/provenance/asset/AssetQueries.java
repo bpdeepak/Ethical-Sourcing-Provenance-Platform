@@ -1,0 +1,136 @@
+package com.ethicalsource.provenance.asset;
+
+import com.ethicalsource.platform.security.CurrentUser;
+import com.ethicalsource.platform.security.Role;
+import com.ethicalsource.platform.web.ForbiddenException;
+import com.ethicalsource.platform.web.NotFoundException;
+import com.ethicalsource.provenance.common.InvalidRequestException;
+import com.ethicalsource.provenance.ledger.AssetRole;
+import com.ethicalsource.provenance.ledger.LedgerType;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import org.jspecify.annotations.Nullable;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Service;
+
+/** Read side of assets: detail with history, and scoped listing. */
+@Service
+public class AssetQueries {
+
+    public static final int DEFAULT_PAGE_SIZE = 20;
+    public static final int MAX_PAGE_SIZE = 100;
+
+    public record AssetSummary(UUID id, String material, BigDecimal quantity, String unit, String holderSupplierId,
+            UUID siteId, AssetStatus status, @Nullable String consignedTo, String headHash, Instant createdAt) {}
+
+    public record EventView(UUID eventId, LedgerType type, String actorSupplierId, @Nullable UUID siteId,
+            Instant occurredAt, String hash, List<String> prevHashes, AssetRole role) {}
+
+    public record AssetDetail(AssetSummary asset, List<EventView> events) {}
+
+    public record AssetPage(List<AssetSummary> content, int page, int size, long total) {}
+
+    private final JdbcClient jdbc;
+    private final AssetVisibility visibility;
+
+    AssetQueries(JdbcClient jdbc, AssetVisibility visibility) {
+        this.jdbc = jdbc;
+        this.visibility = visibility;
+    }
+
+    /** Roles and visibility for one asset: auditors 403, unseen or missing assets 404. */
+    public void requireVisible(CurrentUser user, UUID assetId) {
+        requireReader(user);
+        boolean exists = jdbc.sql("SELECT EXISTS (SELECT 1 FROM asset WHERE id = :id)").param("id", assetId)
+                .query(Boolean.class).single();
+        if (!exists || !visibility.canSee(user, assetId)) {
+            throw new NotFoundException("Asset " + assetId + " not found");
+        }
+    }
+
+    public AssetDetail get(CurrentUser user, UUID assetId) {
+        requireVisible(user, assetId);
+        AssetSummary asset = jdbc.sql(SELECT_ASSET + " WHERE id = :id").param("id", assetId)
+                .query(AssetQueries::summary).single();
+        List<EventView> events = jdbc.sql("""
+                SELECT e.id, e.type, e.actor_supplier_id, e.site_id, e.occurred_at, e.hash, e.prev_hashes, ea.role
+                FROM ledger_event e JOIN ledger_event_asset ea ON ea.event_id = e.id
+                WHERE ea.asset_id = :id ORDER BY e.seq DESC""").param("id", assetId)
+                .query((rs, i) -> new EventView(rs.getObject("id", UUID.class),
+                        LedgerType.valueOf(rs.getString("type")), rs.getString("actor_supplier_id"),
+                        rs.getObject("site_id", UUID.class),
+                        rs.getObject("occurred_at", OffsetDateTime.class).toInstant(), rs.getString("hash").strip(),
+                        List.of((String[]) rs.getArray("prev_hashes").getArray()),
+                        AssetRole.valueOf(rs.getString("role"))))
+                .list();
+        return new AssetDetail(asset, events);
+    }
+
+    public AssetPage list(CurrentUser user, @Nullable String holder, @Nullable String status,
+            @Nullable String material, int page, int size) {
+        requireReader(user);
+        if (page < 0 || size < 1 || size > MAX_PAGE_SIZE) {
+            throw new InvalidRequestException("page must be >= 0 and size between 1 and " + MAX_PAGE_SIZE);
+        }
+        String effectiveHolder = user.has(Role.OFFICER) ? holder : supplierOf(user);
+        var where = new ArrayList<String>();
+        var params = new java.util.LinkedHashMap<String, Object>();
+        if (effectiveHolder != null && !effectiveHolder.isBlank()) {
+            where.add("holder_supplier_id = :holder");
+            params.put("holder", effectiveHolder);
+        }
+        if (status != null && !status.isBlank()) {
+            where.add("status = :status");
+            params.put("status", parseStatus(status).name());
+        }
+        if (material != null && !material.isBlank()) {
+            where.add("material = :material");
+            params.put("material", Material.normalise(material));
+        }
+        String clause = where.isEmpty() ? "" : " WHERE " + String.join(" AND ", where);
+        long total = bind(jdbc.sql("SELECT count(*) FROM asset" + clause), params).query(Long.class).single();
+        List<AssetSummary> content = bind(jdbc.sql(SELECT_ASSET + clause
+                + " ORDER BY created_at DESC, id LIMIT :limit OFFSET :offset"), params)
+                .param("limit", size).param("offset", (long) page * size).query(AssetQueries::summary).list();
+        return new AssetPage(content, page, size, total);
+    }
+
+    private static final String SELECT_ASSET = """
+            SELECT id, material, quantity, unit, holder_supplier_id, site_id, status, consigned_to, head_hash,
+                created_at FROM asset""";
+
+    private static JdbcClient.StatementSpec bind(JdbcClient.StatementSpec spec, java.util.Map<String, Object> params) {
+        return spec.params(params);
+    }
+
+    private static AssetSummary summary(java.sql.ResultSet rs, int i) throws java.sql.SQLException {
+        return new AssetSummary(rs.getObject("id", UUID.class), rs.getString("material"),
+                rs.getBigDecimal("quantity"), rs.getString("unit"), rs.getString("holder_supplier_id"),
+                rs.getObject("site_id", UUID.class), AssetStatus.valueOf(rs.getString("status")),
+                rs.getString("consigned_to"), rs.getString("head_hash").strip(),
+                rs.getObject("created_at", OffsetDateTime.class).toInstant());
+    }
+
+    private static AssetStatus parseStatus(String status) {
+        try {
+            return AssetStatus.valueOf(status.toUpperCase(java.util.Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            throw new InvalidRequestException("Unknown status: " + status);
+        }
+    }
+
+    private static String supplierOf(CurrentUser user) {
+        if (user.supplierId() == null) {
+            throw new ForbiddenException("Token carries no supplier_id");
+        }
+        return user.supplierId();
+    }
+
+    private static void requireReader(CurrentUser user) {
+        user.requireAny(Role.OFFICER, Role.SUPPLIER);
+    }
+}
