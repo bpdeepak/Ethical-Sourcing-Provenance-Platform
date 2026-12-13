@@ -100,7 +100,10 @@ export function LifecycleActions({ supplierId, status }: Props) {
           pending={run.isPending}
           problem={run.error}
           onSubmit={(reason) => run.mutate({ action: asking, reason })}
-          onClose={() => setAsking(undefined)}
+          onClose={() => {
+            setAsking(undefined);
+            run.reset();
+          }}
         />
       )}
     </div>

@@ -104,7 +104,10 @@ export function CertificatesPanel({ supplierId, canReview, headerAction }: Props
           pending={review.isPending}
           problem={review.error}
           onSubmit={(reason) => review.mutate({ id: rejecting, reason })}
-          onClose={() => setRejecting(undefined)}
+          onClose={() => {
+            setRejecting(undefined);
+            review.reset();
+          }}
         />
       )}
     </section>

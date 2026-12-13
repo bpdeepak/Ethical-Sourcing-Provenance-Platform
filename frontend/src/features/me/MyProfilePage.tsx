@@ -49,6 +49,14 @@ function ProfileForm({ supplier }: { supplier: SupplierResponse }) {
   const [email, setEmail] = useState(supplier.contactEmail);
   const [errors, setErrors] = useState<{ name?: string; email?: string }>({});
   const [saved, setSaved] = useState(false);
+  const [seen, setSeen] = useState({ name: supplier.name, email: supplier.contactEmail });
+
+  // Adopt newer server values unless the user has edited; edits win and the backend version check guards the save.
+  if (seen.name !== supplier.name || seen.email !== supplier.contactEmail) {
+    if (name === seen.name) setName(supplier.name);
+    if (email === seen.email) setEmail(supplier.contactEmail);
+    setSeen({ name: supplier.name, email: supplier.contactEmail });
+  }
 
   const save = useMutation({
     mutationFn: async () => {
@@ -96,7 +104,10 @@ function ProfileForm({ supplier }: { supplier: SupplierResponse }) {
             {...p}
             className={inputClass}
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(e) => {
+              setName(e.target.value);
+              setSaved(false);
+            }}
           />
         )}
       </Field>
@@ -107,7 +118,10 @@ function ProfileForm({ supplier }: { supplier: SupplierResponse }) {
             type="email"
             className={inputClass}
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              setSaved(false);
+            }}
           />
         )}
       </Field>

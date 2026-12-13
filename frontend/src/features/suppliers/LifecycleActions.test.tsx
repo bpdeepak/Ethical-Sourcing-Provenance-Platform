@@ -79,6 +79,9 @@ describe("LifecycleActions", () => {
     await user.click(screen.getByRole("button", { name: "Confirm" }));
     expect(await screen.findByText("Supplier cannot be banned right now")).toBeInTheDocument();
     expect(screen.getByLabelText("Reason")).toHaveValue("Forced overtime");
+
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByText("Supplier cannot be banned right now")).not.toBeInTheDocument();
   });
 
   it("conflictFromRaceShowsInline", async () => {

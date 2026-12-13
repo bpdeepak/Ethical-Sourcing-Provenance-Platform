@@ -4,7 +4,7 @@ import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 import { renderWithClient } from "@/test/renderWithClient";
 import { server } from "@/test/setup";
-import { certificate } from "@/test/supplierFixtures";
+import { certificate, problem } from "@/test/supplierFixtures";
 import { CertificatesPanel } from "./CertificatesPanel";
 
 const certs = [
@@ -67,6 +67,26 @@ describe("CertificatesPanel", () => {
     await user.type(screen.getByLabelText("Reason"), "Number not in register");
     await user.click(screen.getByRole("button", { name: "Confirm" }));
     await waitFor(() => expect(calls[1]).toBe('{"reason":"Number not in register"}'));
+  });
+
+  it("otherErrorKeepsDialogAndReasonThenCancelClearsIt", async () => {
+    serve();
+    server.use(
+      http.post("*/api/suppliers/SUP-003/certificates/c2/reject", () =>
+        problem(422, "Unprocessable", "Certificate cannot be rejected right now"),
+      ),
+    );
+    const user = userEvent.setup();
+    renderWithClient(<CertificatesPanel supplierId="SUP-003" canReview />);
+    await screen.findByText("S-1");
+    await user.click(screen.getByRole("button", { name: "Reject" }));
+    await user.type(screen.getByLabelText("Reason"), "Number not in register");
+    await user.click(screen.getByRole("button", { name: "Confirm" }));
+    expect(await screen.findByText("Certificate cannot be rejected right now")).toBeVisible();
+    expect(screen.getByLabelText("Reason")).toHaveValue("Number not in register");
+
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByText("Certificate cannot be rejected right now")).not.toBeInTheDocument();
   });
 
   it("readOnlyShowsNoReviewButtons", async () => {
