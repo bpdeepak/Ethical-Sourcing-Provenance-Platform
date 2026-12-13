@@ -32,7 +32,10 @@ public class DirectoryQueries {
         // Escape LIKE wildcards so q is a literal substring, as SupplierService.list does.
         String pattern = q == null || q.isBlank() ? null
                 : "%" + q.strip().toLowerCase().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
-        String[] idArray = ids == null || ids.isEmpty() ? null : ids.toArray(String[]::new);
+        // Blank ids are dropped; if none remain the filter is off rather than matching nothing.
+        var cleaned = ids == null ? List.<String>of()
+                : ids.stream().map(String::strip).filter(id -> !id.isEmpty()).toList();
+        String[] idArray = cleaned.isEmpty() ? null : cleaned.toArray(String[]::new);
         var entries = new LinkedHashMap<String, DirectoryEntry>();
         jdbc.sql("""
                 SELECT s.id, s.name, s.country, st.id AS site_id, st.name AS site_name, st.kind,
@@ -46,14 +49,11 @@ public class DirectoryQueries {
                 ORDER BY s.name, s.id, st.name, st.id""")
                 .param("pattern", pattern).param("ids", idArray).param("limit", MAX_ENTRIES)
                 .query(rs -> {
-                    var entry = entries.computeIfAbsent(rs.getString("id"), id -> {
-                        try {
-                            return new DirectoryEntry(id, rs.getString("name"), rs.getString("country"),
-                                    new ArrayList<>());
-                        } catch (java.sql.SQLException e) {
-                            throw new IllegalStateException(e);
-                        }
-                    });
+                    var id = rs.getString("id");
+                    var name = rs.getString("name");
+                    var country = rs.getString("country");
+                    var entry = entries.computeIfAbsent(id,
+                            key -> new DirectoryEntry(key, name, country, new ArrayList<>()));
                     var siteId = rs.getObject("site_id", UUID.class);
                     if (siteId != null) {
                         entry.sites().add(new DirectorySite(siteId, rs.getString("site_name"),
