@@ -19,6 +19,11 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -124,6 +129,11 @@ class TrustScoreConcurrencyIT {
 
         tx.executeWithoutResult(t -> publisher.publishEvent(event));
         await().atMost(Duration.ofSeconds(30)).untilAsserted(() -> assertThat(score(id)).isEqualTo(60));
+        // The registry tracked the transaction-less listener and marked its publication complete
+        await().atMost(Duration.ofSeconds(30)).untilAsserted(() -> assertThat(jdbc
+                .sql("SELECT count(*) FROM event_publication WHERE completion_date IS NOT NULL "
+                        + "AND listener_id LIKE '%TrustEventsListener%' AND serialized_event LIKE :p")
+                .param("p", "%" + id + "%").query(Long.class).single()).isEqualTo(1));
         long versionAfterFirst = version(id);
 
         service.apply(id, TrustCause.CERTIFICATE_EXPIRED, "direct replay", event.eventId());
@@ -139,16 +149,52 @@ class TrustScoreConcurrencyIT {
     void conflictingWriteIsRetriedInAFreshTransactionThatReloadsTheSupplier() throws Exception {
         var id = approvedSupplier();
         Mockito.clearInvocations(policy);
+        var txIds = new CopyOnWriteArrayList<Long>();
         // deltaFor runs after the supplier is loaded and before it is saved: the first attempt loses the race
         doAnswer(inv -> {
-            jdbc.sql("UPDATE supplier SET version = version + 1 WHERE id = :id").param("id", id).update();
+            txIds.add(jdbc.sql("SELECT txid_current()").query(Long.class).single());
+            if (txIds.size() == 1) {
+                jdbc.sql("UPDATE supplier SET version = version + 1 WHERE id = :id").param("id", id).update();
+            }
             return inv.callRealMethod();
-        }).doCallRealMethod().when(policy).deltaFor(any());
+        }).when(policy).deltaFor(any());
 
         service.apply(id, TrustCause.CERTIFICATE_EXPIRED, "expired", UUID.randomUUID());
 
         verify(policy, times(2)).deltaFor(TrustCause.CERTIFICATE_EXPIRED);
+        assertThat(txIds).hasSize(2).doesNotHaveDuplicates();
         assertThat(score(id)).isEqualTo(60);
         assertThat(rows(id)).isEqualTo(1);
+    }
+
+    @Test
+    void twoChangesLoadingTheSameVersionBothLandAndOneRetries() throws Exception {
+        var id = approvedSupplier();
+        long versionBefore = version(id);
+        Mockito.clearInvocations(policy);
+        var barrier = new CyclicBarrier(2);
+        var calls = new AtomicInteger();
+        // Both first attempts hold the same loaded version before either saves; retries skip the barrier
+        doAnswer(inv -> {
+            if (calls.incrementAndGet() <= 2) {
+                barrier.await(10, TimeUnit.SECONDS);
+            }
+            return inv.callRealMethod();
+        }).when(policy).deltaFor(any());
+
+        var pool = Executors.newFixedThreadPool(2);
+        try {
+            var first = pool.submit(() -> service.apply(id, TrustCause.CERTIFICATE_EXPIRED, "a", UUID.randomUUID()));
+            var second = pool.submit(() -> service.apply(id, TrustCause.CERTIFICATE_EXPIRED, "b", UUID.randomUUID()));
+            first.get(30, TimeUnit.SECONDS);
+            second.get(30, TimeUnit.SECONDS);
+        } finally {
+            pool.shutdownNow();
+        }
+
+        assertThat(score(id)).isEqualTo(50);
+        assertThat(rows(id)).isEqualTo(2);
+        assertThat(version(id)).isEqualTo(versionBefore + 2);
+        assertThat(calls.get()).isGreaterThanOrEqualTo(3);
     }
 }

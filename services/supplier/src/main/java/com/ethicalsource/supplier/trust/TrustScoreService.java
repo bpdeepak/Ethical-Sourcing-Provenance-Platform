@@ -15,7 +15,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.resilience.annotation.Retryable;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /** Applies trust adjustments and serves the history; the score moves only through here. */
@@ -38,11 +37,11 @@ public class TrustScoreService {
 
     /**
      * Applies the cause's delta once per sourceEventId. Retry advice is always outside the transaction advice,
-     * and REQUIRES_NEW keeps each attempt out of the listener's transaction, so a retry reloads the supplier.
+     * so each attempt is a fresh transaction on one connection and reloads the supplier.
      */
     @Retryable(includes = OptimisticLockingFailureException.class, maxRetries = 4, delay = 20, jitter = 20,
             multiplier = 2, maxDelay = 500)
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    @Transactional
     public void apply(String supplierId, TrustCause cause, String reason, UUID sourceEventId) {
         if (history.existsBySourceEvent(sourceEventId)) {
             log.info("Trust event {} already applied, skipping", sourceEventId);
