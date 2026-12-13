@@ -174,4 +174,13 @@ describe("RecordTransformPage", () => {
       outputs: [{ material: "YARN", quantity: 900, unit: "kg" }],
     });
   });
+
+  it("saysWhenOnlyTheNewestBatchesAreListed", async () => {
+    server.use(
+      http.get("*/api/suppliers/SUP-002", () => HttpResponse.json(supplier({ id: "SUP-002" }))),
+      http.get("*/api/provenance/assets", () => HttpResponse.json(assetPage(held, 0, 100, 340))),
+    );
+    openAs(current, { roles: ["supplier"], supplierId: "SUP-002" }, "/my/transform");
+    expect(await screen.findByText("Showing the newest 5 of 340")).toBeVisible();
+  });
 });

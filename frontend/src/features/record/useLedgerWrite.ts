@@ -55,7 +55,8 @@ export function useLedgerWrite<TBody extends { requestId: string }>(
         });
         if (!data) throw new Error("Empty write response");
         setRequestId(crypto.randomUUID());
-        await Promise.all(
+        // Not awaited: a refetch failure must never make a recorded write look failed.
+        void Promise.allSettled(
           ["assets", "asset", "trace", "verify"].map((key) =>
             client.invalidateQueries({ queryKey: [key] }),
           ),

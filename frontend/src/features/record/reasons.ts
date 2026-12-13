@@ -13,6 +13,10 @@ export function reasonText(code: string, materials: string[] = []): string {
       return "The chosen site does not belong to your supplier account";
     case "UNKNOWN_SUPPLIER":
       return "A supplier in this record is not known to the platform";
+    case "UNKNOWN_RECIPIENT":
+      return "The receiving supplier is not known to the platform";
+    case "NOT_ELIGIBLE":
+      return "The compliance check did not accept this record";
     default:
       return code;
   }

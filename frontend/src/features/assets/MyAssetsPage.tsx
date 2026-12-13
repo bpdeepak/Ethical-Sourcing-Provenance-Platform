@@ -7,13 +7,14 @@ import { button, cardClass } from "@/ui/controls";
 import { ProblemNotice } from "@/ui/ProblemNotice";
 import { AssetTable } from "./AssetTable";
 import { useAssets } from "./queries";
+import { LIST_LIMIT, TruncatedNotice } from "./TruncatedNotice";
 
 type Tab = "held" | "incoming";
 
 /** The API returns held and consigned assets together; the tabs split them. */
 export function MyAssetsPage() {
   const { user } = useSession();
-  const { data, error, refetch } = useAssets({ page: 0, size: 100 });
+  const { data, error, refetch } = useAssets({ page: 0, size: LIST_LIMIT });
   const [tab, setTab] = useState<Tab>("held");
   const all = data?.content ?? [];
   const held = all.filter((a) => a.holderSupplierId === user.supplierId);
@@ -75,6 +76,7 @@ export function MyAssetsPage() {
             <ProblemNotice problem={error} onRetry={() => void refetch()} />
           </div>
         )}
+        <TruncatedNotice shown={all.length} total={data?.total ?? 0} />
         <AssetTable assets={rows} />
         {data && rows.length === 0 && (
           <p className="px-5 py-6 text-text-2">

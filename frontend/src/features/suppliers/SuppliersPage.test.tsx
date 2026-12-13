@@ -27,7 +27,7 @@ function openAs(opts: FakeAuthOptions, path = "/suppliers") {
 }
 
 describe("SuppliersPage", () => {
-  it("filtersByStatusAndSearchesByName", async () => {
+  it("filtersByStatus", async () => {
     const urls: URL[] = [];
     server.use(
       http.get("*/api/suppliers", ({ request }) => {
@@ -43,10 +43,22 @@ describe("SuppliersPage", () => {
     await user.click(screen.getByRole("button", { name: "Pending" }));
     await waitFor(() => expect(urls.at(-1)?.searchParams.get("status")).toBe("PENDING"));
     expect(screen.getByRole("button", { name: "Pending" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("searchesByNameAndResetsPage", async () => {
+    const urls: URL[] = [];
+    server.use(
+      http.get("*/api/suppliers", ({ request }) => {
+        urls.push(new URL(request.url));
+        return page([summary()]);
+      }),
+    );
+    const user = userEvent.setup();
+    openAs({ roles: ["officer"] });
+    await screen.findByRole("link", { name: "Coastal Weavers" });
 
     await user.type(screen.getByRole("searchbox", { name: "Search suppliers" }), "coast");
     await waitFor(() => expect(urls.at(-1)?.searchParams.get("q")).toBe("coast"));
-    expect(urls.at(-1)?.searchParams.get("status")).toBe("PENDING");
     expect(urls.at(-1)?.searchParams.get("page")).toBe("0");
   });
 

@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import type { components } from "@/api/provenance";
 import { useAssets } from "@/features/assets/queries";
+import { LIST_LIMIT, TruncatedNotice } from "@/features/assets/TruncatedNotice";
 import { MergeCard } from "@/features/trace/MergeCard";
 import { useSession } from "@/auth/useSession";
 import { ProblemNotice } from "@/ui/ProblemNotice";
@@ -32,7 +33,7 @@ export function RecordTransformPage() {
 function TransformForm({ onAgain }: { onAgain: () => void }) {
   const { user } = useSession();
   const sites = useMySites();
-  const list = useAssets({ page: 0, size: 100 });
+  const list = useAssets({ page: 0, size: LIST_LIMIT });
   const [selected, setSelected] = useState<string[]>([]);
   const [siteId, setSiteId] = useState("");
   const [rows, setRows] = useState<OutputRow[]>(() => [newRow()]);
@@ -91,6 +92,7 @@ function TransformForm({ onAgain }: { onAgain: () => void }) {
     <Page>
       <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,420px)] items-start gap-6">
         <form onSubmit={submit} noValidate className="flex flex-col gap-6">
+          <TruncatedNotice shown={list.data?.content.length ?? 0} total={list.data?.total ?? 0} />
           <TransformInputs
             assets={held}
             selected={selected}

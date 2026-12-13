@@ -116,4 +116,39 @@ describe("AssetDetailPage", () => {
     expect(await screen.findByRole("button", { name: "Receive" })).toBeEnabled();
     expect(screen.queryByRole("button", { name: "Ship" })).not.toBeInTheDocument();
   });
+
+  it("eventsAreNumberedOldestFirstEvenWhenTheApiSendsNewestFirst", async () => {
+    stubAsset();
+    const ev = (n: number, day: number) => ({
+      eventId: uuid(n),
+      type: "SHIP",
+      role: "SUBJECT",
+      actorSupplierId: "SUP-001",
+      hash: `hash${n}000`,
+      prevHashes: [],
+      occurredAt: `2026-12-0${day}T08:00:00Z`,
+      siteId: null,
+    });
+    server.use(
+      http.get("*/api/provenance/assets/:id", () =>
+        HttpResponse.json({ asset: asset(1), events: [ev(23, 3), ev(22, 2), ev(21, 1)] }),
+      ),
+      http.get("*/api/provenance/assets/:id/verify", () =>
+        HttpResponse.json({
+          valid: false,
+          eventsChecked: 3,
+          firstBroken: { eventId: uuid(21), reason: "HASH_MISMATCH" },
+        }),
+      ),
+      trace([]),
+    );
+    openAs(current, { roles: ["supplier"], supplierId: "SUP-002" }, `/assets/${id}`);
+    expect(await screen.findByText("Chain check failed at event 1")).toBeVisible();
+    expect(
+      screen.getByRole("group", { name: "3 ledger events, link 1 of 3 broken" }),
+    ).toBeVisible();
+    const rows = await screen.findAllByRole("row");
+    expect(rows[1]).toHaveTextContent(/^1\D*Shipped.*1 Dec/);
+    expect(rows[3]).toHaveTextContent(/^3\D*Shipped.*3 Dec/);
+  });
 });

@@ -42,9 +42,19 @@ export function useAsset(id: string) {
         params: { path: { id } },
       });
       if (!data) throw new Error("Empty asset response");
-      return data;
+      return { ...data, events: oldestFirst(data.events) };
     },
   });
+}
+
+type Timed = { occurredAt: string };
+
+/** The API lists events newest first; every consumer numbers them from the oldest. */
+export function oldestFirst<T extends Timed>(events: T[]): T[] {
+  return events
+    .map((e, i) => ({ e, i }))
+    .sort((a, b) => a.e.occurredAt.localeCompare(b.e.occurredAt) || b.i - a.i)
+    .map(({ e }) => e);
 }
 
 export function useTrace(id: string, direction: "back" | "forward", enabled = true) {

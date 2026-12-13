@@ -80,4 +80,15 @@ describe("AssetsPage", () => {
     await user.click(screen.getByRole("tab", { name: /Incoming/ }));
     expect(await screen.findByRole("link", { name: "Yarn" })).toBeVisible();
   });
+
+  it("myAssetsSaysWhenOnlyTheNewestAreShown", async () => {
+    server.use(
+      http.get("*/api/suppliers/directory", () => HttpResponse.json([])),
+      http.get("*/api/provenance/assets", () =>
+        HttpResponse.json(assetPage([asset(1)], 0, 100, 250)),
+      ),
+    );
+    openAs(current, { roles: ["supplier"], supplierId: "SUP-002" }, "/my/assets");
+    expect(await screen.findByText("Showing the newest 1 of 250")).toBeVisible();
+  });
 });
