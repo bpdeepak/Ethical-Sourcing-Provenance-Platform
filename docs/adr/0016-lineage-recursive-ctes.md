@@ -37,6 +37,11 @@ Evidence: [`assets/0016-trace-explain.txt`](assets/0016-trace-explain.txt) holds
 for the lattice above (7.4 ms, 3974 buffer hits, `lineage_edge_child_idx`, 1176 index searches) and an earlier
 capture on a 5001-node tree (about 31 ms worst case).
 
+**2b gap, supplier list index.** The supplier asset list filters `holder_supplier_id = :h OR consigned_to = :h`.
+On 50k assets over 500 suppliers (Postgres, after `ANALYZE`) the plan is `Bitmap Heap Scan` over a `BitmapOr` of
+`asset_holder_idx` and `asset_consigned_to_idx`, then a top-N sort: 0.26 ms, 104 buffer hits for the page and
+0.20 ms for the count. No new migration is needed.
+
 ## Alternatives
 
 - **Neo4j:** natural traversal syntax, but a second database to run, back up and secure, and a second place
