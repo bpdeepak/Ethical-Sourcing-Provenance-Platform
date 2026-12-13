@@ -18,6 +18,7 @@ import com.ethicalsource.provenance.ledger.LedgerType;
 import com.ethicalsource.provenance.ledger.events.LedgerEventRecorded;
 import com.ethicalsource.provenance.ledger.events.LedgerEventRecorded.EventAsset;
 import java.time.Clock;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -105,8 +106,6 @@ public class AssetLedgerWriter {
         if (done.isPresent()) {
             return done.get();
         }
-        // Sorted: the appender stores them as given and verify compares in this order.
-        List<String> prevHashes = inputs.stream().map(Asset::getHeadHash).filter(h -> h != null).sorted().toList();
         inputs.forEach(a -> a.consume(c.actorSupplierId()));
         var now = clock.instant();
         List<Asset> outputs = c.outputs().stream().map(o -> Asset.create(UUID.randomUUID(), o.material(),
@@ -120,35 +119,13 @@ public class AssetLedgerWriter {
             m.put("unit", a.getUnit().code());
             return m;
         }).toList();
-        List<AssetRef> refs = new ArrayList<>();
-        inputs.forEach(a -> refs.add(new AssetRef(a.getId(), AssetRole.INPUT)));
-        outputs.forEach(a -> refs.add(new AssetRef(a.getId(), AssetRole.OUTPUT)));
-
-        UUID eventId = UUID.randomUUID();
-        var event = new HashedEvent(eventId, c.requestId(), LedgerType.TRANSFORM, c.actorSupplierId(), c.siteId(),
-                LedgerHasher.truncate(now), refs, Map.of("outputs", outputPayload), prevHashes);
-        String hash = LedgerHasher.hash(event);
-        inputs.forEach(a -> a.advanceHead(hash));
-        outputs.forEach(a -> a.advanceHead(hash));
-        assets.saveAll(inputs);
-        assets.saveAll(outputs);
+        List<Touched> touched = new ArrayList<>();
+        inputs.forEach(a -> touched.add(new Touched(a, AssetRole.INPUT)));
+        outputs.forEach(a -> touched.add(new Touched(a, AssetRole.OUTPUT)));
         List<Edge> edges = inputs.stream()
                 .flatMap(i -> outputs.stream().map(o -> new Edge(i.getId(), o.getId()))).toList();
-        appender.append(new LedgerEntry(event, hash, requestHash, c.actorUser(), edges));
-
-        List<AssetView> views = new ArrayList<>();
-        inputs.forEach(a -> views.add(AssetView.of(a, AssetRole.INPUT)));
-        outputs.forEach(a -> views.add(AssetView.of(a, AssetRole.OUTPUT)));
-        List<EventAsset> eventAssets = new ArrayList<>();
-        inputs.forEach(a -> eventAssets.add(eventAsset(a, AssetRole.INPUT)));
-        outputs.forEach(a -> eventAssets.add(eventAsset(a, AssetRole.OUTPUT)));
-        events.publishEvent(new LedgerEventRecorded(eventId, event.occurredAt(), LedgerType.TRANSFORM,
-                c.actorSupplierId(), c.siteId(), eventAssets, null, hash, prevHashes));
-        return new LedgerWriteResult(eventId, LedgerType.TRANSFORM, hash, false, views);
-    }
-
-    private static EventAsset eventAsset(Asset a, AssetRole role) {
-        return new EventAsset(a.getId(), role, a.getMaterial(), a.getQuantity(), a.getUnit().code());
+        return record(LedgerType.TRANSFORM, c.requestId(), c.actorSupplierId(), c.actorUser(), c.siteId(),
+                requestHash, now, touched, Map.of("outputs", outputPayload), edges, null);
     }
 
     /** Locks in ascending id order so writers touching overlapping asset sets cannot deadlock. */
@@ -158,23 +135,34 @@ public class AssetLedgerWriter {
                 .toList();
     }
 
+    private record Touched(Asset asset, AssetRole role) {}
+
     private LedgerWriteResult record(LedgerType type, UUID requestId, String actor, String user,
             @Nullable UUID siteId, String requestHash, List<Asset> touched, Map<String, Object> payload) {
-        UUID eventId = UUID.randomUUID();
-        // Sorted: the appender stores them as given and verify compares in this order.
-        List<String> prevHashes = touched.stream().map(Asset::getHeadHash).filter(h -> h != null).sorted().toList();
-        var event = new HashedEvent(eventId, requestId, type, actor, siteId, LedgerHasher.truncate(clock.instant()),
-                touched.stream().map(a -> new AssetRef(a.getId(), AssetRole.SUBJECT)).toList(), payload, prevHashes);
-        String hash = LedgerHasher.hash(event);
-        touched.forEach(a -> a.advanceHead(hash));
-        assets.saveAll(touched);
-        appender.append(new LedgerEntry(event, hash, requestHash, user, List.of()));
+        return record(type, requestId, actor, user, siteId, requestHash, clock.instant(),
+                touched.stream().map(a -> new Touched(a, AssetRole.SUBJECT)).toList(), payload, List.of(),
+                touched.getFirst().getConsignedTo());
+    }
 
-        List<AssetView> views = touched.stream().map(a -> AssetView.of(a, AssetRole.SUBJECT)).toList();
+    private LedgerWriteResult record(LedgerType type, UUID requestId, String actor, String user,
+            @Nullable UUID siteId, String requestHash, Instant at, List<Touched> touched,
+            Map<String, Object> payload, List<Edge> edges, @Nullable String consignedTo) {
+        UUID eventId = UUID.randomUUID();
+        List<Asset> assetList = touched.stream().map(Touched::asset).toList();
+        // Sorted: the appender stores them as given and verify compares in this order.
+        List<String> prevHashes = assetList.stream().map(Asset::getHeadHash).filter(h -> h != null).sorted().toList();
+        var event = new HashedEvent(eventId, requestId, type, actor, siteId, LedgerHasher.truncate(at),
+                touched.stream().map(t -> new AssetRef(t.asset().getId(), t.role())).toList(), payload, prevHashes);
+        String hash = LedgerHasher.hash(event);
+        assetList.forEach(a -> a.advanceHead(hash));
+        assets.saveAll(assetList);
+        appender.append(new LedgerEntry(event, hash, requestHash, user, edges));
+
+        List<AssetView> views = touched.stream().map(t -> AssetView.of(t.asset(), t.role())).toList();
         events.publishEvent(new LedgerEventRecorded(eventId, event.occurredAt(), type, actor, siteId,
-                touched.stream().map(a -> new EventAsset(a.getId(), AssetRole.SUBJECT, a.getMaterial(),
-                        a.getQuantity(), a.getUnit().code())).toList(),
-                touched.getFirst().getConsignedTo(), hash, prevHashes));
+                touched.stream().map(t -> new EventAsset(t.asset().getId(), t.role(), t.asset().getMaterial(),
+                        t.asset().getQuantity(), t.asset().getUnit().code())).toList(),
+                consignedTo, hash, prevHashes));
         return new LedgerWriteResult(eventId, type, hash, false, views);
     }
 
