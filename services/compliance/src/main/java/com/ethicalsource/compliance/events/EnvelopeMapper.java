@@ -1,6 +1,8 @@
 package com.ethicalsource.compliance.events;
 
 import com.ethicalsource.compliance.alerts.events.AlertRaised;
+import com.ethicalsource.compliance.audits.events.AuditClosed;
+import com.ethicalsource.compliance.audits.events.AuditScheduled;
 import com.ethicalsource.compliance.rules.events.RuleViolated;
 import com.ethicalsource.contracts.EventEnvelope;
 import com.ethicalsource.contracts.EventTypes;
@@ -22,7 +24,9 @@ public class EnvelopeMapper {
 
     private static final Map<Class<?>, String> TYPES = Map.of(
             RuleViolated.class, EventTypes.RULE_VIOLATED,
-            AlertRaised.class, EventTypes.ALERT_RAISED);
+            AlertRaised.class, EventTypes.ALERT_RAISED,
+            AuditScheduled.class, EventTypes.AUDIT_SCHEDULED,
+            AuditClosed.class, EventTypes.AUDIT_CLOSED);
 
     private final Supplier<@Nullable Tracer> tracer;
 
@@ -44,6 +48,13 @@ public class EnvelopeMapper {
                     payload("alertId", e.alertId().toString(), "ruleId", e.ruleId().toString(),
                             "ruleType", e.ruleType(), "supplierId", e.supplierId(), "severity", e.severity(),
                             "title", e.title(), "violationId", e.violationId().toString()));
+            case AuditScheduled e -> envelope(e.eventId(), type, e.occurredAt(), e.supplierId(),
+                    payload("auditId", e.auditId().toString(), "supplierId", e.supplierId(), "siteId", e.siteId(),
+                            "standard", e.standard(), "auditorId", e.auditorId(), "dueDate", e.dueDate().toString()));
+            case AuditClosed e -> envelope(e.eventId(), type, e.occurredAt(), e.supplierId(),
+                    payload("auditId", e.auditId().toString(), "supplierId", e.supplierId(), "standard", e.standard(),
+                            "outcome", e.outcome(),
+                            "findings", Map.of("minor", e.minor(), "major", e.major(), "critical", e.critical())));
             default -> throw unmapped(event);
         };
     }

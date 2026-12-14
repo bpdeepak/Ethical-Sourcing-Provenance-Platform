@@ -1,6 +1,27 @@
 {
   "components" : {
     "schemas" : {
+      "AddFindingRequest" : {
+        "properties" : {
+          "category" : {
+            "enum" : [ "LABOUR", "HEALTH_SAFETY", "ENVIRONMENT", "TRACEABILITY", "OTHER" ],
+            "type" : "string"
+          },
+          "description" : {
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "evidence" : {
+            "type" : [ "string", "null" ]
+          },
+          "severity" : {
+            "enum" : [ "MINOR", "MAJOR", "CRITICAL" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "category", "description", "severity" ],
+        "type" : "object"
+      },
       "AlertActionRequest" : {
         "properties" : {
           "version" : {
@@ -70,6 +91,59 @@
         "required" : [ "id", "raisedAt", "ruleId", "ruleType", "severity", "status", "supplierId", "title", "updatedAt", "version" ],
         "type" : "object"
       },
+      "AuditResponse" : {
+        "properties" : {
+          "auditorId" : {
+            "type" : "string"
+          },
+          "dueDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "findings" : {
+            "items" : {
+              "$ref" : "#/components/schemas/FindingItem"
+            },
+            "type" : [ "array", "null" ]
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "outcome" : {
+            "enum" : [ "PASSED", "FAILED" ],
+            "type" : [ "string", "null" ]
+          },
+          "scope" : {
+            "type" : "string"
+          },
+          "siteId" : {
+            "type" : [ "string", "null" ]
+          },
+          "standard" : {
+            "type" : "string"
+          },
+          "status" : {
+            "enum" : [ "SCHEDULED", "IN_PROGRESS", "CLOSED", "CANCELLED" ],
+            "type" : "string"
+          },
+          "summary" : {
+            "type" : [ "string", "null" ]
+          },
+          "supplierId" : {
+            "type" : "string"
+          },
+          "supplierName" : {
+            "type" : [ "string", "null" ]
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "auditorId", "dueDate", "id", "scope", "standard", "status", "supplierId", "version" ],
+        "type" : "object"
+      },
       "Auditor" : {
         "properties" : {
           "displayName" : {
@@ -83,6 +157,30 @@
           }
         },
         "required" : [ "displayName", "id", "username" ],
+        "type" : "object"
+      },
+      "CancelAuditRequest" : {
+        "properties" : {
+          "reason" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "reason" ],
+        "type" : "object"
+      },
+      "CloseAuditRequest" : {
+        "properties" : {
+          "outcome" : {
+            "enum" : [ "PASSED", "FAILED" ],
+            "type" : "string"
+          },
+          "summary" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "outcome", "summary" ],
         "type" : "object"
       },
       "CreateRuleRequest" : {
@@ -106,6 +204,34 @@
           }
         },
         "required" : [ "name", "params", "severity", "type" ],
+        "type" : "object"
+      },
+      "FindingItem" : {
+        "properties" : {
+          "category" : {
+            "enum" : [ "LABOUR", "HEALTH_SAFETY", "ENVIRONMENT", "TRACEABILITY", "OTHER" ],
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "evidence" : {
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "recordedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "severity" : {
+            "enum" : [ "MINOR", "MAJOR", "CRITICAL" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "category", "description", "id", "recordedAt", "severity" ],
         "type" : "object"
       },
       "Noted" : {
@@ -150,6 +276,21 @@
           "content" : {
             "items" : {
               "$ref" : "#/components/schemas/AlertResponse"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "$ref" : "#/components/schemas/PageMetadata"
+          }
+        },
+        "required" : [ "content", "page" ],
+        "type" : "object"
+      },
+      "PagedModelAuditResponse" : {
+        "properties" : {
+          "content" : {
+            "items" : {
+              "$ref" : "#/components/schemas/AuditResponse"
             },
             "type" : "array"
           },
@@ -221,6 +362,36 @@
           }
         },
         "required" : [ "affectsTrust", "code", "description", "paramsSchema", "trigger" ],
+        "type" : "object"
+      },
+      "ScheduleAuditRequest" : {
+        "properties" : {
+          "auditorId" : {
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "dueDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "scope" : {
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "siteId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "standard" : {
+            "pattern" : "^[A-Z][A-Z_]{1,31}$",
+            "type" : "string"
+          },
+          "supplierId" : {
+            "pattern" : "^SUP-[0-9]{3,}$",
+            "type" : "string"
+          }
+        },
+        "required" : [ "auditorId", "dueDate", "scope", "standard", "supplierId" ],
         "type" : "object"
       },
       "UpdateRuleRequest" : {
@@ -301,7 +472,7 @@
   "paths" : {
     "/api/compliance/alerts" : {
       "get" : {
-        "operationId" : "list_4",
+        "operationId" : "list_5",
         "parameters" : [ {
           "in" : "query",
           "name" : "status",
@@ -364,7 +535,7 @@
     },
     "/api/compliance/alerts/{id}" : {
       "get" : {
-        "operationId" : "get_1",
+        "operationId" : "get_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -502,7 +673,7 @@
     },
     "/api/compliance/auditors" : {
       "get" : {
-        "operationId" : "list_3",
+        "operationId" : "list_4",
         "responses" : {
           "200" : {
             "content" : {
@@ -521,9 +692,290 @@
         "tags" : [ "auditor-controller" ]
       }
     },
+    "/api/compliance/audits" : {
+      "get" : {
+        "operationId" : "list_1",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "SCHEDULED", "IN_PROGRESS", "CLOSED", "CANCELLED" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "supplierId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PagedModelAuditResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "audit-controller" ]
+      },
+      "post" : {
+        "operationId" : "schedule",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ScheduleAuditRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AuditResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "audit-controller" ]
+      }
+    },
+    "/api/compliance/audits/{id}" : {
+      "get" : {
+        "operationId" : "get_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AuditResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "audit-controller" ]
+      }
+    },
+    "/api/compliance/audits/{id}/cancel" : {
+      "post" : {
+        "operationId" : "cancel",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CancelAuditRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AuditResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "audit-controller" ]
+      }
+    },
+    "/api/compliance/audits/{id}/close" : {
+      "post" : {
+        "operationId" : "close",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CloseAuditRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AuditResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "audit-controller" ]
+      }
+    },
+    "/api/compliance/audits/{id}/findings" : {
+      "post" : {
+        "operationId" : "addFinding",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AddFindingRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AuditResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "audit-controller" ]
+      }
+    },
+    "/api/compliance/audits/{id}/findings/{findingId}" : {
+      "delete" : {
+        "operationId" : "removeFinding",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "findingId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AuditResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "audit-controller" ]
+      }
+    },
+    "/api/compliance/audits/{id}/start" : {
+      "post" : {
+        "operationId" : "start",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AuditResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "audit-controller" ]
+      }
+    },
     "/api/compliance/rule-types" : {
       "get" : {
-        "operationId" : "list_2",
+        "operationId" : "list_3",
         "responses" : {
           "200" : {
             "content" : {
@@ -653,7 +1105,7 @@
     },
     "/api/compliance/yields" : {
       "get" : {
-        "operationId" : "list_1",
+        "operationId" : "list_2",
         "responses" : {
           "200" : {
             "content" : {

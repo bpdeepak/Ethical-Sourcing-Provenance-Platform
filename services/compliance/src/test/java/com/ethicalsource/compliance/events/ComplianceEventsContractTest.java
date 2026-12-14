@@ -3,10 +3,13 @@ package com.ethicalsource.compliance.events;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ethicalsource.compliance.alerts.events.AlertRaised;
+import com.ethicalsource.compliance.audits.events.AuditClosed;
+import com.ethicalsource.compliance.audits.events.AuditScheduled;
 import com.ethicalsource.compliance.rules.events.RuleViolated;
 import com.ethicalsource.contracts.ContractSchemas;
 import io.micrometer.tracing.Tracer;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -31,7 +34,11 @@ class ComplianceEventsContractTest {
                     Map.of("inputTotal", "100")),
             new RuleViolated(ID, AT, ID, ID, "CERTIFICATE_EXPIRING", "SUP-001", "LOW", false, null, Map.of()),
             new AlertRaised(ID, AT, ID, ID, "TRUST_SCORE_BELOW", "SUP-001", "MEDIUM", "Acme trust score fell below 50",
-                    ID));
+                    ID),
+            new AuditScheduled(ID, AT, ID, "SUP-001", null, "SMETA", ID.toString(), LocalDate.parse("2026-12-20")),
+            new AuditScheduled(ID, AT, ID, "SUP-001", ID.toString(), "SMETA", ID.toString(),
+                    LocalDate.parse("2026-12-20")),
+            new AuditClosed(ID, AT, ID, "SUP-001", "SMETA", "FAILED", 0, 1, 1));
 
     @Test
     void everyExternalizedEventMapsToAValidEnvelope() {
