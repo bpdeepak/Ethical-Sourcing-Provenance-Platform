@@ -1,9 +1,300 @@
 {
-  "components" : { },
+  "components" : {
+    "schemas" : {
+      "CreateRuleRequest" : {
+        "properties" : {
+          "name" : {
+            "maxLength" : 120,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "params" : {
+            "additionalProperties" : { },
+            "type" : "object"
+          },
+          "severity" : {
+            "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ],
+            "type" : "string"
+          },
+          "type" : {
+            "enum" : [ "YIELD_EXCEEDED", "TRUST_SCORE_BELOW", "SUPPLIER_BANNED", "CERTIFICATE_EXPIRING" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "name", "params", "severity", "type" ],
+        "type" : "object"
+      },
+      "RuleResponse" : {
+        "properties" : {
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "enabled" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "params" : {
+            "additionalProperties" : { },
+            "type" : "object"
+          },
+          "severity" : {
+            "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ],
+            "type" : "string"
+          },
+          "type" : {
+            "enum" : [ "YIELD_EXCEEDED", "TRUST_SCORE_BELOW", "SUPPLIER_BANNED", "CERTIFICATE_EXPIRING" ],
+            "type" : "string"
+          },
+          "updatedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "createdAt", "enabled", "id", "name", "params", "severity", "type", "updatedAt", "version" ],
+        "type" : "object"
+      },
+      "RuleTypeResponse" : {
+        "properties" : {
+          "affectsTrust" : {
+            "type" : "boolean"
+          },
+          "code" : {
+            "enum" : [ "YIELD_EXCEEDED", "TRUST_SCORE_BELOW", "SUPPLIER_BANNED", "CERTIFICATE_EXPIRING" ],
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "paramsSchema" : {
+            "additionalProperties" : { },
+            "type" : "object"
+          },
+          "trigger" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "affectsTrust", "code", "description", "paramsSchema", "trigger" ],
+        "type" : "object"
+      },
+      "UpdateRuleRequest" : {
+        "properties" : {
+          "enabled" : {
+            "type" : "boolean"
+          },
+          "name" : {
+            "maxLength" : 120,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "params" : {
+            "additionalProperties" : { },
+            "type" : "object"
+          },
+          "severity" : {
+            "enum" : [ "LOW", "MEDIUM", "HIGH", "CRITICAL" ],
+            "type" : "string"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "enabled", "name", "params", "severity", "version" ],
+        "type" : "object"
+      },
+      "YieldResponse" : {
+        "properties" : {
+          "inputMaterial" : {
+            "type" : "string"
+          },
+          "inputUnit" : {
+            "type" : "string"
+          },
+          "maxYield" : {
+            "type" : "number"
+          },
+          "minYield" : {
+            "type" : "number"
+          },
+          "outputMaterial" : {
+            "type" : "string"
+          },
+          "outputUnit" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "inputMaterial", "inputUnit", "maxYield", "minYield", "outputMaterial", "outputUnit" ],
+        "type" : "object"
+      }
+    }
+  },
   "info" : {
     "title" : "OpenAPI definition",
     "version" : "v0"
   },
   "openapi" : "3.1.0",
-  "paths" : { }
+  "paths" : {
+    "/api/compliance/rule-types" : {
+      "get" : {
+        "operationId" : "list_2",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/RuleTypeResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "rule-type-controller" ]
+      }
+    },
+    "/api/compliance/rules" : {
+      "get" : {
+        "operationId" : "list",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/RuleResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "rule-controller" ]
+      },
+      "post" : {
+        "operationId" : "create",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateRuleRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RuleResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "rule-controller" ]
+      }
+    },
+    "/api/compliance/rules/{id}" : {
+      "get" : {
+        "operationId" : "get",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RuleResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "rule-controller" ]
+      },
+      "put" : {
+        "operationId" : "update",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpdateRuleRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RuleResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "rule-controller" ]
+      }
+    },
+    "/api/compliance/yields" : {
+      "get" : {
+        "operationId" : "list_1",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/YieldResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "yield-controller" ]
+      }
+    }
+  }
 }

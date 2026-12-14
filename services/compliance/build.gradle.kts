@@ -17,6 +17,7 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-security-oauth2-client")
     implementation(libs.springdoc.webmvc.api)
     runtimeOnly("org.postgresql:postgresql")
+    compileOnly("org.postgresql:postgresql") // PGobject in the jsonb converter
     compileOnly("org.jspecify:jspecify")
 
     testImplementation(testFixtures(project(":libs:platform-starter")))
