@@ -6,6 +6,8 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.oauth2.core.OAuth2AuthorizationException;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClientException;
@@ -14,6 +16,7 @@ import org.springframework.web.client.RestClientException;
 @Service
 public class AuditorDirectory {
 
+    private static final Logger log = LoggerFactory.getLogger(AuditorDirectory.class);
     private static final String ROLE = "auditor";
     private static final int PAGE_SIZE = 100;
     private static final Duration TTL = Duration.ofMinutes(5);
@@ -64,6 +67,8 @@ public class AuditorDirectory {
             snapshot = new Snapshot(loaded, clock.instant());
             return loaded;
         } catch (RestClientException | OAuth2AuthorizationException e) {
+            // Keep the cause visible: a 401/403 (secret or role) must be distinguishable from an outage.
+            log.warn("Keycloak auditor lookup failed", e);
             throw new DirectoryUnavailableException(e);
         }
     }
