@@ -41,7 +41,7 @@ class SupplierViewProjector {
         JsonNode p = event.payload();
         var at = event.occurredAt();
         switch (event.type()) {
-            case EventTypes.SUPPLIER_REGISTERED -> views.insertSupplier(text(p, "supplierId"), text(p, "name"), at);
+            case EventTypes.SUPPLIER_REGISTERED -> views.register(text(p, "supplierId"), text(p, "name"), at);
             case EventTypes.SUPPLIER_APPROVED, EventTypes.SUPPLIER_REINSTATED ->
                     views.setStatus(text(p, "supplierId"), "APPROVED", at);
             case EventTypes.SUPPLIER_REJECTED -> views.setStatus(text(p, "supplierId"), "REJECTED", at);

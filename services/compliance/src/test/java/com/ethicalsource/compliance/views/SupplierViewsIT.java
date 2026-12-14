@@ -163,6 +163,67 @@ class SupplierViewsIT extends ComplianceIT {
     }
 
     @Test
+    void sameInstantScoreAndBanApplyInEitherOrder() {
+        var at = T0.plusSeconds(1);
+        for (var order : List.of("SUP-109", "SUP-110")) {
+            registered(order, T0);
+            Runnable ban = () -> send(order, "supplier.SupplierBanned", UUID.randomUUID(), at,
+                    "{\"supplierId\":\"%s\",\"reason\":\"x\",\"automatic\":true}".formatted(order));
+            Runnable score = () -> trust(order, UUID.randomUUID(), at, 70, 35);
+            if (order.equals("SUP-109")) {
+                score.run();
+                ban.run();
+            } else {
+                ban.run();
+                score.run();
+            }
+        }
+
+        for (var sup : List.of("SUP-109", "SUP-110")) {
+            await().untilAsserted(() -> assertThat(views.supplier(sup)).hasValueSatisfying(v -> {
+                assertThat(v.status()).isEqualTo("BANNED");
+                assertThat(v.trustScore()).isEqualTo(35);
+            }));
+        }
+    }
+
+    @Test
+    void approvedBeforeRegisteredKeepsApprovedAndFillsTheName() {
+        var sup = "SUP-111";
+        approved(sup, T0.plusSeconds(1));
+        await().untilAsserted(() -> assertThat(views.supplier(sup)).hasValueSatisfying(v -> {
+            assertThat(v.status()).isEqualTo("APPROVED");
+            assertThat(v.name()).isNull();
+        }));
+
+        registered(sup, T0);
+
+        await().untilAsserted(() -> assertThat(views.supplier(sup)).hasValueSatisfying(v -> {
+            assertThat(v.name()).isEqualTo("Acme");
+            assertThat(v.status()).isEqualTo("APPROVED");
+            assertThat(v.trustScore()).isEqualTo(70);
+        }));
+    }
+
+    @Test
+    void expiredBeforeVerifiedStaysExpired() {
+        var sup = "SUP-112";
+        var cert = UUID.randomUUID();
+        send(sup, "supplier.CertificateExpired", UUID.randomUUID(), T0,
+                ("{\"certificateId\":\"%s\",\"supplierId\":\"%s\",\"standard\":\"GOTS\",\"validTo\":\"2027-01-01\"}")
+                        .formatted(cert, sup));
+        await().untilAsserted(() -> assertThat(jdbc.sql("SELECT status FROM certificate_view").query(String.class).list())
+                .containsExactly("EXPIRED"));
+
+        send(sup, "supplier.CertificateVerified", UUID.randomUUID(), T0.plusSeconds(1), certificateVerified(cert, sup));
+
+        await().untilAsserted(() -> assertThat(jdbc.sql("SELECT materials FROM certificate_view")
+                .query((rs, n) -> List.of((String[]) rs.getArray(1).getArray())).list())
+                .containsExactly(List.of("COTTON", "LINEN")));
+        assertThat(jdbc.sql("SELECT status FROM certificate_view").query(String.class).list()).containsExactly("EXPIRED");
+    }
+
+    @Test
     void publishesASpringEventForEachNewEventOnly() {
         var sup = "SUP-108";
         var id = UUID.randomUUID();

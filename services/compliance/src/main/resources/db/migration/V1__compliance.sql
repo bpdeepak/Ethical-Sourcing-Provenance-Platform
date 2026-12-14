@@ -72,12 +72,15 @@ CREATE TABLE finding (
 );
 CREATE INDEX finding_by_audit ON finding (audit_id);
 
+-- Status and score carry their own event time so events of different kinds cannot block each other;
+-- a row may exist before Registered arrives (name null, defaults until the first event of each kind)
 CREATE TABLE supplier_view (
-    supplier_id   text PRIMARY KEY,
-    name          text        NOT NULL,
-    status        text        NOT NULL,
-    trust_score   int,
-    last_event_at timestamptz NOT NULL
+    supplier_id     text PRIMARY KEY,
+    name            text,
+    status          text        NOT NULL DEFAULT 'PENDING',
+    trust_score     int         NOT NULL DEFAULT 70,
+    status_event_at timestamptz NOT NULL DEFAULT 'epoch',
+    score_event_at  timestamptz NOT NULL DEFAULT 'epoch'
 );
 
 CREATE TABLE certificate_view (
