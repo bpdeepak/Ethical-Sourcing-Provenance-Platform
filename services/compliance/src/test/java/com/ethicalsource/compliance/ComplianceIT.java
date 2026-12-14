@@ -72,9 +72,9 @@ public abstract class ComplianceIT {
         registry.add("spring.datasource.username", POSTGRES::getUsername);
         registry.add("spring.datasource.password", POSTGRES::getPassword);
         registry.add("spring.kafka.bootstrap-servers", KAFKA::getBootstrapServers);
-        registry.add("esp.keycloak.admin-url", () -> "http://%s:%d".formatted(KEYCLOAK.getHost(), KEYCLOAK.getMappedPort(8080)));
+        registry.add("esp.keycloak.admin-url", ComplianceIT::keycloakUrl);
         registry.add("spring.security.oauth2.client.provider.esp.token-uri",
-                () -> WIREMOCK.baseUrl() + "/realms/esp/protocol/openid-connect/token");
+                () -> keycloakUrl() + "/realms/esp/protocol/openid-connect/token");
         registry.add("spring.security.oauth2.client.registration.esp-compliance.client-secret", () -> "test-secret");
     }
 
@@ -138,6 +138,10 @@ public abstract class ComplianceIT {
         });
     }
 
+    private static String keycloakUrl() {
+        return "http://%s:%d".formatted(KEYCLOAK.getHost(), KEYCLOAK.getMappedPort(8080));
+    }
+
     private static GenericContainer<?> keycloak() {
         var realm = Path.of("../../deploy/keycloak/realm-esp.json").toAbsolutePath().normalize();
         if (!Files.isRegularFile(realm)) {
@@ -145,8 +149,9 @@ public abstract class ComplianceIT {
         }
         return new GenericContainer<>("quay.io/keycloak/keycloak:26.8.2")
                 .withCopyFileToContainer(MountableFile.forHostPath(realm), "/opt/keycloak/data/import/realm-esp.json")
-                // Every ${...} secret the realm file references; add COMPLIANCE_CLIENT_SECRET with the esp-compliance client
+                // Every ${...} secret the realm file references
                 .withEnv("PROVENANCE_CLIENT_SECRET", "test-secret")
+                .withEnv("COMPLIANCE_CLIENT_SECRET", "test-secret")
                 .withEnv("KC_BOOTSTRAP_ADMIN_USERNAME", "admin")
                 .withEnv("KC_BOOTSTRAP_ADMIN_PASSWORD", "admin")
                 .withCommand("start-dev", "--import-realm")

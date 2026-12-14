@@ -70,6 +70,21 @@
         "required" : [ "id", "raisedAt", "ruleId", "ruleType", "severity", "status", "supplierId", "title", "updatedAt", "version" ],
         "type" : "object"
       },
+      "Auditor" : {
+        "properties" : {
+          "displayName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string"
+          },
+          "username" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "displayName", "id", "username" ],
+        "type" : "object"
+      },
       "CreateRuleRequest" : {
         "properties" : {
           "name" : {
@@ -286,7 +301,7 @@
   "paths" : {
     "/api/compliance/alerts" : {
       "get" : {
-        "operationId" : "list_3",
+        "operationId" : "list_4",
         "parameters" : [ {
           "in" : "query",
           "name" : "status",
@@ -483,6 +498,27 @@
           }
         },
         "tags" : [ "alert-controller" ]
+      }
+    },
+    "/api/compliance/auditors" : {
+      "get" : {
+        "operationId" : "list_3",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Auditor"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "auditor-controller" ]
       }
     },
     "/api/compliance/rule-types" : {
