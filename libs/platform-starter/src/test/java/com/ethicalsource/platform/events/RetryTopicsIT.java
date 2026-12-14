@@ -61,8 +61,9 @@ class RetryTopicsIT {
 
         await().atMost(Duration.ofSeconds(60)).until(() -> dlt.contains("poison"));
         assertThat(deliveries.get()).isEqualTo(1);
-        assertThat(meters.get("esp.events.dead_lettered")
-                .tags("topic", TOPIC, "group", "g1", "type", "unknown").counter().count()).isEqualTo(1.0);
+        await().atMost(Duration.ofSeconds(30)).untilAsserted(() -> assertThat(meters.find("esp.events.dead_lettered")
+                .tags("topic", TOPIC, "group", "g1", "type", "unknown").counter())
+                .isNotNull().extracting(c -> c.count()).isEqualTo(1.0));
     }
 
     @Test
