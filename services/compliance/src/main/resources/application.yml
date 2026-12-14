@@ -52,6 +52,9 @@ namastack:
       schema-initialization:
         enabled: false
 esp:
+  compliance:
+    expiry-scan:
+      cron: ${ESP_EXPIRY_SCAN_CRON:0 0 6 * * *}
   keycloak:
     admin-url: ${KEYCLOAK_ADMIN_URL:http://keycloak:8080}
     realm: esp
