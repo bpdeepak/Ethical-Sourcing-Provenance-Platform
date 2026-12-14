@@ -1,0 +1,10 @@
+{
+  "eventId": "7f0c1d2e-3a4b-4c5d-8e6f-0123456789ab",
+  "type": "compliance.RuleViolated",
+  "version": 1,
+  "occurredAt": "2026-12-12T09:30:00Z",
+  "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
+  "producer": "compliance-service",
+  "subject": "SUP-001",
+  "payload": { "violationId": "4e3a9efa-ee2a-4e5a-8e8a-debb2eea7e1a", "ruleId": "5f4bafab-ff3b-4f6b-9f9b-efcc3ffb8f2b", "ruleType": "TRUST_SCORE_BELOW", "supplierId": "SUP-001", "severity": "HIGH", "affectsTrust": true, "sourceEventId": "7f0c1d2e-3a4b-4c5d-8e6f-0123456789ab", "evidence": { "newScore": 35 } }
+}

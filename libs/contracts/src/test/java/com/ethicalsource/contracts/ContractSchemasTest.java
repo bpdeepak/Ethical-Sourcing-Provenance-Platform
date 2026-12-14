@@ -178,6 +178,31 @@ class ContractSchemasTest {
     }
 
     @Test
+    void unknownAuditOutcomeIsRejected() throws IOException {
+        ObjectNode envelope = (ObjectNode) read("AuditClosed");
+        ((ObjectNode) envelope.get("payload")).put("outcome", "MAYBE");
+
+        assertThat(ContractSchemas.validate("compliance.AuditClosed", 1, envelope)).isNotEmpty();
+    }
+
+    @Test
+    void negativeCriticalFindingsAreRejected() throws IOException {
+        ObjectNode envelope = (ObjectNode) read("AuditClosed");
+        ((ObjectNode) envelope.get("payload").get("findings")).put("critical", -1);
+
+        assertThat(ContractSchemas.validate("compliance.AuditClosed", 1, envelope)).isNotEmpty();
+    }
+
+    @Test
+    void ruleViolatedWithoutAffectsTrustIsRejected() throws IOException {
+        ObjectNode envelope = (ObjectNode) read("RuleViolated");
+        ((ObjectNode) envelope.get("payload")).remove("affectsTrust");
+
+        assertThat(ContractSchemas.validate("compliance.RuleViolated", 1, envelope))
+                .anyMatch(e -> e.contains("affectsTrust"));
+    }
+
+    @Test
     void everyEventTypeConstantHasASchemaFile() {
         assertThat(eventTypes()).isNotEmpty().allSatisfy(type ->
                 assertThat(getClass().getResource("/schemas/" + type + ".v1.json"))

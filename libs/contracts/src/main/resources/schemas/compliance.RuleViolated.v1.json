@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RuleViolated v1 payload",
+  "type": "object",
+  "required": ["violationId", "ruleId", "ruleType", "supplierId", "severity", "affectsTrust", "sourceEventId", "evidence"],
+  "additionalProperties": false,
+  "properties": {
+    "violationId": { "type": "string", "format": "uuid" },
+    "ruleId": { "type": "string", "format": "uuid" },
+    "ruleType": { "enum": ["YIELD_EXCEEDED", "TRUST_SCORE_BELOW", "SUPPLIER_BANNED", "CERTIFICATE_EXPIRING"] },
+    "supplierId": { "type": "string", "pattern": "^SUP-[0-9]{3,}$" },
+    "severity": { "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"] },
+    "affectsTrust": { "type": "boolean" },
+    "sourceEventId": { "type": ["string", "null"], "format": "uuid" },
+    "evidence": { "type": "object" }
+  }
+}

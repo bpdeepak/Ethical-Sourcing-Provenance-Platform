@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AlertRaised v1 payload",
+  "type": "object",
+  "required": ["alertId", "ruleId", "ruleType", "supplierId", "severity", "title", "violationId"],
+  "additionalProperties": false,
+  "properties": {
+    "alertId": { "type": "string", "format": "uuid" },
+    "ruleId": { "type": "string", "format": "uuid" },
+    "ruleType": { "enum": ["YIELD_EXCEEDED", "TRUST_SCORE_BELOW", "SUPPLIER_BANNED", "CERTIFICATE_EXPIRING"] },
+    "supplierId": { "type": "string", "pattern": "^SUP-[0-9]{3,}$" },
+    "severity": { "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"] },
+    "title": { "type": "string", "minLength": 1 },
+    "violationId": { "type": "string", "format": "uuid" }
+  }
+}
