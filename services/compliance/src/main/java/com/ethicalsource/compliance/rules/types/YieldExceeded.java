@@ -3,6 +3,7 @@ package com.ethicalsource.compliance.rules.types;
 import com.ethicalsource.compliance.rules.MassBalance;
 import com.ethicalsource.compliance.rules.MassBalance.Exceeded;
 import com.ethicalsource.compliance.rules.MassBalance.Line;
+import com.ethicalsource.compliance.rules.MassBalance.NotApplicable;
 import com.ethicalsource.compliance.rules.RuleContext;
 import com.ethicalsource.compliance.rules.RuleContext.LedgerTransform;
 import com.ethicalsource.compliance.rules.RuleHit;
@@ -10,6 +11,8 @@ import com.ethicalsource.compliance.rules.RuleType;
 import com.ethicalsource.compliance.rules.RuleTypeCode;
 import com.ethicalsource.compliance.rules.YieldReferences;
 import jakarta.validation.constraints.DecimalMax;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import jakarta.validation.constraints.DecimalMin;
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -17,6 +20,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Supplier;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
 
@@ -36,8 +40,16 @@ public class YieldExceeded implements RuleType<YieldExceeded.YieldParams> {
     // A supplier of references keeps evaluate free of database access; the bean wiring reads the table.
     private final Supplier<YieldReferences> references;
 
+    private final MeterRegistry meters;
+
     public YieldExceeded(Supplier<YieldReferences> references) {
+        this(references, new SimpleMeterRegistry());
+    }
+
+    @Autowired
+    public YieldExceeded(Supplier<YieldReferences> references, MeterRegistry meters) {
         this.references = references;
+        this.meters = meters;
     }
 
     @Override
@@ -92,7 +104,12 @@ public class YieldExceeded implements RuleType<YieldExceeded.YieldParams> {
                 default -> { }
             }
         }
-        if (!(MassBalance.check(inputs, outputs, references.get(), params.tolerancePercent()) instanceof Exceeded e)) {
+        var result = MassBalance.check(inputs, outputs, references.get(), params.tolerancePercent());
+        if (result instanceof NotApplicable) {
+            // A silent skip would hide missing reference data from operators
+            meters.counter("esp.rules.not_applicable", "rule_type", code().name()).increment();
+        }
+        if (!(result instanceof Exceeded e)) {
             return Optional.empty();
         }
         var supplierId = payload.path("actorSupplierId").asString(t.event().subject());

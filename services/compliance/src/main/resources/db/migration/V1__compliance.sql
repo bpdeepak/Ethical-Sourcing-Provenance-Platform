@@ -16,11 +16,13 @@ CREATE TABLE rule_violation (
     rule_version    bigint      NOT NULL,
     params_snapshot jsonb       NOT NULL,
     supplier_id     text        NOT NULL,
-    source_event_id uuid        NOT NULL,
+    source_event_id uuid,
     dedupe_key      text        NOT NULL,
     evidence        jsonb       NOT NULL DEFAULT '{}',
     affects_trust   boolean     NOT NULL,
-    occurred_at     timestamptz NOT NULL
+    occurred_at     timestamptz NOT NULL,
+    -- the live alert this violation raised or joined; set right after insert, so no FK ordering issue
+    alert_id        uuid
 );
 CREATE INDEX rule_violation_by_supplier ON rule_violation (supplier_id, occurred_at DESC);
 
@@ -41,6 +43,8 @@ CREATE TABLE alert (
 );
 -- At most one live alert per rule and subject, enforced by the database across replicas
 CREATE UNIQUE INDEX alert_live_key ON alert (rule_id, dedupe_key) WHERE status IN ('OPEN', 'ACKNOWLEDGED');
+ALTER TABLE rule_violation ADD CONSTRAINT rule_violation_alert_fk FOREIGN KEY (alert_id) REFERENCES alert (id);
+CREATE INDEX rule_violation_by_alert ON rule_violation (alert_id);
 CREATE INDEX alert_by_status ON alert (status, raised_at DESC);
 
 CREATE TABLE audit (
