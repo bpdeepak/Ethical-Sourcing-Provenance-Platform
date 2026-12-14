@@ -40,7 +40,7 @@ class MassBalanceTest {
         assertThat(MassBalance.check(inputs, List.of(line("YARN", "99", "kg")), refs, FIVE_PERCENT))
                 .isInstanceOf(Within.class);
         assertThat(MassBalance.check(inputs, List.of(line("YARN", "100", "kg")), refs, FIVE_PERCENT))
-                .isEqualTo(new Exceeded(new BigDecimal("100"), new BigDecimal("100"), new BigDecimal("0.95")));
+                .isEqualTo(new Exceeded(new BigDecimal("100"), new BigDecimal("100"), new BigDecimal("0.95"), "YARN", "kg", "kg"));
     }
 
     @Test
@@ -107,5 +107,15 @@ class MassBalanceTest {
                 FIVE_PERCENT)).isInstanceOf(Within.class);
         assertThat(MassBalance.check(inputs, List.of(line("YARN", "90", "kg"), line("COTTON", "15.5", "kg")), refs,
                 FIVE_PERCENT)).isInstanceOf(Exceeded.class);
+    }
+
+    @Test
+    void leftoverRowDoesNotLiftTheLimitOfTheRealProduct() {
+        var inputs = List.of(line("COTTON", "100", "kg"));
+
+        assertThat(MassBalance.check(inputs, List.of(line("YARN", "104", "kg"), line("COTTON", "1", "kg")), refs,
+                FIVE_PERCENT)).isInstanceOfSatisfying(Exceeded.class, e -> assertThat(e.material()).isEqualTo("YARN"));
+        assertThat(MassBalance.check(inputs, List.of(line("YARN", "95", "kg"), line("COTTON", "5", "kg")), refs,
+                FIVE_PERCENT)).isInstanceOf(Within.class);
     }
 }

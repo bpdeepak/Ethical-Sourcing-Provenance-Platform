@@ -13,7 +13,7 @@ import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import java.math.BigDecimal;
 import java.util.ArrayList;
-import java.util.List;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Supplier;
@@ -96,10 +96,17 @@ public class YieldExceeded implements RuleType<YieldExceeded.YieldParams> {
             return Optional.empty();
         }
         var supplierId = payload.path("actorSupplierId").asString(t.event().subject());
+        var evidence = new LinkedHashMap<String, Object>();
+        evidence.put("inputTotal", e.inputTotal().toPlainString());
+        evidence.put("outputTotal", e.outputTotal().toPlainString());
+        evidence.put("inputUnit", e.inputUnit());
+        evidence.put("outputUnit", e.outputUnit());
+        evidence.put("maxYield", e.maxYield().toPlainString());
+        evidence.put("tolerancePercent", params.tolerancePercent().toPlainString());
+        if (e.material() != null) {
+            evidence.put("material", e.material());
+        }
         return Optional.of(new RuleHit(supplierId, t.event().eventId().toString(),
-                "Output of " + supplierId + " exceeds the reference yield",
-                Map.of("inputTotal", e.inputTotal().toPlainString(), "outputTotal", e.outputTotal().toPlainString(),
-                        "maxYield", e.maxYield().toPlainString(),
-                        "tolerancePercent", params.tolerancePercent().toPlainString())));
+                "Output of " + supplierId + " exceeds the reference yield", evidence));
     }
 }
