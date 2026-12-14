@@ -55,15 +55,14 @@ public class Audit {
     }
 
     public void start(String byAuditorId, Instant now) {
+        requireAssigned(byAuditorId);
         requireStatus("start", AuditStatus.SCHEDULED);
-        if (!auditorId.equals(byAuditorId)) {
-            throw new NotFoundException("Audit " + id + " not found");
-        }
         move(AuditStatus.IN_PROGRESS, now);
     }
 
-    public void addFinding(UUID findingId, FindingCategory category, FindingSeverity severity, String description,
-            @Nullable String evidence, Instant now) {
+    public void addFinding(String byAuditorId, UUID findingId, FindingCategory category, FindingSeverity severity,
+            String description, @Nullable String evidence, Instant now) {
+        requireAssigned(byAuditorId);
         requireStatus("record a finding on", AuditStatus.IN_PROGRESS);
         if (findings.size() >= MAX_FINDINGS) {
             throw new UnprocessableException("validation-failed", "An audit holds at most " + MAX_FINDINGS + " findings");
@@ -72,7 +71,8 @@ public class Audit {
         updatedAt = now;
     }
 
-    public void removeFinding(UUID findingId, Instant now) {
+    public void removeFinding(String byAuditorId, UUID findingId, Instant now) {
+        requireAssigned(byAuditorId);
         requireStatus("remove a finding from", AuditStatus.IN_PROGRESS);
         if (!findings.removeIf(f -> f.id().equals(findingId))) {
             throw new NotFoundException("Finding " + findingId + " not found");
@@ -80,7 +80,8 @@ public class Audit {
         updatedAt = now;
     }
 
-    public void close(Outcome result, String closingSummary, Instant now) {
+    public void close(String byAuditorId, Outcome result, String closingSummary, Instant now) {
+        requireAssigned(byAuditorId);
         requireStatus("close", AuditStatus.IN_PROGRESS);
         if (result == Outcome.PASSED && count(FindingSeverity.CRITICAL) > 0) {
             throw new UnprocessableException("outcome-not-allowed", "An audit with a critical finding cannot pass");
@@ -98,6 +99,13 @@ public class Audit {
 
     public int count(FindingSeverity severity) {
         return (int) findings.stream().filter(f -> f.severity() == severity).count();
+    }
+
+    // 404 rather than 403 so another auditor cannot probe which audits exist
+    private void requireAssigned(String byAuditorId) {
+        if (!auditorId.equals(byAuditorId)) {
+            throw new NotFoundException("Audit " + id + " not found");
+        }
     }
 
     private void requireStatus(String action, AuditStatus... allowed) {

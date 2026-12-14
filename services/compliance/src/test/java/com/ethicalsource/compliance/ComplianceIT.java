@@ -109,6 +109,10 @@ public abstract class ComplianceIT {
         return token("auditor", sub, null);
     }
 
+    protected static RequestPostProcessor officerAndAuditor(String sub) {
+        return jwt().jwt(j -> j.subject(sub).claim("realm_access", Map.of("roles", List.of("officer", "auditor"))));
+    }
+
     protected static RequestPostProcessor supplier(String supplierId) {
         return token("supplier", "user-1", supplierId);
     }

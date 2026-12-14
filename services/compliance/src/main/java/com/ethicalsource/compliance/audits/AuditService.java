@@ -95,20 +95,20 @@ public class AuditService {
 
     @Transactional
     public AuditView addFinding(UUID id, CurrentUser user, NewFinding f) {
-        return act(id, user, a -> a.addFinding(UUID.randomUUID(), f.category(), f.severity(), f.description(),
+        return act(id, user, a -> a.addFinding(user.userId(), UUID.randomUUID(), f.category(), f.severity(), f.description(),
                 f.evidence(), clock.instant()));
     }
 
     @Transactional
     public AuditView removeFinding(UUID id, UUID findingId, CurrentUser user) {
-        return act(id, user, a -> a.removeFinding(findingId, clock.instant()));
+        return act(id, user, a -> a.removeFinding(user.userId(), findingId, clock.instant()));
     }
 
     @Transactional
     public AuditView close(UUID id, CurrentUser user, Outcome outcome, String summary) {
         return act(id, user, a -> {
             var now = clock.instant();
-            a.close(outcome, summary, now);
+            a.close(user.userId(), outcome, summary, now);
             publisher.publishEvent(new AuditClosed(UUID.randomUUID(), now, a.id(), a.supplierId(), a.standard(),
                     outcome.name(), a.count(FindingSeverity.MINOR), a.count(FindingSeverity.MAJOR),
                     a.count(FindingSeverity.CRITICAL)));

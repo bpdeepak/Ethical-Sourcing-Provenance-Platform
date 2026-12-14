@@ -55,4 +55,19 @@ class AuditVisibilityIT extends AuditIT {
                 .andExpect(jsonPath("$.content.length()").value(1))
                 .andExpect(jsonPath("$.content[0].id").value(started));
     }
+
+    @Test
+    void officerWhoIsAlsoAnAuditorCannotActOnSomeoneElsesAudit() throws Exception {
+        supplierView("SUP-002", "APPROVED");
+        var id = schedule("SUP-002");
+        mvc.perform(post(AUDITS + "/" + id + "/start").with(auditor(auditorId()))).andExpect(status().isOk());
+        var dual = officerAndAuditor("someone-else");
+        var url = AUDITS + "/" + id;
+
+        mvc.perform(post(url + "/findings").with(dual).contentType(MediaType.APPLICATION_JSON).content(FINDING))
+                .andExpect(status().isNotFound());
+        mvc.perform(post(url + "/close").with(dual).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"outcome\":\"FAILED\",\"summary\":\"s\"}"))
+                .andExpect(status().isNotFound());
+    }
 }
