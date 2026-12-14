@@ -1,2 +1,3 @@
 com.ethicalsource.platform.security.PlatformSecurityAutoConfiguration
 com.ethicalsource.platform.web.PlatformWebAutoConfiguration
+com.ethicalsource.platform.events.PlatformEventsAutoConfiguration
