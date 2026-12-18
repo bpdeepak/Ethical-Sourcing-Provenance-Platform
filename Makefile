@@ -10,7 +10,7 @@ tools:
 
 # Exercises the macOS branch of tools.sh on this machine, Linux included, by faking uname
 tools-check:
-	./scripts/tools-check.sh
+	bash ./scripts/tools-check.sh
 
 test:
 	./gradlew check
