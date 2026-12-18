@@ -58,6 +58,14 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  # The macOS branch of scripts/tools.sh, run on Linux with a faked uname
+  tools:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - run: make tools-check
+
   compose-smoke:
     needs: [build, frontend]
     runs-on: ubuntu-latest
