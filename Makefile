@@ -3,10 +3,14 @@ CHART_FLAGS := $(shell ./scripts/chart-flags.sh)
 # Put pinned CLI tools (.tools/bin) first on PATH for every recipe
 export PATH := $(CURDIR)/.tools/bin:$(PATH)
 
-.PHONY: tools test infra-up up up-full smoke logs down token kind-up kind-deploy kind-smoke kind-down dev chart-check seed frontend-dev
+.PHONY: tools tools-check test infra-up up up-full smoke logs down token kind-up kind-deploy kind-smoke kind-down dev chart-check seed frontend-dev
 
 tools:
 	./scripts/tools.sh
+
+# Exercises the macOS branch of tools.sh on this machine, Linux included, by faking uname
+tools-check:
+	./scripts/tools-check.sh
 
 test:
 	./gradlew check
