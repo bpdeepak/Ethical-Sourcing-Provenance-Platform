@@ -39,7 +39,8 @@ and all ML and LLM features are planned for phases 2 to 8.
 The CI workflow files are committed but have not run on GitHub yet, so there are no badges and
 no claim that they pass. Verified locally on Linux x86_64: `./gradlew check`, the Compose stack with `smoke.sh`
 (through a scratch env file, not `make up`), `make chart-check`, and `make kind-deploy` with `make kind-smoke`.
-Not verified in this round: `make up-full`, `make dev` (Tilt), and anything on macOS. The frontend on kind
+Not verified in this round: `make up-full`, `make dev` (Tilt), and anything on macOS apart from the tool
+bootstrap, whose macOS branch `make tools-check` exercises on Linux. The frontend on kind
 (Envoy splitting `/` and `/api`) was checked by rendering the chart only: the kind smoke could not run on the
 development machine in phase 2c because the host's inotify limit crashed kube-proxy.
 
@@ -176,7 +177,9 @@ Things a new user may trip over:
 
 Needs Docker and `make tools`, which downloads pinned, checksum-verified `kind`, `kubectl`,
 `helm`, `tilt` and `kubeconform` into `.tools/bin` (nothing is installed globally).
-`scripts/tools.sh` supports Linux x86_64 and macOS arm64; the macOS path is untested.
+`scripts/tools.sh` supports Linux x86_64 and macOS arm64. `make tools-check` runs the macOS branch on
+Linux by faking `uname`, so its release URLs, checksums and archive layouts are checked in CI; the BSD
+`tar`, `install` and `shasum` a real Mac would use are not.
 
 ```bash
 make tools
