@@ -3,7 +3,7 @@ spring-boot = "4.2.0"
 spring-cloud = "2026.0.0"
 testcontainers = "2.0.5"
 # standalone shades Jetty, so it cannot clash with the app's Jetty 12
-wiremock = "3.13.2"
+wiremock = "3.13.3"
 testcontainers-keycloak = "4.4.1"
 bucket4j = "8.23.0"
 json-schema-validator = "3.0.9"
