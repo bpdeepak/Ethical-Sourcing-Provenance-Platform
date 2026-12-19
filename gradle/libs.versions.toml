@@ -7,7 +7,7 @@ wiremock = "3.13.2"
 testcontainers-keycloak = "4.4.1"
 bucket4j = "8.23.0"
 json-schema-validator = "3.0.9"
-springdoc = "3.2.1"
+springdoc = "3.3.0"
 spring-modulith = "2.2.0"
 
 [libraries]
