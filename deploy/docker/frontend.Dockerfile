@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # Build: docker build -f deploy/docker/frontend.Dockerfile -t esp/frontend:latest .
-FROM node:24-alpine AS build
+FROM node:25-alpine AS build
 WORKDIR /src
 COPY frontend/package.json frontend/package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci
