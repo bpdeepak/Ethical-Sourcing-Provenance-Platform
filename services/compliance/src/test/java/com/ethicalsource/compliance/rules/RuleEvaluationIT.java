@@ -109,6 +109,25 @@ class RuleEvaluationIT extends ComplianceIT {
                 .isEqualTo("Output exceeds expected yield on YARN transform");
     }
 
+    // the demo seed weaves 900 kg of yarn into 2000 m
+    @Test
+    void demoWeaveRaisesNoViolation() {
+        var sup = "SUP-209";
+        var eventId = UUID.randomUUID();
+        publish("provenance.events.v1", sup, """
+                {"eventId":"%s","type":"provenance.LedgerEventRecorded","version":1,"occurredAt":"%s",
+                 "producer":"provenance-service","subject":"%s","payload":{"eventId":"%s","ledgerType":"TRANSFORM",
+                 "actorSupplierId":"%s","siteId":"9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d","assets":[
+                 {"id":"11111111-1111-4111-8111-111111111111","role":"INPUT","material":"YARN","quantity":"900","unit":"kg"},
+                 {"id":"33333333-3333-4333-8333-333333333333","role":"OUTPUT","material":"FABRIC","quantity":"2000","unit":"m"}],
+                 "hash":"a3f1c2d4e5b60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90","prevHashes":[]}}"""
+                .formatted(eventId, T0, sup, eventId, sup));
+
+        awaitProcessed("provenance-events", eventId);
+
+        assertThat(count("rule_violation", sup)).isZero();
+    }
+
     @Test
     void redeliveryChangesNothing() {
         var sup = "SUP-202";
