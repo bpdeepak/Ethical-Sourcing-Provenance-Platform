@@ -23,7 +23,7 @@ class ActionController {
     }
 
     @GetMapping
-    PagedModel<ActionResponse> list(CurrentUser user,
+    PagedModel<ActionResponse> listActions(CurrentUser user,
             @RequestParam(required = false) @Nullable String actorId,
             @RequestParam(required = false) @Nullable String action,
             @RequestParam(required = false) @Nullable String subjectType,

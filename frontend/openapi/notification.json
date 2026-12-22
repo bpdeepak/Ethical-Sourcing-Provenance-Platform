@@ -188,7 +188,7 @@
   "paths" : {
     "/api/actions" : {
       "get" : {
-        "operationId" : "list_1",
+        "operationId" : "listActions",
         "parameters" : [ {
           "in" : "query",
           "name" : "actorId",

@@ -7,8 +7,8 @@ spring:
   flyway:
     enabled: true
   mail:
-    host: ${ESP_SMTP_HOST:mailpit}
-    port: ${ESP_SMTP_PORT:1025}
+    host: mailpit
+    port: 1025
     # The defaults wait forever, and one hung server would stall the worker
     properties:
       "[mail.smtp.connectiontimeout]": ${ESP_SMTP_TIMEOUT_MS:5000}
@@ -61,10 +61,10 @@ esp:
     admin-url: ${KEYCLOAK_ADMIN_URL:http://keycloak:8080}
     realm: esp
   security:
-    public-paths: /api/notification/v3/api-docs/**
+    public-paths: /api/notifications/v3/api-docs/**
 springdoc:
   api-docs:
-    path: /api/notification/v3/api-docs
+    path: /api/notifications/v3/api-docs
 management:
   endpoints:
     web:

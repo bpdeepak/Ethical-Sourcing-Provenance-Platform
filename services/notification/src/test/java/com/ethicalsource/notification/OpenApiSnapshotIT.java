@@ -10,7 +10,7 @@ class OpenApiSnapshotIT extends NotificationIT {
 
     @Test
     void openApiSnapshotIsCurrent() throws Exception {
-        var docs = mvc.perform(get("/api/notification/v3/api-docs"))
+        var docs = mvc.perform(get("/api/notifications/v3/api-docs"))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
 
