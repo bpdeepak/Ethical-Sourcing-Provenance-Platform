@@ -3,6 +3,7 @@ package com.ethicalsource.notification.inbox;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
@@ -27,7 +28,8 @@ class NotificationStore {
     @Transactional
     Optional<UUID> add(NewNotification n) {
         var id = UUID.randomUUID();
-        var now = clock.instant();
+        // milliseconds, so a client's date type cannot shorten createdAt and miss the row in read-all
+        var now = clock.instant().truncatedTo(ChronoUnit.MILLIS);
         int added = jdbc.sql("""
                 INSERT INTO notification (id, source_event_id, audience_type, audience_key, kind, severity, title,
                         body, subject_type, subject_id, supplier_id, occurred_at, created_at)
