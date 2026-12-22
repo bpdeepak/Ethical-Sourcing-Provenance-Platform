@@ -59,9 +59,11 @@ public class AuditorDirectory {
         try {
             var all = new ArrayList<Auditor>();
             List<KeycloakAdminClient.KeycloakUser> page;
+            var first = 0;
             do {
-                page = client.usersWithRole(props.realm(), ROLE, all.size(), PAGE_SIZE);
-                page.stream().map(AuditorDirectory::toAuditor).forEach(all::add);
+                page = client.usersWithRole(props.realm(), ROLE, first, PAGE_SIZE);
+                page.stream().filter(KeycloakAdminClient.KeycloakUser::enabled).map(AuditorDirectory::toAuditor).forEach(all::add);
+                first += PAGE_SIZE;
             } while (page.size() == PAGE_SIZE);
             var loaded = List.copyOf(all);
             snapshot = new Snapshot(loaded, clock.instant());

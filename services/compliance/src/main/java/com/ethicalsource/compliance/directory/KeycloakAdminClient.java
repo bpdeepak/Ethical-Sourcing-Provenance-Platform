@@ -14,5 +14,5 @@ interface KeycloakAdminClient {
     List<KeycloakUser> usersWithRole(@PathVariable("realm") String realm, @PathVariable("role") String role,
             @RequestParam("first") int first, @RequestParam("max") int max);
 
-    record KeycloakUser(String id, String username, String firstName, String lastName) {}
+    record KeycloakUser(String id, String username, boolean enabled, String firstName, String lastName) {}
 }

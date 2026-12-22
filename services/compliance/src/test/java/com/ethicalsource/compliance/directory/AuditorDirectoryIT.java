@@ -1,6 +1,8 @@
 package com.ethicalsource.compliance.directory;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
+import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
+import static com.github.tomakehurst.wiremock.client.WireMock.okJson;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -11,7 +13,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.ethicalsource.compliance.ComplianceIT;
 import com.ethicalsource.platform.web.PlatformException;
+import java.util.List;
 import java.util.Map;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -50,10 +54,32 @@ class AuditorDirectoryIT extends ComplianceIT {
 
         assertThat(auditors).anySatisfy(a -> {
             assertThat(a.username()).isEqualTo("auditor@demo.esp");
-            assertThat(a.id()).isNotBlank();
+            // Audits store this id, so it must survive a re-created Keycloak
+            assertThat(a.id()).isEqualTo("a2000000-0000-4000-8000-000000000001");
             assertThat(a.displayName()).isEqualTo("Alex Auditor");
         });
         assertThat(auditors).noneMatch(a -> a.username().equals("officer@demo.esp"));
+    }
+
+    @Test
+    void disabledUsersAreLeftOutAndDoNotShiftTheNextPage() {
+        stubPage(0, IntStream.range(0, 100).mapToObj(i -> user("u-" + i, i != 7)).toList());
+        stubPage(100, List.of(user("u-100", true), user("u-101", false)));
+        endpoint.use(WIREMOCK.baseUrl());
+
+        assertThat(directory.list()).extracting(Auditor::id)
+                .hasSize(100).contains("u-100").doesNotContain("u-7", "u-101");
+        assertThatThrownBy(() -> directory.require("u-7")).isInstanceOf(NotAnAuditorException.class);
+    }
+
+    private static String user(String id, boolean enabled) {
+        return "{\"id\":\"%s\",\"username\":\"%s\",\"enabled\":%s}".formatted(id, id, enabled);
+    }
+
+    private static void stubPage(int first, List<String> users) {
+        WIREMOCK.stubFor(com.github.tomakehurst.wiremock.client.WireMock.get(urlPathEqualTo("/admin/realms/esp/roles/auditor/users"))
+                .withQueryParam("first", equalTo(String.valueOf(first)))
+                .willReturn(okJson("[" + String.join(",", users) + "]")));
     }
 
     @Test
