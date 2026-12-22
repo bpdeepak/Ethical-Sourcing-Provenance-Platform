@@ -11,13 +11,9 @@ import org.springframework.web.service.annotation.HttpExchange;
 @HttpExchange
 interface KeycloakUsersClient {
 
-    @GetExchange("/admin/realms/{realm}/roles/{role}/users")
-    List<KeycloakUser> usersWithRole(@PathVariable("realm") String realm, @PathVariable("role") String role,
-            @RequestParam("first") int first, @RequestParam("max") int max);
-
     // briefRepresentation=false, so the attributes come back to be compared
-    @GetExchange("/admin/realms/{realm}/users?enabled=true&exact=true&briefRepresentation=false")
-    List<KeycloakUser> usersByAttribute(@PathVariable("realm") String realm, @RequestParam("q") String query,
+    @GetExchange("/admin/realms/{realm}/roles/{role}/users?briefRepresentation=false")
+    List<KeycloakUser> usersWithRole(@PathVariable("realm") String realm, @PathVariable("role") String role,
             @RequestParam("first") int first, @RequestParam("max") int max);
 
     @GetExchange("/admin/realms/{realm}/users/{id}")

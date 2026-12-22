@@ -46,6 +46,14 @@ class RecipientDirectoryIT extends NotificationIT {
     }
 
     @Test
+    void aMatchingSupplierIdWithoutTheSupplierRoleIsNotMailed() {
+        createUser("no-role@demo.esp", "SUP-001", true, true);
+
+        assertThat(recipients.find(Audience.supplier("SUP-001"))).extracting(Recipient::email)
+                .containsExactly("supplier.cotton@demo.esp");
+    }
+
+    @Test
     void aSupplierWithMoreUsersThanOnePageIsReadInFull() {
         for (int i = 0; i < 101; i++) {
             createSupplier("page" + i + "@demo.esp", "SUP-777", true, true);
@@ -62,11 +70,20 @@ class RecipientDirectoryIT extends NotificationIT {
     }
 
     private void createSupplier(String email, String supplierId, boolean enabled, boolean verified) {
+        var id = createUser(email, supplierId, enabled, verified);
+        var role = admin().get().uri("/roles/supplier").retrieve().body(Map.class);
+        admin().post().uri("/users/{id}/role-mappings/realm", id).contentType(MediaType.APPLICATION_JSON)
+                .body(List.of(role)).retrieve().toBodilessEntity();
+    }
+
+    private String createUser(String email, String supplierId, boolean enabled, boolean verified) {
         var location = admin().post().uri("/users").contentType(MediaType.APPLICATION_JSON)
                 .body(Map.of("username", email, "email", email, "enabled", enabled, "emailVerified", verified,
                         "attributes", Map.of("supplier_id", List.of(supplierId))))
                 .retrieve().toBodilessEntity().getHeaders().getLocation();
-        created.add(location.getPath().substring(location.getPath().lastIndexOf('/') + 1));
+        var id = location.getPath().substring(location.getPath().lastIndexOf('/') + 1);
+        created.add(id);
+        return id;
     }
 
     private static RestClient admin() {

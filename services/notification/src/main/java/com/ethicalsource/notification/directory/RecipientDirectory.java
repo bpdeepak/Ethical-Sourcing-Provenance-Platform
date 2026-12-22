@@ -25,8 +25,8 @@ public class RecipientDirectory {
     public List<Recipient> find(Audience audience) {
         List<KeycloakUser> users = switch (audience.type()) {
             case OFFICER -> allPages((first, max) -> client.usersWithRole(realm, "officer", first, max));
-            case SUPPLIER -> allPages((first, max) ->
-                    client.usersByAttribute(realm, "supplier_id:" + audience.key(), first, max))
+            // The inbox needs the role as well, and listing it takes fewer calls than a role check per match
+            case SUPPLIER -> allPages((first, max) -> client.usersWithRole(realm, "supplier", first, max))
                     .stream().filter(u -> belongsTo(u, audience.key())).toList();
             case USER -> byId(audience.key());
         };
@@ -36,7 +36,6 @@ public class RecipientDirectory {
                 .toList();
     }
 
-    // Keycloak's search can match loosely
     private static boolean belongsTo(KeycloakUser user, String supplierId) {
         return user.attributes() != null
                 && user.attributes().getOrDefault("supplier_id", List.of()).contains(supplierId);
