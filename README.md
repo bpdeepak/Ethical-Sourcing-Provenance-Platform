@@ -179,7 +179,7 @@ Behaviours worth knowing:
 ### Upgrading from phase 2a
 
 Add `PROVENANCE_CLIENT_SECRET` to your `.env` (see `.env.example`); Compose refuses to start without it.
-Keycloak imports the realm only once, so an existing Keycloak must be re-created (`make down`, or a fresh
+Keycloak imports the realm only once, so an existing Keycloak must be re-created (`make down`, which deletes all data, or a fresh
 pod on kind) to get the `esp-provenance` client and the new demo suppliers.
 
 ### Upgrading from phase 2c
