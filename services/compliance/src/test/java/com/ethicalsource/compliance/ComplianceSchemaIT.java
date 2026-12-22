@@ -46,7 +46,7 @@ class ComplianceSchemaIT extends ComplianceIT {
 
     @Test
     void deletingAnAuditCascadesToItsFindings() {
-        var auditId = insertAudit("LABOUR");
+        var auditId = insertAudit("SA8000");
         jdbc.sql("""
                 INSERT INTO finding (id, audit_id, category, severity, description, recorded_at)
                 VALUES (:id, :audit, 'LABOUR', 'MAJOR', 'overtime', now())""")
@@ -66,6 +66,13 @@ class ComplianceSchemaIT extends ComplianceIT {
     @Test
     void ruleSeedIsRestoredAfterTheExtraRuleTest() {
         assertThat(jdbc.sql("SELECT count(*) FROM rule").query(Integer.class).single()).isEqualTo(4);
+    }
+
+    @Test
+    void indexesViolationsByRuleAndKey() {
+        var indexes = jdbc.sql("SELECT indexdef FROM pg_indexes WHERE tablename = 'rule_violation'")
+                .query(String.class).list();
+        assertThat(indexes).anySatisfy(i -> assertThat(i).endsWith("(rule_id, dedupe_key)"));
     }
 
     private UUID insertAudit(String standard) {

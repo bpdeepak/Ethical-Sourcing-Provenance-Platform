@@ -54,6 +54,29 @@ class EnvelopeParserTest {
     }
 
     @Test
+    void rejectsATombstone() {
+        assertThatThrownBy(() -> EnvelopeParser.parse(null)).isInstanceOf(PoisonEventException.class);
+    }
+
+    @Test
+    void rejectsATypeThatLeavesTheSchemaFolder() {
+        String json = VALID.replace("supplier.SupplierApproved", "../schemas/supplier.SupplierApproved");
+        assertThatThrownBy(() -> EnvelopeParser.parse(json)).isInstanceOf(PoisonEventException.class);
+        assertThat(EnvelopeParser.knows("../schemas/supplier.SupplierApproved", 1)).isFalse();
+    }
+
+    @Test
+    void rejectsABadTimestampOrId() {
+        // the last offset passes the schema's date-time format but java.time refuses it
+        for (String occurredAt : new String[] {"yesterday", "2026-12-12T09:30:00+23:00"}) {
+            String json = VALID.replace("2026-12-12T09:30:00Z", occurredAt);
+            assertThatThrownBy(() -> EnvelopeParser.parse(json)).isInstanceOf(PoisonEventException.class);
+        }
+        String badId = VALID.replace("7f0c1d2e-3a4b-4c5d-8e6f-0123456789ab", "not-a-uuid");
+        assertThatThrownBy(() -> EnvelopeParser.parse(badId)).isInstanceOf(PoisonEventException.class);
+    }
+
+    @Test
     void knowsOnlyShippedSchemas() {
         assertThat(EnvelopeParser.knows("supplier.SupplierApproved", 1)).isTrue();
         assertThat(EnvelopeParser.knows("supplier.SupplierApproved", 2)).isFalse();

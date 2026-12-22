@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -34,6 +35,17 @@ class AuditsApiIT extends AuditIT {
     }
 
     @Test
+    void standardsWithDigitsCanBeScheduled() throws Exception {
+        supplierView("SUP-001", "APPROVED");
+        var body = scheduleBody("SUP-001", auditorId(), LocalDate.now().plusDays(7)).replace("SMETA", "SA8000");
+
+        mvc.perform(post(AUDITS).with(officer()).contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isCreated());
+        await().untilAsserted(() -> assertThat(eventsOfType("compliance.AuditScheduled"))
+                .anySatisfy(e -> assertThat(e.get("payload").get("standard").asString()).isEqualTo("SA8000")));
+    }
+
+    @Test
     void unknownOrRejectedSupplierIsUnprocessable() throws Exception {
         supplierView("SUP-002", "REJECTED");
         for (var supplier : List.of("SUP-001", "SUP-002")) {
@@ -52,7 +64,7 @@ class AuditsApiIT extends AuditIT {
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.type").value(PROBLEM + "not-an-auditor"));
         mvc.perform(post(AUDITS).with(officer()).contentType(MediaType.APPLICATION_JSON)
-                .content(scheduleBody("SUP-001", auditorId(), LocalDate.now().minusDays(1))))
+                .content(scheduleBody("SUP-001", auditorId(), LocalDate.now(ZoneOffset.UTC).minusDays(1))))
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.type").value(PROBLEM + "validation-failed"));
     }

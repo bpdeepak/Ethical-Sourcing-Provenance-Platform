@@ -4,6 +4,7 @@ import com.ethicalsource.contracts.ContractSchemas;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.core.io.ClassPathResource;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
@@ -17,11 +18,14 @@ public final class EnvelopeParser {
 
     private EnvelopeParser() {}
 
-    public static IncomingEvent parse(String json) {
+    public static IncomingEvent parse(@Nullable String json) {
+        if (json == null) {
+            throw new PoisonEventException("Event has no value");
+        }
         JsonNode envelope;
         try {
             envelope = MAPPER.readTree(json);
-        } catch (JacksonException | NullPointerException e) {
+        } catch (JacksonException e) {
             throw new PoisonEventException("Event is not valid JSON", e);
         }
         if (envelope == null || !envelope.isObject()) {
@@ -32,23 +36,35 @@ public final class EnvelopeParser {
         if (type == null || !type.isString() || version == null || !version.isInt()) {
             throw new PoisonEventException("Event has no usable type/version");
         }
-        if (!knows(type.asString(), version.asInt())) {
-            throw new PoisonEventException("Unknown event " + type.asString() + " v" + version.asInt());
+        // a record that fails to parse once fails every time, so nothing here may look retryable
+        try {
+            return validated(envelope, type.asString(), version.asInt());
+        } catch (PoisonEventException e) {
+            throw e;
+        } catch (RuntimeException e) {
+            throw new PoisonEventException("Event cannot be read: " + e.getMessage(), e);
         }
-        List<String> errors = ContractSchemas.validate(type.asString(), version.asInt(), envelope);
+    }
+
+    private static IncomingEvent validated(JsonNode envelope, String type, int version) {
+        if (!knows(type, version)) {
+            throw new PoisonEventException("Unknown event " + type + " v" + version);
+        }
+        List<String> errors = ContractSchemas.validate(type, version, envelope);
         if (!errors.isEmpty()) {
             throw new PoisonEventException("Event violates its contract: " + String.join("; ", errors));
         }
         return new IncomingEvent(
                 UUID.fromString(envelope.get("eventId").asString()),
-                type.asString(),
-                version.asInt(),
+                type,
+                version,
                 Instant.parse(envelope.get("occurredAt").asString()),
                 envelope.get("subject").asString(),
                 envelope.get("payload"));
     }
 
     public static boolean knows(String type, int version) {
-        return new ClassPathResource("schemas/" + type + ".v" + version + ".json").exists();
+        // the type comes off the wire: a slash would reach outside the schema folder
+        return !type.contains("/") && new ClassPathResource("schemas/" + type + ".v" + version + ".json").exists();
     }
 }

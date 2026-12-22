@@ -389,7 +389,7 @@
             "type" : [ "string", "null" ]
           },
           "standard" : {
-            "pattern" : "^[A-Z][A-Z_]{1,31}$",
+            "pattern" : "^[A-Z][A-Z0-9_]{1,31}$",
             "type" : "string"
           },
           "supplierId" : {

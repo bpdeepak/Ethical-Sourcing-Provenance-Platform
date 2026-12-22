@@ -11,7 +11,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
-/** Daily scan that runs the certificate-expiry rules; alert dedupe keeps repeated runs and replicas safe. */
+/** Daily scan for the certificate-expiry rules; each rule and certificate is recorded once, so reruns and replicas are safe. */
 @Component
 public class CertificateExpiryScan {
 
