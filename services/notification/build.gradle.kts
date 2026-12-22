@@ -15,6 +15,8 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-security-oauth2-client")
     implementation(libs.springdoc.webmvc.api)
     runtimeOnly("org.postgresql:postgresql")
+    // LISTEN/NOTIFY needs the driver's own API
+    compileOnly("org.postgresql:postgresql")
     compileOnly("org.jspecify:jspecify")
     testCompileOnly("org.postgresql:postgresql")
 

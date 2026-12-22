@@ -42,9 +42,9 @@ import org.testcontainers.utility.MountableFile;
 import tools.jackson.databind.ObjectMapper;
 
 /** Base for notification ITs: one Postgres, Kafka, Keycloak, Mailpit and Spring context shared by every subclass. */
-@SpringBootTest(properties = {
-        "esp.security.issuer=http://localhost:8180/realms/esp",
-        "esp.security.jwk-set-uri=http://localhost:1/certs",
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
+        "esp.security.issuer=" + TestTokens.ISSUER,
+        "esp.stream.heartbeat=200ms",
         "ESP_OTEL_ENABLED=false"})
 @AutoConfigureMockMvc
 public abstract class NotificationIT {
@@ -71,6 +71,7 @@ public abstract class NotificationIT {
 
     @DynamicPropertySource
     static void properties(DynamicPropertyRegistry registry) {
+        registry.add("esp.security.jwk-set-uri", TestTokens::jwkSetUri);
         registry.add("spring.datasource.url", POSTGRES::getJdbcUrl);
         registry.add("spring.datasource.username", POSTGRES::getUsername);
         registry.add("spring.datasource.password", POSTGRES::getPassword);

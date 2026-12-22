@@ -159,6 +159,15 @@
         "required" : [ "before" ],
         "type" : "object"
       },
+      "SseEmitter" : {
+        "properties" : {
+          "timeout" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
       "UnreadCountResponse" : {
         "properties" : {
           "unread" : {
@@ -356,6 +365,24 @@
           }
         },
         "tags" : [ "inbox-controller" ]
+      }
+    },
+    "/api/notifications/stream" : {
+      "get" : {
+        "operationId" : "stream",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "text/event-stream" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SseEmitter"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "stream-controller" ]
       }
     },
     "/api/notifications/unread-count" : {

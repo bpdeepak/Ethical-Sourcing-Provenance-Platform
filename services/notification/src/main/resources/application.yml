@@ -27,6 +27,13 @@ esp:
   email:
     # Older events go to the inbox only, so a first start does not mail the history
     max-age: ${ESP_EMAIL_MAX_AGE:1h}
+  stream:
+    # Below the gateway's 30 s read timeout
+    heartbeat: ${ESP_STREAM_HEARTBEAT:15s}
+    max-per-user: ${ESP_STREAM_MAX_PER_USER:5}
+    queue-size: ${ESP_STREAM_QUEUE_SIZE:100}
+    listen-check-interval: ${ESP_STREAM_LISTEN_CHECK_INTERVAL:10s}
+    listen-max-backoff: ${ESP_STREAM_LISTEN_MAX_BACKOFF:30s}
   security:
     public-paths: /api/notification/v3/api-docs/**
 springdoc:
