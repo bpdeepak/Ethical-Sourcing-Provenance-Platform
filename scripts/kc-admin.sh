@@ -12,7 +12,7 @@ user="${3:?$usage}"
 here="$(cd "$(dirname "$0")" && pwd)"
 export PATH="$here/../.tools/bin:$PATH"
 
-# Runs inside the Keycloak container, which already holds KEYCLOAK_ADMIN_USER/_PASSWORD, so no secret reaches the host.
+# Runs inside the Keycloak container, which already holds KC_BOOTSTRAP_ADMIN_USERNAME/_PASSWORD, so no secret reaches the host.
 admin_script='
 set -eu
 cfg="$(mktemp)"

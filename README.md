@@ -163,13 +163,15 @@ pod on kind) to get the `esp-provenance` client and the new demo suppliers.
   `.env.example`); Compose refuses to start without them.
 - Keycloak imports the realm only once, so an existing Keycloak must be re-created to get the
   `esp-compliance` client.
+- On a stack kept from `main`, compliance evaluates the retained event history on its first start, so old
+  transforms above the yield limit can cost suppliers trust.
 - A database that ran an earlier version of the compliance migrations from the phase 3a branch must be reset.
 
-On Compose, `make down` then `make up` handles the last two (it deletes all data).
+On Compose, `make down` then `make up` avoids the last three (it deletes all data).
 
 Optional settings, with defaults: `ESP_EVENTS_ATTEMPTS` (4), `ESP_EVENTS_BACKOFF_INITIAL` (1s) and
 `ESP_EVENTS_BACKOFF_MULTIPLIER` (4) for event retries
-([ADR 0024](docs/adr/0024-consuming-events.md)), and `ESP_EXPIRY_SCAN_CRON` (daily at 06:00) for the
+([ADR 0024](docs/adr/0024-consuming-events.md)), and `ESP_EXPIRY_SCAN_CRON` (daily at 06:00 UTC) for the
 certificate expiry scan. Set them in the service's file under `deploy/config/`.
 
 ### Demo logins

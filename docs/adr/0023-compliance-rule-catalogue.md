@@ -43,5 +43,6 @@ enabled flag.
 - Bad: adding one material without a reference row to a transform turns the yield check off for that
   transform. Watch the metric and keep the reference table complete. The table is read-only in the API and
   changes through a migration.
-- Bad: the daily scan records a new violation on every run while a certificate stays inside the window. The
-  alert is not repeated.
+- The daily scan records each certificate once per rule: later runs add no violation, event or alert, even
+  after an officer resolves or dismisses the alert. A renewed certificate has a new id and is recorded again.
+- Bad: an officer who dismisses an expiry alert by mistake gets no second reminder.

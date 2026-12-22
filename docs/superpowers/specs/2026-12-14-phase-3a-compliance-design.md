@@ -158,6 +158,8 @@ JSON Schema of the parameters, so 3c can render the form without hard-coding it.
   and always published as `RuleViolated`. An alert is raised only if no live alert exists for
   `(rule, dedupe_key)`; otherwise the violation is linked to the existing alert (my call: suppliers
   dropping 5 points at a time must not page the officer five times).
+- The daily certificate scan has no source event, so it records each `(rule, certificate)` once: later runs
+  add no violation, event or alert, even after an officer resolves or dismisses the alert.
 - Alert actions (officer only), each an optimistic-locked state change with the acting user:
   `acknowledge` (OPEN → ACKNOWLEDGED), `resolve {note}` and `dismiss {reason}` (OPEN or
   ACKNOWLEDGED → terminal). Illegal transitions → 409 `invalid-transition`. No auto-resolve in 3a
@@ -208,8 +210,9 @@ Consumed:
 ### 5.6 Consumer convention (platform-starter, used by compliance now, supplier now, notification in 3b)
 
 - **Parsing:** the record value is deserialised as an `EventEnvelope` and validated against its JSON
-  Schema from `libs/contracts`. Unknown event types are skipped; an invalid envelope is a poison
-  message and goes straight to the DLT (not retryable).
+  Schema from `libs/contracts`. An invalid envelope or an unknown event type or version is a poison
+  message and goes straight to the DLT (not retryable). Unknown types are not skipped because a contract
+  mismatch must stay visible and replayable instead of being lost silently.
 - **Retries:** `@RetryableTopic`, 4 attempts with exponential back-off (1 s × 4), then `<topic>-dlt`;
   the DLT handler logs the event id, type and exception and increments a counter
   (`esp.events.dead_lettered`), so it shows up in Grafana in phase 7. Retry and DLT topics are
@@ -313,8 +316,8 @@ malformed message (`kafka-console-producer` in the broker container, as the 2a s
    account with client roles `realm-management: view-users, query-users`. The lookup uses
    `GET /admin/realms/{realm}/roles/auditor/users` with `first`/`max` paging.
 5. **Topic retention.** `retention.ms=-1` is added to the `NewTopic` beans of supplier, provenance and
-   compliance. It takes effect on fresh clusters only, which Compose (no Kafka volume) and kind
-   (`deleteClaim: true`) always are after a reset; stated in ADR 0024. The smoke's poison message goes
+   compliance, which also set `spring.kafka.admin.modify-topic-configs: true` so it holds whichever
+   service starts first and on topics that already exist; stated in ADR 0024. The smoke's poison message goes
    on `supplier.events.v1` and is checked on compliance's DLT.
 6. **Several trust-affecting rules on one event.** All rules for one source event are evaluated in one
    handler. At most one resulting violation keeps `affectsTrust = true` (the most severe), so one
@@ -323,5 +326,6 @@ malformed message (`kafka-console-producer` in the broker container, as the 2a s
    new violation is linked to it, with no second alert. Once the officer resolves or dismisses it, the
    next crossing raises a new one. This is intended; the smoke uses a fresh supplier each run.
 8. **Seeded audit's auditor.** The seed resolves `auditor@demo.esp`'s `sub` through
-   `GET /api/compliance/auditors`; the realm file does not pin user ids.
+   `GET /api/compliance/auditors`. The realm file pins that user's id, because audits store it and must
+   stay reachable when Keycloak is re-created and imports the realm again.
 

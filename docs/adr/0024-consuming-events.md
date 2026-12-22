@@ -51,6 +51,9 @@ The platform starter holds the shared convention.
 - Good: a failing message never blocks its partition, and every dropped one is visible.
 - Bad: per-key ordering is lost for retried messages, so each new handler must tolerate that.
 - Bad: nothing replays a dead-letter topic; that is manual.
-- The retention setting only applies when a topic is created, so it needs a fresh cluster. Kafka in Compose
-  has no volume, so recreating the Kafka container without resetting the databases leaves the read models
+- A consumer that starts first creates the source topic without its owner's retention setting, so the producing
+  services set `spring.kafka.admin.modify-topic-configs: true`: the owner applies `retention.ms=-1` at every
+  start, also to a topic that already exists. Consumer-side topic definitions carry no settings, so they never
+  undo it. If both create the topic at the same instant, the owner's next start repairs it.
+- Kafka in Compose has no volume, so recreating the Kafka container without resetting the databases leaves the read models
   stale. `make down` resets both.
