@@ -42,6 +42,12 @@ public class ViewQueries {
                 .list();
     }
 
+    /** Row lock on the certificate, held until the caller's transaction ends. */
+    public void lockCertificate(UUID certificateId) {
+        jdbc.sql("SELECT 1 FROM certificate_view WHERE certificate_id = :id FOR UPDATE")
+                .param("id", certificateId.toString()).query(Integer.class).optional();
+    }
+
     /** Registered always names the row but only sets PENDING and 70 where nothing newer has landed. */
     void register(String id, String name, Instant at) {
         jdbc.sql("""

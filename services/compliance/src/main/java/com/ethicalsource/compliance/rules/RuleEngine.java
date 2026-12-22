@@ -44,7 +44,7 @@ public class RuleEngine {
         var now = clock.instant();
         var found = new ArrayList<Violation>();
         for (ActiveRule active : rules.enabledFor(ctx.getClass())) {
-            hit(active, ctx).ifPresent(hit -> {
+            hit(active, ctx).filter(hit -> isNew(active, hit, sourceEventId)).ifPresent(hit -> {
                 var name = views.supplier(hit.supplierId()).map(SupplierView::name).orElse(null);
                 var title = RuleTitles.of(active.rule().type(), hit, name == null ? hit.supplierId() : name);
                 found.add(Violation.record(active.rule(), active.type().affectsTrust(), hit, title,
@@ -59,6 +59,11 @@ public class RuleEngine {
             publisher.publishEvent(new ViolationRecorded(v));
         }
         return saved;
+    }
+
+    // A scan has no source event to dedupe on, so the same fact would be recorded again on every run
+    private boolean isNew(ActiveRule active, RuleHit hit, @Nullable UUID sourceEventId) {
+        return sourceEventId != null || !violations.existsByRuleIdAndDedupeKey(active.rule().id(), hit.dedupeKey());
     }
 
     @SuppressWarnings("unchecked")

@@ -33,7 +33,7 @@ public class CertificateExpiryScan {
     }
 
     /** Evaluates every VALID certificate inside the widest enabled window; returns the violations recorded. */
-    @Scheduled(cron = "${esp.compliance.expiry-scan.cron:0 0 6 * * *}")
+    @Scheduled(cron = "${esp.compliance.expiry-scan.cron:0 0 6 * * *}", zone = "UTC")
     public int run() {
         var widest = rules.enabledFor(CertificateScan.class).stream()
                 .mapToInt(r -> ((WindowParams) r.params()).withinDays()).max();
@@ -45,7 +45,11 @@ public class CertificateExpiryScan {
         var failures = 0;
         for (var cert : views.certificatesExpiringBefore(today.plusDays(widest.getAsInt() + 1L))) {
             try {
-                violations += tx.execute(status -> engine.evaluate(new CertificateScan(cert, today), null).size());
+                violations += tx.execute(status -> {
+                    // An overlapping scan waits here, then sees what this one recorded
+                    views.lockCertificate(cert.certificateId());
+                    return engine.evaluate(new CertificateScan(cert, today), null).size();
+                });
             } catch (RuntimeException e) {
                 failures++;
                 log.error("Expiry scan failed for certificate {}", cert.certificateId(), e);
