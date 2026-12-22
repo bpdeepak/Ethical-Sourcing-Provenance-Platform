@@ -105,8 +105,9 @@ public class EmailWorker {
         // Never the message or stack trace: mail and HTTP errors quote addresses and bodies
         log.warn("Email attempt {} for notification {} failed: {}", attempt, job.notificationId(), describe(e));
         if (attempt >= MAX_ATTEMPTS) {
-            jobs.giveUp(job);
-            failed.increment();
+            if (jobs.giveUp(job)) {
+                failed.increment();
+            }
             return;
         }
         var delay = backoff.multipliedBy(1L << (attempt - 1));

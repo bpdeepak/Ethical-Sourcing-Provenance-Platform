@@ -67,8 +67,9 @@ class EmailJobs {
         update(job, "PENDING", job.attempts() + 1, after(delay));
     }
 
-    void giveUp(Job job) {
-        update(job, "FAILED", job.attempts() + 1, job.lease());
+    /** False when the lease was lost, so the job is not this worker's to count. */
+    boolean giveUp(Job job) {
+        return update(job, "FAILED", job.attempts() + 1, job.lease());
     }
 
     Content content(UUID notificationId) {

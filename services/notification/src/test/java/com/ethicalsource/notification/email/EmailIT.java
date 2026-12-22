@@ -179,6 +179,47 @@ class EmailIT extends NotificationIT {
         assertThat(mailbox()).containsExactly(new Mail(OFFICER, "title"));
     }
 
+    @Test
+    void aWorkerThatLostItsLeaseSendsNothingAndLeavesTheRow() {
+        doAnswer(call -> {
+            takeOver();
+            return List.of(new Recipient("u1", "one@demo.esp"));
+        }).when(recipients).find(any());
+        job("OFFICER", "", "ALERT_RAISED", "HIGH");
+
+        worker.run();
+
+        assertThat(mailbox()).isEmpty();
+        assertThat(row()).isEqualTo("PENDING 0 2099");
+    }
+
+    @Test
+    void aWorkerThatLostItsLeaseDoesNotCountAGiveUp() {
+        doAnswer(call -> {
+            takeOver();
+            throw new ResourceAccessException("down");
+        }).when(recipients).find(any());
+        job("OFFICER", "", "ALERT_RAISED", "HIGH");
+        jdbc.sql("UPDATE email_job SET attempts = 7").update();
+        var counter = meters.get("esp.notifications.email_failed").counter();
+        double before = counter.count();
+
+        worker.run();
+
+        assertThat(row()).isEqualTo("PENDING 7 2099");
+        assertThat(counter.count()).isEqualTo(before);
+    }
+
+    // What a second worker's claim does to the row
+    private void takeOver() {
+        jdbc.sql("UPDATE email_job SET next_attempt_at = '2099-01-01T00:00:00Z'").update();
+    }
+
+    private String row() {
+        return jdbc.sql("SELECT concat_ws(' ', status, attempts, extract(year FROM next_attempt_at)) FROM email_job")
+                .query(String.class).single();
+    }
+
     private static ArgumentMatcher<SimpleMailMessage> to(String address) {
         return mail -> mail != null && address.equals(mail.getTo()[0]);
     }
