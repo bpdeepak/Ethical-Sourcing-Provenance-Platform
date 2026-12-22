@@ -12,7 +12,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.ethicalsource.supplier.certificate.CertificateExpiryJob;
 import com.ethicalsource.supplier.certificate.events.CertificateExpired;
-import com.ethicalsource.supplier.supplier.TrustCause;
+import com.ethicalsource.supplier.supplier.TrustInput.AuditClosedInput;
+import com.ethicalsource.supplier.supplier.TrustInput.CertificateExpiredInput;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -136,13 +137,29 @@ class TrustScoreConcurrencyIT {
                 .param("p", "%" + id + "%").query(Long.class).single()).isEqualTo(1));
         long versionAfterFirst = version(id);
 
-        service.apply(id, TrustCause.CERTIFICATE_EXPIRED, "direct replay", event.eventId());
+        service.apply(id, new CertificateExpiredInput(), "direct replay", event.eventId());
         tx.executeWithoutResult(t -> publisher.publishEvent(event));
         Thread.sleep(1000);
 
         assertThat(rows(id)).isEqualTo(1);
         assertThat(score(id)).isEqualTo(60);
         assertThat(version(id)).isEqualTo(versionAfterFirst);
+    }
+
+    @Test
+    void clampedDeltaStillRecordsTheEventSoAReplayIsSkipped() throws Exception {
+        var id = approvedSupplier();
+        jdbc.sql("UPDATE supplier SET trust_score = 0 WHERE id = :id").param("id", id).update();
+        var failed = new AuditClosedInput("FAILED", 0, 0, 0);
+        var eventId = UUID.randomUUID();
+
+        service.apply(id, failed, "audit failed", eventId);
+        service.apply(id, failed, "audit failed", eventId);
+
+        assertThat(score(id)).isZero();
+        assertThat(jdbc.sql("SELECT previous_score, new_score, delta FROM trust_score_change WHERE supplier_id = :id")
+                .param("id", id).query((rs, n) -> List.of(rs.getInt(1), rs.getInt(2), rs.getInt(3))).list())
+                .containsExactly(List.of(0, 0, 0));
     }
 
     @Test
@@ -159,9 +176,9 @@ class TrustScoreConcurrencyIT {
             return inv.callRealMethod();
         }).when(policy).deltaFor(any());
 
-        service.apply(id, TrustCause.CERTIFICATE_EXPIRED, "expired", UUID.randomUUID());
+        service.apply(id, new CertificateExpiredInput(), "expired", UUID.randomUUID());
 
-        verify(policy, times(2)).deltaFor(TrustCause.CERTIFICATE_EXPIRED);
+        verify(policy, times(2)).deltaFor(new CertificateExpiredInput());
         assertThat(txIds).hasSize(2).doesNotHaveDuplicates();
         assertThat(score(id)).isEqualTo(60);
         assertThat(rows(id)).isEqualTo(1);
@@ -184,8 +201,8 @@ class TrustScoreConcurrencyIT {
 
         var pool = Executors.newFixedThreadPool(2);
         try {
-            var first = pool.submit(() -> service.apply(id, TrustCause.CERTIFICATE_EXPIRED, "a", UUID.randomUUID()));
-            var second = pool.submit(() -> service.apply(id, TrustCause.CERTIFICATE_EXPIRED, "b", UUID.randomUUID()));
+            var first = pool.submit(() -> service.apply(id, new CertificateExpiredInput(), "a", UUID.randomUUID()));
+            var second = pool.submit(() -> service.apply(id, new CertificateExpiredInput(), "b", UUID.randomUUID()));
             first.get(30, TimeUnit.SECONDS);
             second.get(30, TimeUnit.SECONDS);
         } finally {

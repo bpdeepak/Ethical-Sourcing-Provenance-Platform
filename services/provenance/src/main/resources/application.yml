@@ -24,6 +24,9 @@ spring:
         # The RestClient read timeout is the deadline; a second one would only cut it short.
         disable-time-limiter: true
   kafka:
+    admin:
+      # A consumer that starts first creates the topic without the retention its owner sets
+      modify-topic-configs: true
     producer:
       acks: all
       properties:

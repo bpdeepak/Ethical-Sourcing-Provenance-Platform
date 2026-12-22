@@ -141,6 +141,41 @@
           }
         }
       ]
+    },
+    {
+      "clientId": "esp-compliance",
+      "name": "Compliance service",
+      "description": "Machine-to-machine: client credentials for reading the auditor directory from the Keycloak Admin API.",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${COMPLIANCE_CLIENT_SECRET}",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "serviceAccountsEnabled": true,
+      "defaultClientScopes": [
+        "kc-admin-api",
+        "basic",
+        "profile",
+        "email",
+        "roles",
+        "web-origins",
+        "acr"
+      ],
+      "protocolMappers": [
+        {
+          "name": "esp-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "esp-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
     }
   ],
   "users": [
@@ -188,6 +223,7 @@
       }
     },
     {
+      "id": "a2000000-0000-4000-8000-000000000001",
       "username": "auditor@demo.esp",
       "email": "auditor@demo.esp",
       "emailVerified": true,
@@ -213,6 +249,21 @@
       "realmRoles": [
         "service"
       ]
+    },
+    {
+      "username": "service-account-esp-compliance",
+      "enabled": true,
+      "serviceAccountClientId": "esp-compliance",
+      "realmRoles": [
+        "service"
+      ],
+      "clientRoles": {
+        "realm-management": [
+          "view-realm",
+          "view-users",
+          "query-users"
+        ]
+      }
     },
     {
       "username": "supplier.spinning@demo.esp",

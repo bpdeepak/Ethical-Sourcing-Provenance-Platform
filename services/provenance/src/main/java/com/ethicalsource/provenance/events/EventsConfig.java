@@ -4,6 +4,7 @@ import com.ethicalsource.contracts.EventEnvelope;
 import io.micrometer.tracing.Tracer;
 import java.util.Map;
 import org.apache.kafka.clients.admin.NewTopic;
+import org.apache.kafka.common.config.TopicConfig;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -36,6 +37,7 @@ class EventsConfig {
 
     @Bean
     NewTopic provenanceEvents(@Value("${ESP_KAFKA_REPLICATION_FACTOR:1}") short replicationFactor) {
-        return TopicBuilder.name(TOPIC).partitions(3).replicas(replicationFactor).build();
+        return TopicBuilder.name(TOPIC).partitions(3).replicas(replicationFactor)
+                .config(TopicConfig.RETENTION_MS_CONFIG, "-1").build();
     }
 }

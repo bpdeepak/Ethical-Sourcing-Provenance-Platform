@@ -1,0 +1,10 @@
+{
+  "eventId": "7f0c1d2e-3a4b-4c5d-8e6f-0123456789ab",
+  "type": "compliance.AuditScheduled",
+  "version": 1,
+  "occurredAt": "2026-12-12T09:30:00Z",
+  "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
+  "producer": "compliance-service",
+  "subject": "SUP-001",
+  "payload": { "auditId": "1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed", "supplierId": "SUP-001", "siteId": "2c1e7cde-cc0e-4c3e-8c6e-bc9e0cce5cfe", "standard": "SEDEX_SMETA", "auditorId": "3d2f8def-dd1f-4d4f-9d7f-cdaf1ddf6d0f", "dueDate": "2026-12-31" }
+}

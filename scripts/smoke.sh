@@ -76,19 +76,23 @@ status="$(tail -n2 <<<"$out" | head -n1)"
 check "officer eligibility for COTTON is eligible (got $status)" \
   "$([ "$status" = 200 ] && grep -q '"eligible":true' <<<"$out"; echo $?)"
 
-# consume <topic>: reads the topic from the start with the broker's own CLI; timeout covers a slow first poll.
-consume() {
+# kafka_cli <script> <args...>: runs one of the broker's own CLI tools; stdin is passed through.
+kafka_cli() {
+  local tool="/opt/kafka/bin/$1"
+  shift
   if [ "$mode" = compose ]; then
-    docker compose exec -T kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server localhost:9092 \
-      --topic "$1" --from-beginning --max-messages 50 --timeout-ms 15000 2>/dev/null
+    docker compose exec -T kafka "$tool" --bootstrap-server localhost:9092 "$@"
   else
     local pod
     pod="$(kubectl --context kind-esp -n esp get pod -l strimzi.io/cluster=kafka,strimzi.io/kind=Kafka \
       -o jsonpath='{.items[0].metadata.name}')"
-    kubectl --context kind-esp -n esp exec "$pod" -c kafka -- /opt/kafka/bin/kafka-console-consumer.sh \
-      --bootstrap-server localhost:9092 --topic "$1" \
-      --from-beginning --max-messages 50 --timeout-ms 15000 2>/dev/null
+    kubectl --context kind-esp -n esp exec -i "$pod" -c kafka -- "$tool" --bootstrap-server localhost:9092 "$@"
   fi
+}
+# consume <topic> [max-messages] [idle-ms]: reads the topic from the start; the idle timeout covers a slow first poll.
+consume() {
+  kafka_cli kafka-console-consumer.sh --topic "$1" --from-beginning --max-messages "${2:-50}" \
+    --timeout-ms "${3:-15000}" </dev/null 2>/dev/null
 }
 messages="$(consume supplier.events.v1 || true)"
 check "supplier.SupplierApproved is on supplier.events.v1" \
@@ -128,6 +132,119 @@ check "supplier forward trace -> 403 (got $status)" "$([ "$status" = 403 ]; echo
 messages="$(consume provenance.events.v1 || true)"
 check "provenance.LedgerEventRecorded is on provenance.events.v1" \
   "$(grep -q 'provenance.LedgerEventRecorded' <<<"$messages"; echo $?)"
+
+# Compliance: a throwaway supplier over-reports a yield, fails an audit and is banned; demo data stays clean.
+# send <token> <method> <path> [json-body]: sets $status and $body
+send() {
+  local out args=(-X "$2" -H "Authorization: Bearer $1")
+  [ -n "${4:-}" ] && args+=(-H 'Content-Type: application/json' -d "$4")
+  out="$(call "${args[@]}" "$api$3")"
+  status="$(tail -n2 <<<"$out" | head -n1)"
+  body="$(head -n -2 <<<"$out")"
+}
+# field <jq-path>: a value of the last $body, empty when missing
+field() { jq -r "$1 // empty" <<<"$body" 2>/dev/null || true; }
+# wait_for <token> <path> <jq-condition>: polls a GET for up to 30 s; $status and $body hold the last answer
+wait_for() {
+  local deadline=$((SECONDS + 30))
+  while :; do
+    send "$1" GET "$2"
+    [ "$status" = 200 ] && jq -e "$3" <<<"$body" >/dev/null 2>&1 && return 0
+    ((SECONDS < deadline)) || return 1
+    sleep 1
+  done
+}
+uuid() { cat /proc/sys/kernel/random/uuid; }
+
+run="$(uuid)"
+token="$("$here/get-token.sh" officer@demo.esp "$kc")"
+auditor_token="$("$here/get-token.sh" auditor@demo.esp "$kc")"
+
+send "$token" GET /api/compliance/rules
+check "officer reads 4 rules (got $status)" \
+  "$([ "$status" = 200 ] && jq -e 'length == 4' <<<"$body" >/dev/null; echo $?)"
+send "$token" GET /api/compliance/rule-types
+check "officer reads 4 rule types (got $status)" \
+  "$([ "$status" = 200 ] && jq -e 'length == 4' <<<"$body" >/dev/null; echo $?)"
+
+send "$token" POST /api/suppliers \
+  "$(jq -n --arg n "Smoke $run" --arg e "smoke-$run@example.com" '{name: $n, country: "IN", contactEmail: $e}')"
+supplier="$(field .id)"
+check "officer registers a throwaway supplier (got $status, ${supplier:-no id})" "$([ -n "$supplier" ]; echo $?)"
+send "$token" POST "/api/suppliers/$supplier/approve"
+check "officer approves $supplier (got $status)" "$([[ "$status" = 2* ]]; echo $?)"
+send "$token" POST "/api/suppliers/$supplier/sites" '{"name":"Smoke Mill","kind":"MILL","latitude":17.385,"longitude":78.4867}'
+check "officer adds a site to $supplier (got $status)" "$([[ "$status" = 2* ]]; echo $?)"
+send "$token" GET "/api/suppliers/$supplier"
+site="$(field '.sites[0].id')"
+check "$supplier starts with trust 70 (got $(field .trustScore))" "$([ "$(field .trustScore)" = 70 ]; echo $?)"
+
+smoke_user="smoke-$run@demo.esp"
+trap '"$here/kc-admin.sh" "$mode" delete-user "$smoke_user" || echo "smoke: could not delete $smoke_user" >&2' EXIT
+created=0
+"$here/kc-admin.sh" "$mode" create-supplier-user "$smoke_user" "$supplier" || created=1
+check "a login for $supplier is created in Keycloak" "$created"
+smoke_token="$("$here/get-token.sh" "$smoke_user" "$kc" || true)"
+
+send "$smoke_token" POST "/api/suppliers/$supplier/certificates" "$(jq -n --arg n "SMOKE-$run" \
+  --arg f "$(date -u +%F)" --arg t "$(date -u -d '+1 year' +%F)" \
+  '{standard: "GOTS", certificateNumber: $n, issuer: "Smoke Issuer", materials: ["COTTON", "YARN"], validFrom: $f, validTo: $t}')"
+cert="$(field .id)"
+send "$token" POST "/api/suppliers/$supplier/certificates/$cert/verify"
+check "$supplier has a verified certificate (got $status)" "$([[ "$status" = 2* ]]; echo $?)"
+
+send "$smoke_token" POST /api/provenance/assets "$(jq -n --arg r "$(uuid)" --arg s "$site" \
+  '{requestId: $r, material: "COTTON", quantity: 100, unit: "kg", siteId: $s}')"
+cotton="$(field '.assets[0].id')"
+send "$smoke_token" POST /api/provenance/transformations "$(jq -n --arg r "$(uuid)" --arg s "$site" --arg c "$cotton" \
+  '{requestId: $r, siteId: $s, inputs: [$c], outputs: [{material: "YARN", quantity: 120, unit: "kg"}]}')"
+check "$supplier turns 100 kg COTTON into 120 kg YARN (got $status)" "$([[ "$status" = 2* ]]; echo $?)"
+
+# alert_open <rule-type>: waits for an OPEN alert of that type for the throwaway supplier
+alert_open() {
+  wait_for "$token" "/api/compliance/alerts?supplierId=$supplier&status=OPEN" ".content | any(.ruleType == \"$1\")"
+}
+check "the yield raises an OPEN YIELD_EXCEEDED alert" "$(alert_open YIELD_EXCEEDED; echo $?)"
+# Must settle before the audit closes, so each trust step is proven on its own.
+reached=0
+wait_for "$token" "/api/suppliers/$supplier" '.trustScore == 65' || reached=1
+check "the yield violation lowers trust to 65 (got $(field .trustScore))" "$reached"
+
+send "$token" GET /api/compliance/auditors
+auditor="$(field '.[] | select(.username == "auditor@demo.esp") | .id')"
+send "$token" POST /api/compliance/audits "$(jq -n --arg s "$supplier" --arg a "$auditor" --arg d "$(date -u -d '+14 days' +%F)" \
+  '{supplierId: $s, standard: "LABOUR", scope: "Smoke audit", auditorId: $a, dueDate: $d}')"
+audit="$(field .id)"
+check "officer schedules a LABOUR audit of $supplier (got $status)" "$([ "$status" = 201 ]; echo $?)"
+send "$auditor_token" POST "/api/compliance/audits/$audit/start"
+check "auditor starts the audit (got $status)" "$([ "$status" = 200 ]; echo $?)"
+for severity in CRITICAL MAJOR; do
+  send "$auditor_token" POST "/api/compliance/audits/$audit/findings" "$(jq -n --arg v "$severity" \
+    '{category: "LABOUR", severity: $v, description: "Smoke finding"}')"
+  check "auditor adds a $severity finding (got $status)" "$([ "$status" = 201 ]; echo $?)"
+done
+send "$auditor_token" POST "/api/compliance/audits/$audit/close" '{"outcome":"FAILED","summary":"Smoke audit failed"}'
+check "auditor closes the audit as FAILED (got $status)" \
+  "$([ "$status" = 200 ] && [ "$(field .outcome)" = FAILED ]; echo $?)"
+
+reached=0
+wait_for "$token" "/api/suppliers/$supplier" '.trustScore == 30 and .status == "BANNED"' || reached=1
+check "the failed audit lowers trust to 30 and bans $supplier (got $(field .trustScore), $(field .status))" "$reached"
+check "compliance raises an OPEN TRUST_SCORE_BELOW alert" "$(alert_open TRUST_SCORE_BELOW; echo $?)"
+check "compliance raises an OPEN SUPPLIER_BANNED alert" "$(alert_open SUPPLIER_BANNED; echo $?)"
+
+# The run id marks the message, so an earlier run's dead letter cannot satisfy the check.
+poison="smoke-poison-$run"
+produced=0
+kafka_cli kafka-console-producer.sh --topic supplier.events.v1 <<<"$poison" >/dev/null || produced=1
+check "a malformed message is produced on supplier.events.v1" "$produced"
+dead_lettered=1
+deadline=$((SECONDS + 30))
+while [ "$dead_lettered" -ne 0 ] && ((SECONDS < deadline)); do
+  messages="$(consume supplier.events.v1.compliance-service-dlt 10000 5000 || true)"
+  grep -qF "$poison" <<<"$messages" && dead_lettered=0
+done
+check "the malformed message lands on supplier.events.v1.compliance-service-dlt" "$dead_lettered"
 
 [ "$failures" -eq 0 ] || { echo "$failures check(s) failed"; exit 1; }
 echo "smoke passed"

@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AuditClosed v1 payload",
+  "type": "object",
+  "required": ["auditId", "supplierId", "standard", "outcome", "findings"],
+  "additionalProperties": false,
+  "properties": {
+    "auditId": { "type": "string", "format": "uuid" },
+    "supplierId": { "type": "string", "pattern": "^SUP-[0-9]{3,}$" },
+    "standard": { "type": "string", "pattern": "^[A-Z][A-Z_]{1,31}$" },
+    "outcome": { "enum": ["PASSED", "FAILED"] },
+    "findings": {
+      "type": "object",
+      "required": ["minor", "major", "critical"],
+      "additionalProperties": false,
+      "properties": {
+        "minor": { "type": "integer", "minimum": 0 },
+        "major": { "type": "integer", "minimum": 0 },
+        "critical": { "type": "integer", "minimum": 0 }
+      }
+    }
+  }
+}

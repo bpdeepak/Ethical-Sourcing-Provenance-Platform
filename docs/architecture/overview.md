@@ -1,10 +1,10 @@
 # Architecture overview
 
-Two views: what runs today (phase 2b of 8), and the target design from the
+Two views: what runs today (phase 3a of 8), and the target design from the
 [design spec](../superpowers/specs/2026-12-12-provenance-platform-rebuild-design.md). Do not read
 the second as a description of the current code.
 
-## Phase 2b: what runs today
+## Phase 3a: what runs today
 
 ```mermaid
 flowchart LR
@@ -27,12 +27,14 @@ flowchart LR
     gw["gateway<br/>Spring Cloud Gateway (WebMVC)<br/>JWT check, rate limit, CORS"]
     sup["supplier<br/>suppliers, sites, certificates,<br/>trust score, eligibility"]
     prov["provenance<br/>assets, lineage, hash-chained ledger"]
+    comp["compliance<br/>rules, alerts, audits"]
     kc["Keycloak 26.8<br/>realm esp, own embedded DB"]
     redis[("Redis<br/>rate-limit buckets")]
     pg[("PostgreSQL 18<br/>database: supplier")]
 
     gw -- "/api/suppliers/**" --> sup
     gw -- "/api/provenance/**" --> prov
+    gw -- "/api/compliance/**" --> comp
     prov -- "eligibility check (client credentials)" --> sup
     prov --> pgp[("PostgreSQL 18<br/>database: provenance")]
     prov -- "provenance.events.v1<br/>(transactional outbox)" --> kafka
@@ -42,6 +44,11 @@ flowchart LR
     sup -. "fetch signing keys" .-> kc
     sup --> pg
     sup -- "supplier.events.v1<br/>(transactional outbox)" --> kafka
+    comp --> pgc[("PostgreSQL 18<br/>database: compliance")]
+    comp -- "compliance.events.v1<br/>(transactional outbox)" --> kafka
+    kafka -- "supplier.events.v1,<br/>provenance.events.v1" --> comp
+    kafka -- "compliance.events.v1" --> sup
+    comp -. "fetch signing keys, list auditors" .-> kc
 
     kafka[("Kafka")]
 
@@ -49,12 +56,13 @@ flowchart LR
         direction TB
         minio[("MinIO")]
         mailpit["Mailpit"]
-        pg5[("4 other databases<br/>(empty, same Postgres)")]
+        pg5[("3 other databases<br/>(empty, same Postgres)")]
     end
 
     lgtm["Grafana LGTM<br/>Compose: make up-full only<br/>kind: always on"]
     gw -. "OTel traces (when enabled)" .-> lgtm
     sup -. "OTel traces (when enabled)" .-> lgtm
+    comp -. "OTel traces (when enabled)" .-> lgtm
 ```
 
 How a request flows:
@@ -64,10 +72,16 @@ How a request flows:
 2. The request reaches the gateway directly on Compose, or through Envoy Gateway on kind
    (Gateway API `HTTPRoute`, [ADR 0009](../adr/0009-gateway-api-envoy-gateway.md)).
 3. The gateway validates the JWT (signature, issuer, audience `esp-api`), applies rate limits
-   kept in Redis, and proxies `/api/suppliers/**` to supplier and `/api/provenance/**` to provenance.
+   kept in Redis, and proxies `/api/suppliers/**` to supplier, `/api/provenance/**` to provenance and
+   `/api/compliance/**` to compliance.
 4. The supplier service validates the token again, so it is safe if called without the gateway,
    and maps roles and the `supplier_id` claim to a `CurrentUser`.
 5. Errors, including 401 and 403, are RFC 9457 `application/problem+json`.
+
+How services react to each other: compliance consumes supplier and provenance events, evaluates its rules
+([ADR 0023](../adr/0023-compliance-rule-catalogue.md)) and publishes violations, alerts and audit results.
+Supplier consumes those and adjusts the trust score. Both retry through their own topics and end in a
+dead-letter topic ([ADR 0024](../adr/0024-consuming-events.md)).
 
 ## Supplier service and the event flow
 
@@ -87,7 +101,7 @@ flowchart LR
 
 - Every state change writes its event to the outbox in the same transaction, then Kafka gets it
   at-least-once and in order per supplier ([ADR 0012](../adr/0012-transactional-outbox-modulith-namastack.md)).
-  Consumers must dedupe by `eventId`; the first ones arrive in phase 3.
+  Consumers must dedupe by `eventId`.
 - Messages use a versioned JSON Schema envelope from `libs/contracts`
   ([ADR 0013](../adr/0013-event-contracts-json-schema.md)).
 - The trust score moves only through domain events, with optimistic locking and retry
@@ -132,13 +146,13 @@ sequenceDiagram
 
 Notes on the picture:
 
-- Only `gateway`, `supplier` and `provenance` are application services. Both read their settings from env
+- Only `gateway`, `supplier`, `provenance` and `compliance` are application services. They read their settings from env
   files in `deploy/config/` ([ADR 0004](../adr/0004-one-config-source-for-compose-and-kubernetes.md)).
 - The supplier service owns its database through Flyway (`V1` to `V4`): suppliers and sites, the Modulith and
   Namastack outbox tables, certificates, and the trust score history.
 - All six service databases are created on one Postgres instance
-  ([ADR 0005](../adr/0005-database-per-service-on-shared-instance.md)). `supplier` and `provenance` are
-  connected to a service. Kafka is used by those two services as producers.
+  ([ADR 0005](../adr/0005-database-per-service-on-shared-instance.md)). `supplier`, `provenance` and
+  `compliance` are connected to a service. All three publish to Kafka; supplier and compliance also consume.
 - Keycloak runs in `start-dev` mode with its own embedded database, not the Postgres above.
 - Compose and kind differ in places: Compose runs Kafka 4.4.0 and plain containers; kind runs
   Kafka 4.3.2 through Strimzi and Postgres through CloudNativePG
@@ -151,7 +165,7 @@ Notes on the picture:
 
 This is the design spec's architecture, simplified: it omits some edges (every service validates tokens
 against Keycloak and reads its own database). Everything below except Keycloak, the gateway, the supplier
-and provenance services (phase 2a, 2b) and the infrastructure that already runs (Postgres, Redis, Kafka, MinIO, Mailpit,
+provenance and compliance services (phase 2a, 2b, 3a) and the infrastructure that already runs (Postgres, Redis, Kafka, MinIO, Mailpit,
 Grafana LGTM) is future work.
 
 ```mermaid

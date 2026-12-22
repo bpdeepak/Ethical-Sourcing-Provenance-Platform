@@ -13,5 +13,10 @@ public final class EventTypes {
 
     public static final String LEDGER_EVENT_RECORDED = "provenance.LedgerEventRecorded";
 
+    public static final String AUDIT_SCHEDULED = "compliance.AuditScheduled";
+    public static final String AUDIT_CLOSED = "compliance.AuditClosed";
+    public static final String RULE_VIOLATED = "compliance.RuleViolated";
+    public static final String ALERT_RAISED = "compliance.AlertRaised";
+
     private EventTypes() {}
 }

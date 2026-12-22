@@ -56,6 +56,17 @@ provenance:
     requests: {cpu: 100m, memory: 384Mi}
     limits: {memory: 640Mi}
 
+compliance:
+  fullnameOverride: compliance
+  image: {repository: esp/compliance}
+  sharedConfigMaps: [esp-common, esp-env]
+  secretEnv: [COMPLIANCE_DB_PASSWORD, COMPLIANCE_CLIENT_SECRET]
+  waitFor: ["postgres:5432", "kafka:9092", "keycloak:8080"]
+  waitForDb: {host: postgres, port: 5432, name: compliance, user: compliance, passwordKey: COMPLIANCE_DB_PASSWORD}
+  resources:
+    requests: {cpu: 100m, memory: 384Mi}
+    limits: {memory: 640Mi}
+
 # CNPG standard images carry no pgvector; add it as an extension image when phase 6 needs it.
 postgres:
   image: ghcr.io/cloudnative-pg/postgresql:18

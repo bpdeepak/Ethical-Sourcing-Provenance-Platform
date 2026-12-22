@@ -6,7 +6,8 @@ import static com.ethicalsource.platform.security.Role.OFFICER;
 import com.ethicalsource.platform.security.CurrentUser;
 import com.ethicalsource.platform.web.NotFoundException;
 import com.ethicalsource.supplier.supplier.SupplierRepository;
-import com.ethicalsource.supplier.supplier.TrustCause;
+import com.ethicalsource.supplier.supplier.TrustInput;
+import com.ethicalsource.supplier.supplier.TrustInput.RuleViolatedInput;
 import java.time.Clock;
 import java.util.List;
 import java.util.UUID;
@@ -36,26 +37,28 @@ public class TrustScoreService {
     }
 
     /**
-     * Applies the cause's delta once per sourceEventId. Retry advice is always outside the transaction advice,
-     * so each attempt is a fresh transaction on one connection and reloads the supplier.
+     * Applies the input's delta once per sourceEventId; a clamped no-op still records the event as seen.
+     * Retry advice is always outside the transaction advice, so each attempt is a fresh transaction on one connection and reloads the supplier.
      */
     @Retryable(includes = OptimisticLockingFailureException.class, maxRetries = 4, delay = 20, jitter = 20,
             multiplier = 2, maxDelay = 500)
     @Transactional
-    public void apply(String supplierId, TrustCause cause, String reason, UUID sourceEventId) {
+    public void apply(String supplierId, TrustInput input, String reason, UUID sourceEventId) {
+        if (input instanceof RuleViolatedInput rule && !rule.affectsTrust()) {
+            return;
+        }
         if (history.existsBySourceEvent(sourceEventId)) {
             log.info("Trust event {} already applied, skipping", sourceEventId);
             return;
         }
         var supplier = suppliers.findById(supplierId)
                 .orElseThrow(() -> new NotFoundException("Unknown supplier " + supplierId));
-        var adjustment = supplier.adjustTrust(policy.deltaFor(cause), reason, cause);
-        if (!adjustment.changed()) {
-            return;
+        var adjustment = supplier.adjustTrust(policy.deltaFor(input), reason, input.cause());
+        if (adjustment.changed()) {
+            suppliers.save(supplier);
         }
-        suppliers.save(supplier);
-        history.append(supplierId, adjustment.previousScore(), adjustment.newScore(), cause, reason, sourceEventId,
-                clock.instant());
+        history.append(supplierId, adjustment.previousScore(), adjustment.newScore(), input.cause(), reason,
+                sourceEventId, clock.instant());
     }
 
     @Transactional(readOnly = true)

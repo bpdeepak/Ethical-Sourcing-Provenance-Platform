@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AuditScheduled v1 payload",
+  "type": "object",
+  "required": ["auditId", "supplierId", "siteId", "standard", "auditorId", "dueDate"],
+  "additionalProperties": false,
+  "properties": {
+    "auditId": { "type": "string", "format": "uuid" },
+    "supplierId": { "type": "string", "pattern": "^SUP-[0-9]{3,}$" },
+    "siteId": { "type": ["string", "null"], "format": "uuid" },
+    "standard": { "type": "string", "pattern": "^[A-Z][A-Z_]{1,31}$" },
+    "auditorId": { "type": "string", "format": "uuid" },
+    "dueDate": { "type": "string", "format": "date" }
+  }
+}

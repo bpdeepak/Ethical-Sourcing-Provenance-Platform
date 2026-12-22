@@ -1,7 +1,7 @@
 package com.ethicalsource.supplier.trust;
 
 import com.ethicalsource.supplier.certificate.events.CertificateExpired;
-import com.ethicalsource.supplier.supplier.TrustCause;
+import com.ethicalsource.supplier.supplier.TrustInput.CertificateExpiredInput;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionalEventListener;
@@ -22,7 +22,7 @@ class TrustEventsListener {
     @Async
     @TransactionalEventListener
     void on(CertificateExpired event) {
-        service.apply(event.supplierId(), TrustCause.CERTIFICATE_EXPIRED,
+        service.apply(event.supplierId(), new CertificateExpiredInput(),
                 event.standard() + " certificate expired on " + event.validTo(), event.eventId());
     }
 }

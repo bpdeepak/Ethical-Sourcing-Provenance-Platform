@@ -85,6 +85,20 @@ class GatewayRoutingIT {
     }
 
     @Test
+    void routesComplianceRequestsToTheComplianceUpstream() throws Exception {
+        GatewayTestInfra.COMPLIANCE.stubFor(com.github.tomakehurst.wiremock.client.WireMock.get("/api/compliance/rules")
+                .willReturn(aResponse().withHeader("Content-Type", "application/json").withBody("[]")));
+        var token = GatewayTestInfra.token("user-" + UUID.randomUUID());
+
+        mvc.perform(get("/api/compliance/rules").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk());
+
+        GatewayTestInfra.COMPLIANCE.verify(getRequestedFor(urlEqualTo("/api/compliance/rules"))
+                .withHeader("Authorization", equalTo("Bearer " + token)));
+        GatewayTestInfra.PROVENANCE.verify(0, getRequestedFor(urlEqualTo("/api/compliance/rules")));
+    }
+
+    @Test
     void keepsCallerRequestId() throws Exception {
         var token = GatewayTestInfra.token("user-" + UUID.randomUUID());
 
