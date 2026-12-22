@@ -1,0 +1,36 @@
+package com.ethicalsource.notification.actions.web;
+
+import com.ethicalsource.notification.actions.ActionLog;
+import com.ethicalsource.platform.security.CurrentUser;
+import com.ethicalsource.platform.security.Role;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import org.jspecify.annotations.Nullable;
+import org.springframework.data.web.PagedModel;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/actions")
+class ActionController {
+
+    private final ActionLog log;
+
+    ActionController(ActionLog log) {
+        this.log = log;
+    }
+
+    @GetMapping
+    PagedModel<ActionResponse> list(CurrentUser user,
+            @RequestParam(required = false) @Nullable String actorId,
+            @RequestParam(required = false) @Nullable String action,
+            @RequestParam(required = false) @Nullable String subjectType,
+            @RequestParam(required = false) @Nullable String subjectId,
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+        user.requireAny(Role.OFFICER);
+        return new PagedModel<>(log.list(actorId, action, subjectType, subjectId, page, size));
+    }
+}

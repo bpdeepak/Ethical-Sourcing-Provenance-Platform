@@ -10,17 +10,12 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import javax.sql.DataSource;
-import org.apache.kafka.clients.consumer.ConsumerConfig;
-import org.apache.kafka.clients.consumer.KafkaConsumer;
-import org.apache.kafka.common.serialization.StringDeserializer;
 import org.junit.jupiter.api.Test;
 import org.postgresql.PGConnection;
 import org.postgresql.PGNotification;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.kafka.autoconfigure.KafkaConnectionDetails;
 import org.springframework.kafka.core.KafkaTemplate;
 
 class NotificationEventsIT extends NotificationIT {
@@ -30,7 +25,6 @@ class NotificationEventsIT extends NotificationIT {
     private static final String DLT = COMPLIANCE + ".notification-service-dlt";
 
     @Autowired private DataSource dataSource;
-    @Autowired private KafkaConnectionDetails kafka;
     @Autowired private KafkaTemplate<Object, Object> template;
 
     @Test
@@ -147,20 +141,5 @@ class NotificationEventsIT extends NotificationIT {
             }
         }
         return payloads;
-    }
-
-    private List<String> keysOn(String topic) {
-        var props = Map.<String, Object>of(
-                ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, kafka.getBootstrapServers(),
-                ConsumerConfig.GROUP_ID_CONFIG, "it-" + UUID.randomUUID(),
-                ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest");
-        var keys = new ArrayList<String>();
-        try (var consumer = new KafkaConsumer<>(props, new StringDeserializer(), new StringDeserializer())) {
-            consumer.subscribe(List.of(topic));
-            for (int i = 0; i < 6; i++) {
-                consumer.poll(Duration.ofMillis(500)).forEach(r -> keys.add(r.key()));
-            }
-        }
-        return keys;
     }
 }
