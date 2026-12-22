@@ -73,6 +73,30 @@ services:
       supplier:
         condition: service_healthy
 
+  compliance:
+    <<: *java-service
+    image: esp/compliance:latest
+    build:
+      context: ../..
+      dockerfile: deploy/docker/java-service.Dockerfile
+      args:
+        SERVICE: compliance
+    env_file:
+      - ../config/common.env
+      - ../config/env/compose.env
+      - ../config/compliance.env
+    environment:
+      <<: *java-env
+      COMPLIANCE_DB_PASSWORD: ${COMPLIANCE_DB_PASSWORD:?set COMPLIANCE_DB_PASSWORD in .env}
+      COMPLIANCE_CLIENT_SECRET: ${COMPLIANCE_CLIENT_SECRET:?set COMPLIANCE_CLIENT_SECRET in .env}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+
   gateway:
     <<: *java-service
     image: esp/gateway:latest
@@ -95,6 +119,8 @@ services:
       supplier:
         condition: service_healthy
       provenance:
+        condition: service_healthy
+      compliance:
         condition: service_healthy
 
   frontend:
