@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Idempotent demo data: four certified suppliers (SUP-001..004) and a cotton -> yarn -> fabric -> garment chain
-# built through the gateway. Fixed requestIds make a rerun a series of replays.
+# built through the gateway, plus one open audit of SUP-002. Fixed requestIds make a rerun a series of replays.
 # Usage: scripts/seed-demo.sh <api-base> <keycloak-base>
 set -euo pipefail
 
@@ -153,5 +153,36 @@ receive "$tok_4" 12 "$fabric" "$site_4"
 sewn="$(transform "$tok_4" 13 "$site_4" "$(jq -nc --arg a "$fabric" '[$a]')" \
   '[{"material":"GARMENT","quantity":1200,"unit":"pcs"}]')"
 garment="$(output_of "$sewn" GARMENT)"
+
+# open_audits: LABOUR audits of SUP-002 that are not finished; filtered by status so old ones cannot fill the page
+open_audits() {
+  local status
+  for status in SCHEDULED IN_PROGRESS; do
+    req "$officer" GET "/api/compliance/audits?supplierId=SUP-002&status=$status&size=100" |
+      jq -r '.content[] | select(.standard == "LABOUR") | .id' || return 1
+  done
+}
+
+# schedule_audit <json-body>: compliance learns of a new supplier from events, so wait out "unknown-supplier"
+schedule_audit() {
+  local deadline=$((SECONDS + 30)) err
+  until err="$(req "$officer" POST /api/compliance/audits "$1" 2>&1 >/dev/null)"; do
+    if [[ "$err" != *unknown-supplier* ]] || ((SECONDS >= deadline)); then
+      echo "$err" >&2
+      return 1
+    fi
+    sleep 2
+  done
+}
+
+existing="$(open_audits)"
+if [ -z "$existing" ]; then
+  auditor="$(req "$officer" GET /api/compliance/auditors |
+    jq -r '.[] | select(.username == "auditor@demo.esp") | .id')"
+  need_id "$auditor" "auditor@demo.esp"
+  schedule_audit "$(jq -n --arg a "$auditor" --arg d "$(date -u -d '+14 days' +%F)" \
+    '{supplierId: "SUP-002", standard: "LABOUR", scope: "Spinning mill labour practices", auditorId: $a, dueDate: $d}')"
+  echo "scheduled a LABOUR audit of SUP-002"
+fi
 
 echo "seed done: SUP-001..SUP-004, garment $garment"
