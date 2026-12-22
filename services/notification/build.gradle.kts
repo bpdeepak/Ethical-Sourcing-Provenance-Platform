@@ -16,6 +16,7 @@ dependencies {
     implementation(libs.springdoc.webmvc.api)
     runtimeOnly("org.postgresql:postgresql")
     compileOnly("org.jspecify:jspecify")
+    testCompileOnly("org.postgresql:postgresql")
 
     testImplementation(testFixtures(project(":libs:platform-starter")))
     testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")

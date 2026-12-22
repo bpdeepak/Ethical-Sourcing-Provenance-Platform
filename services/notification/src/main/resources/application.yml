@@ -24,6 +24,9 @@ spring:
       auto-offset-reset: earliest
       value-deserializer: org.apache.kafka.common.serialization.ByteArrayDeserializer
 esp:
+  email:
+    # Older events go to the inbox only, so a first start does not mail the history
+    max-age: ${ESP_EMAIL_MAX_AGE:1h}
   security:
     public-paths: /api/notification/v3/api-docs/**
 springdoc:
