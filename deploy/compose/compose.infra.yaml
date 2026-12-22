@@ -61,9 +61,10 @@ services:
       KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
       KC_HTTP_ENABLED: "true"
       KC_HEALTH_ENABLED: "true"
-      # Realm import substitutes ${PROVENANCE_CLIENT_SECRET} and ${COMPLIANCE_CLIENT_SECRET} in realm-esp.json.
+      # Realm import substitutes these three client secrets in realm-esp.json.
       PROVENANCE_CLIENT_SECRET: ${PROVENANCE_CLIENT_SECRET:?set PROVENANCE_CLIENT_SECRET in .env}
       COMPLIANCE_CLIENT_SECRET: ${COMPLIANCE_CLIENT_SECRET:?set COMPLIANCE_CLIENT_SECRET in .env}
+      NOTIFICATION_CLIENT_SECRET: ${NOTIFICATION_CLIENT_SECRET:?set NOTIFICATION_CLIENT_SECRET in .env}
     ports:
       - "127.0.0.1:${KEYCLOAK_HOST_PORT:-8180}:8080"
     volumes:

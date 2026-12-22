@@ -1,0 +1,21 @@
+package com.ethicalsource.gateway;
+
+import org.springframework.boot.http.client.HttpComponentsClientHttpRequestFactoryBuilder;
+import org.springframework.boot.http.client.autoconfigure.ClientHttpRequestFactoryBuilderCustomizer;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+@Configuration
+class HttpClientConfig {
+
+    private static final int MAX_CONNECTIONS_PER_UPSTREAM = 200;
+    private static final int MAX_CONNECTIONS = 500;
+
+    // Every open event stream holds a connection, and the default of 5 per upstream would block the sixth.
+    @Bean
+    ClientHttpRequestFactoryBuilderCustomizer<HttpComponentsClientHttpRequestFactoryBuilder> connectionPoolSize() {
+        return builder -> builder.withConnectionManagerCustomizer(pool -> pool
+                .setMaxConnPerRoute(MAX_CONNECTIONS_PER_UPSTREAM)
+                .setMaxConnTotal(MAX_CONNECTIONS));
+    }
+}

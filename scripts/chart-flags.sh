@@ -10,6 +10,7 @@ for pair in \
   supplier.config.service=deploy/config/supplier.env \
   provenance.config.service=deploy/config/provenance.env \
   compliance.config.service=deploy/config/compliance.env \
+  notification.config.service=deploy/config/notification.env \
   frontend.config.service=deploy/config/frontend.env \
   keycloak.realm=deploy/keycloak/realm-esp.json; do
   echo "--set-file=${pair%%=*}=${base}${pair#*=}"

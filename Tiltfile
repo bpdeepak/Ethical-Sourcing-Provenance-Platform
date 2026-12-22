@@ -5,7 +5,7 @@ if k8s_context() != 'kind-esp':
 
 load('ext://helm_resource', 'helm_resource')
 
-SERVICES = ['supplier', 'provenance', 'compliance', 'gateway']
+SERVICES = ['supplier', 'provenance', 'compliance', 'notification', 'gateway']
 ROOT = os.getcwd()
 CHART = ROOT + '/deploy/helm/esp'
 

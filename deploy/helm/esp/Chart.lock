@@ -14,5 +14,8 @@ dependencies:
 - name: service
   repository: file://../service
   version: 0.1.0
-digest: sha256:78d68d1bbce3b1f2cf7e45fc599ea7cea5dadd7c7ce422e1fedd526d7be2f4d5
-generated: "2026-12-14T17:56:46.467572459+05:30"
+- name: service
+  repository: file://../service
+  version: 0.1.0
+digest: sha256:5deb21e0eddce7ab20414fc42fb7e270b15d5a72ae35215f0fe9d929d8ab19ab
+generated: "2026-12-23T02:42:53.430285112+05:30"
