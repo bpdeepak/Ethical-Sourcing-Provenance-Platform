@@ -30,3 +30,6 @@ One file per significant decision, using [the template](0000-template.md). All a
 | [0024](0024-consuming-events.md) | Consuming events: retry topics, a dead-letter topic and idempotent handlers |
 | [0025](0025-audit-failure-choreography.md) | The audit-failure flow is choreography, with a feedback-loop guard |
 | [0026](0026-auditor-directory-keycloak-admin-api.md) | The auditor directory comes from the Keycloak Admin API |
+| [0027](0027-notification-audiences-and-inbox.md) | Notifications go to audiences, and email is a queue in Postgres |
+| [0028](0028-live-updates-over-sse.md) | Live updates over Server-Sent Events, with the inbox as the truth |
+| [0029](0029-audited-action-log.md) | An append-only action log, written through the outbox |
