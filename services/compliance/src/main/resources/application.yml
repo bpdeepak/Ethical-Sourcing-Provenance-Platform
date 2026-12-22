@@ -19,6 +19,9 @@ spring:
           esp:
             token-uri: ${ESP_SECURITY_TOKEN_URI:http://keycloak:8080/realms/esp/protocol/openid-connect/token}
   kafka:
+    admin:
+      # A consumer that starts first creates the topic without the retention its owner sets
+      modify-topic-configs: true
     producer:
       acks: all
       properties:

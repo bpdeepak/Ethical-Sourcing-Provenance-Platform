@@ -7,6 +7,9 @@ spring:
   flyway:
     enabled: true
   kafka:
+    admin:
+      # A consumer that starts first creates the topic without the retention its owner sets
+      modify-topic-configs: true
     consumer:
       group-id: supplier-service
       # A group that starts after events were published must still see them
