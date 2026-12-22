@@ -52,10 +52,7 @@ class AuditedAspect {
         } catch (RuntimeException | Error e) {
             throw e;
         } catch (Throwable e) {
-            // Committing when the joined method chose rollback would replace e with UnexpectedRollbackException
-            if (status.isRollbackOnly()) {
-                status.setRollbackOnly();
-            }
+            status.setRollbackOnly();
             return new Outcome(null, e); // TransactionTemplate would wrap a checked exception
         }
         events.publishEvent(event(audited, subjectId(joinPoint, audited, result)));
@@ -76,6 +73,9 @@ class AuditedAspect {
 
     private static ActionRecorded event(Audited audited, String subjectId) {
         var user = CurrentUser.signedIn();
+        if (user.isPresent() && user.get().userId() == null) {
+            throw new IllegalStateException("@Audited " + audited.action() + ": the signed-in user has no id");
+        }
         return new ActionRecorded(UUID.randomUUID(), Instant.now(),
                 user.map(CurrentUser::userId).orElse(SYSTEM),
                 user.map(u -> u.roles().stream().map(Enum::name).sorted().toList()).orElse(List.of()),

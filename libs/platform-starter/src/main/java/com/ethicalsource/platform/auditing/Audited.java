@@ -5,7 +5,12 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
-/** Publishes an {@link ActionRecorded} in the method's transaction when the method succeeds. */
+/**
+ * Publishes an {@link ActionRecorded} in the method's transaction when the method succeeds.
+ *
+ * <p>Any exception, checked or not, rolls back. Self-calls are not recorded. Do not use {@code REQUIRES_NEW} on the
+ * method; its own isolation, timeout and read-only settings have no effect.
+ */
 @Target(ElementType.METHOD)
 @Retention(RetentionPolicy.RUNTIME)
 public @interface Audited {

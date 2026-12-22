@@ -136,12 +136,23 @@ class AuditedAspectIT {
     }
 
     @Test
-    void checkedExceptionKeepsTheCommitThatTransactionalPromises() {
-        var failure = new IOException("partly done");
+    void checkedExceptionUnderPlainTransactionalLeavesNoRowAndNoEvent() {
+        var failure = new IOException("refused");
 
         assertThatThrownBy(() -> things.saveThenThrow("T-1", failure)).isSameAs(failure);
 
-        assertThat(rows("thing")).containsExactly("T-1");
+        assertNothingStored();
+        assertThat(outbox.events).isEmpty();
+    }
+
+    @Test
+    void signedInUserWithoutAnIdFailsAndRollsBack() {
+        signIn(null, List.of("officer"), null);
+
+        assertThatThrownBy(() -> things.save("T-1"))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("thing.save");
+
+        assertNothingStored();
         assertThat(outbox.events).isEmpty();
     }
 
