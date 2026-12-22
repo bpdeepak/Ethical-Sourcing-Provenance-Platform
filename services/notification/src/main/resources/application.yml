@@ -15,11 +15,14 @@ spring:
       modify-topic-configs: true
     producer:
       acks: all
+      # Events are byte[]; compliance gets these two from the outbox's Kafka module
+      value-serializer: org.apache.kafka.common.serialization.ByteArraySerializer
       properties:
         enable.idempotence: true
     consumer:
       group-id: notification-service
       auto-offset-reset: earliest
+      value-deserializer: org.apache.kafka.common.serialization.ByteArrayDeserializer
 esp:
   security:
     public-paths: /api/notification/v3/api-docs/**
