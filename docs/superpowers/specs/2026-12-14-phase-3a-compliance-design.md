@@ -266,10 +266,10 @@ leak (audits).
 - `scripts/seed-demo.sh`: schedules a labour audit of the spinning mill (SUP-002) assigned to
   `auditor@demo.esp`, so the demo starts from an open audit.
 - `scripts/smoke.sh`: on a throwaway supplier (registered, approved, certified by the smoke itself so
-  the demo data stays clean), schedule → start → CRITICAL + MAJOR findings → close FAILED, then poll
-  (timeout 30 s) for trust 35, status BANNED, alerts for `TRUST_SCORE_BELOW` and `SUPPLIER_BANNED`;
-  a TRANSFORM over max yield raises `YIELD_EXCEEDED`; a malformed message on `compliance.events.v1`
-  lands on its DLT.
+  the demo data stays clean), first a TRANSFORM over max yield raises `YIELD_EXCEEDED` (trust 70 → 65);
+  then schedule → start → CRITICAL + MAJOR findings → close FAILED, and poll with a timeout for trust 30,
+  status BANNED, alerts for `TRUST_SCORE_BELOW` and `SUPPLIER_BANNED`; a malformed message on
+  `supplier.events.v1` lands on compliance's DLT.
 - Tests: unit (each rule type, mass-balance arithmetic, audit state machine, trust policy), ITs on
   shared containers: duplicate delivery changes nothing, poison message → DLT, a handler failing twice
   then succeeding is processed once, out-of-order `TrustScoreChanged` keeps the newer view,

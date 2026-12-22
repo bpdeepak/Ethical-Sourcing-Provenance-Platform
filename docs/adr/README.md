@@ -26,3 +26,7 @@ One file per significant decision, using [the template](0000-template.md). All a
 | [0020](0020-browser-auth-pkce-in-memory.md) | Browser sign-in uses PKCE with tokens in memory |
 | [0021](0021-typed-api-client-from-openapi-snapshots.md) | The API client is typed from committed OpenAPI snapshots |
 | [0022](0022-supplier-directory.md) | A supplier directory for names across suppliers |
+| [0023](0023-compliance-rule-catalogue.md) | A typed rule catalogue instead of an expression language |
+| [0024](0024-consuming-events.md) | Consuming events: retry topics, a dead-letter topic and idempotent handlers |
+| [0025](0025-audit-failure-choreography.md) | The audit-failure flow is choreography, with a feedback-loop guard |
+| [0026](0026-auditor-directory-keycloak-admin-api.md) | The auditor directory comes from the Keycloak Admin API |

@@ -8,7 +8,7 @@ It runs on Docker Compose for quick local use and on a kind (Kubernetes) cluster
 production-like showcase. The full design is in
 [the design spec](docs/superpowers/specs/2026-12-12-provenance-platform-rebuild-design.md).
 
-## Status: phase 2c of 8 (supplier domain, provenance ledger, lineage and the screens)
+## Status: phase 3a of 8 (supplier domain, provenance ledger, lineage, screens and compliance)
 
 Most of the domain is not built yet. This is what exists today:
 
@@ -24,24 +24,53 @@ Most of the domain is not built yet. This is what exists today:
   lineage back or forward, `verify` re-checks the hashes. Every write first asks the supplier service
   whether the supplier is eligible, and fails closed (503) if it cannot be reached. Events go to
   `provenance.events.v1` through the outbox.
+- A compliance service (`/api/compliance`, APIs only, no screens yet): a rule catalogue, alerts, audits with
+  findings, and an auditor list read from Keycloak. It consumes supplier and provenance events and publishes
+  to `compliance.events.v1`; supplier consumes that and moves the trust score. See
+  [The audit-failure chain](#the-audit-failure-chain).
 - Two ways to run it: Docker Compose, and a kind cluster with Helm, Envoy Gateway (Gateway API),
   Strimzi and CloudNativePG. Tilt gives a fast inner loop on kind.
 - A React app (`frontend/`) with role-based screens: officers manage suppliers, certificates and assets and
   check chains; suppliers keep their profile, record harvests and transformations, ship and receive; auditors
   read suppliers. See [Screens](#screens).
-- Twenty-two ADRs ([index](docs/adr/README.md)) and GitHub Actions workflows for build, tests,
+- Twenty-six ADRs ([index](docs/adr/README.md)) and GitHub Actions workflows for build, tests,
   a Compose smoke test, chart checks and a kind smoke test.
 
-Not used yet: MinIO and Mailpit run, and so do four of the six service databases, but no
-service talks to them (Kafka is used by supplier and provenance, as a producer). Compliance, document-AI, risk-ML and notification services,
-and all ML and LLM features are planned for phases 2 to 8.
+Not used yet: MinIO and Mailpit run, and so do three of the six service databases, but no service talks to
+them. Notifications, document-AI and risk-ML services, and all ML and LLM features are planned for later
+phases.
 
 The CI workflow files are committed but have not run on GitHub yet, so there are no badges and
 no claim that they pass. Verified locally on Linux x86_64: `./gradlew check`, the Compose stack with `smoke.sh`
 (through a scratch env file, not `make up`), `make chart-check`, and `make kind-deploy` with `make kind-smoke`.
 Not verified in this round: `make up-full`, `make dev` (Tilt), and anything on macOS. The frontend on kind
 (Envoy splitting `/` and `/api`) was checked by rendering the chart only: the kind smoke could not run on the
-development machine in phase 2c because the host's inotify limit crashed kube-proxy.
+development machine in phase 2c because the host's inotify limit crashed kube-proxy. The compliance service
+and the chain have been run on Compose, not on kind.
+
+## The audit-failure chain
+
+An auditor fails an audit, and the platform reacts through events, with no orchestrator
+([ADR 0025](docs/adr/0025-audit-failure-choreography.md)):
+
+```
+auditor closes audit FAILED --AuditClosed--> supplier: trust drops; below 40 the supplier is banned
+supplier --TrustScoreChanged, SupplierBanned--> compliance: rules run
+compliance --RuleViolated, AlertRaised--> officer (GET /api/compliance/alerts)
+```
+
+`make seed` schedules a labour audit of `SUP-002` assigned to `auditor@demo.esp`, so the demo starts from an
+open audit. The auditor then, under `/api/compliance`:
+
+1. finds it with `GET /audits` and starts it with `POST /audits/{id}/start`;
+2. records findings with `POST /audits/{id}/findings` (`category`, `severity`, `description`);
+3. closes it with `POST /audits/{id}/close` (`outcome`, `summary`). A `CRITICAL` finding forces `FAILED`.
+
+A failed audit with one critical and one major finding costs 35 points, taking a supplier at 70 to 35, below
+the ban threshold. The officer reads the result with `GET /alerts`. `make smoke` runs the whole chain on a
+throwaway supplier, so the demo suppliers are not touched. Deltas are in
+[ADR 0014](docs/adr/0014-trust-score-event-driven.md), rules in
+[ADR 0023](docs/adr/0023-compliance-rule-catalogue.md).
 
 ## Screens
 
@@ -67,7 +96,7 @@ Docker.
 
 ```bash
 make up      # copies .env.example to .env on first run, builds images, starts the stack
-make smoke   # 15 checks against the gateway, including events on Kafka; prints "smoke passed"
+make smoke   # end-to-end checks against the gateway, including events on Kafka; prints "smoke passed"
 make down    # stops the stack AND deletes its volumes (databases, MinIO data)
 ```
 
@@ -128,6 +157,21 @@ Add `PROVENANCE_CLIENT_SECRET` to your `.env` (see `.env.example`); Compose refu
 Keycloak imports the realm only once, so an existing Keycloak must be re-created (`make down`, or a fresh
 pod on kind) to get the `esp-provenance` client and the new demo suppliers.
 
+### Upgrading from phase 2c
+
+- Add `COMPLIANCE_CLIENT_SECRET` to your `.env`, and `COMPLIANCE_DB_PASSWORD` if it is absent (see
+  `.env.example`); Compose refuses to start without them.
+- Keycloak imports the realm only once, so an existing Keycloak must be re-created to get the
+  `esp-compliance` client.
+- A database that ran an earlier version of the compliance migrations from the phase 3a branch must be reset.
+
+On Compose, `make down` then `make up` handles the last two (it deletes all data).
+
+Optional settings, with defaults: `ESP_EVENTS_ATTEMPTS` (4), `ESP_EVENTS_BACKOFF_INITIAL` (1s) and
+`ESP_EVENTS_BACKOFF_MULTIPLIER` (4) for event retries
+([ADR 0024](docs/adr/0024-consuming-events.md)), and `ESP_EXPIRY_SCAN_CRON` (daily at 06:00) for the
+certificate expiry scan. Set them in the service's file under `deploy/config/`.
+
 ### Demo logins
 
 These users are intentional demo data in the committed Keycloak realm
@@ -182,7 +226,7 @@ Needs Docker and `make tools`, which downloads pinned, checksum-verified `kind`,
 make tools
 make kind-up       # creates cluster "esp", installs Envoy Gateway, Strimzi, CloudNativePG
 make kind-deploy   # builds images, loads them into kind, installs the Helm chart (needs .env)
-make kind-smoke    # same 15 checks, through Envoy Gateway
+make kind-smoke    # the same checks, through Envoy Gateway
 make kind-down     # deletes the cluster
 ```
 
@@ -218,7 +262,7 @@ Frontend tests: `cd frontend && npm run lint && npm test` (see [`frontend/README
 
 | Path | Contents |
 | --- | --- |
-| `services/gateway`, `services/supplier`, `services/provenance` | The three Spring Boot services |
+| `services/gateway`, `services/supplier`, `services/provenance`, `services/compliance` | The four Spring Boot services |
 | `frontend/` | React app, committed OpenAPI snapshots and Playwright tests |
 | `libs/platform-starter` | Shared starter: JWT security, Problem Details errors, defaults |
 | `build-logic/` | Gradle convention plugins (see ADR 0002) |
