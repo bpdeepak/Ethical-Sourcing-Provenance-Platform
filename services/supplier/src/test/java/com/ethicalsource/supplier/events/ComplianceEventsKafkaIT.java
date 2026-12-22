@@ -3,6 +3,7 @@ package com.ethicalsource.supplier.events;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
+import com.ethicalsource.supplier.SupplierOutboxIT;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -13,36 +14,13 @@ import org.apache.kafka.clients.consumer.KafkaConsumer;
 import org.apache.kafka.clients.producer.KafkaProducer;
 import org.apache.kafka.clients.producer.ProducerConfig;
 import org.apache.kafka.clients.producer.ProducerRecord;
-import org.apache.kafka.common.serialization.StringSerializer;
 import org.apache.kafka.common.serialization.StringDeserializer;
+import org.apache.kafka.common.serialization.StringSerializer;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.kafka.KafkaContainer;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
-@SpringBootTest(properties = {
-        "esp.security.issuer=http://localhost:8180/realms/esp",
-        "esp.security.jwk-set-uri=http://localhost:1/certs",
-        "namastack.outbox.enabled=true",
-        "ESP_OTEL_ENABLED=false"})
-@AutoConfigureMockMvc
-@Testcontainers
-class ComplianceEventsKafkaIT extends KafkaOutboxITSupport {
+class ComplianceEventsKafkaIT extends SupplierOutboxIT {
 
     static final String COMPLIANCE_TOPIC = "compliance.events.v1";
-
-    @Container
-    @ServiceConnection
-    static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:18-alpine");
-
-    @Container
-    @ServiceConnection
-    static KafkaContainer kafka = new KafkaContainer(KAFKA_IMAGE);
 
     private String supplierAt70() throws Exception {
         String id = createSupplier("Audited Mill");
@@ -53,7 +31,7 @@ class ComplianceEventsKafkaIT extends KafkaOutboxITSupport {
     private void publish(String type, UUID eventId, String supplierId, String payload) {
         // The app's own template carries byte[] values, so the test produces with a plain String producer
         var props = Map.<String, Object>of(
-                ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, kafka.getBootstrapServers(),
+                ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, KAFKA.getBootstrapServers(),
                 ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, StringSerializer.class,
                 ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, StringSerializer.class);
         String value = """
@@ -100,7 +78,7 @@ class ComplianceEventsKafkaIT extends KafkaOutboxITSupport {
         await().atMost(Duration.ofSeconds(30)).untilAsserted(() -> assertThat(score(id)).isEqualTo(35));
         assertThat(jdbc.sql("SELECT status FROM supplier WHERE id = :id").param("id", id).query(String.class).single())
                 .isEqualTo("BANNED");
-        var types = consume(kafka, id, 4, Duration.ofSeconds(30)).stream()
+        var types = KafkaOutboxITSupport.consume(KAFKA, id, 4, Duration.ofSeconds(30)).stream()
                 .map(r -> json.readTree(r.value()).get("type").asString()).toList();
         assertThat(types).contains("supplier.TrustScoreChanged", "supplier.SupplierBanned");
 
@@ -131,7 +109,7 @@ class ComplianceEventsKafkaIT extends KafkaOutboxITSupport {
         publish("compliance.AuditClosed", eventId, "SUP-999", auditClosed("SUP-999", "PASSED", 0, 0, 0));
 
         var props = Map.<String, Object>of(
-                ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, kafka.getBootstrapServers(),
+                ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, KAFKA.getBootstrapServers(),
                 ConsumerConfig.GROUP_ID_CONFIG, "it-" + UUID.randomUUID(),
                 ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest",
                 ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class,

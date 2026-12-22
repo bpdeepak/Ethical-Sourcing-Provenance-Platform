@@ -3,41 +3,20 @@ package com.ethicalsource.supplier.events;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ethicalsource.contracts.ContractSchemas;
+import com.ethicalsource.supplier.SupplierOutboxIT;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import org.apache.kafka.common.header.Header;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.kafka.KafkaContainer;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
-@SpringBootTest(properties = {
-        "esp.security.issuer=http://localhost:8180/realms/esp",
-        "esp.security.jwk-set-uri=http://localhost:1/certs",
-        "namastack.outbox.enabled=true",
-        "ESP_OTEL_ENABLED=false"})
-@AutoConfigureMockMvc
-@Testcontainers
-class SupplierEventsKafkaIT extends KafkaOutboxITSupport {
-
-    @Container
-    @ServiceConnection
-    static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:18-alpine");
-
-    @Container
-    @ServiceConnection
-    static KafkaContainer kafka = new KafkaContainer(KAFKA_IMAGE);
+class SupplierEventsKafkaIT extends SupplierOutboxIT {
 
     @Test
     void registeredThenApprovedArriveInOrderKeyedBySupplierAndMatchTheContract() throws Exception {
         String id = createSupplier("Kafka Textiles");
         approve(id);
 
-        var records = consume(kafka, id, 2, Duration.ofSeconds(30));
+        var records = KafkaOutboxITSupport.consume(KAFKA, id, 2, Duration.ofSeconds(30));
 
         assertThat(records).hasSize(2);
         assertThat(records).extracting(r -> json.readTree(r.value()).get("type").asString())
