@@ -4,9 +4,11 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.EnumSet;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import com.ethicalsource.platform.web.ForbiddenException;
 import org.jspecify.annotations.Nullable;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 
 /** The authenticated caller, derived from the access token. */
@@ -18,6 +20,12 @@ public record CurrentUser(String userId, Set<Role> roles, @Nullable String suppl
 
     public static CurrentUser from(Jwt jwt) {
         return new CurrentUser(jwt.getSubject(), rolesOf(jwt), jwt.getClaimAsString("supplier_id"));
+    }
+
+    /** The caller of the current request; empty for work no user started, such as a scheduled job. */
+    public static Optional<CurrentUser> signedIn() {
+        var auth = SecurityContextHolder.getContext().getAuthentication();
+        return auth != null && auth.getPrincipal() instanceof Jwt jwt ? Optional.of(from(jwt)) : Optional.empty();
     }
 
     static Set<Role> rolesOf(Jwt jwt) {

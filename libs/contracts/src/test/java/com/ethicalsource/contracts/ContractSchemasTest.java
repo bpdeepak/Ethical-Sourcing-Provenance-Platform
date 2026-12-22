@@ -14,6 +14,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
@@ -200,6 +201,28 @@ class ContractSchemasTest {
 
         assertThat(ContractSchemas.validate("compliance.RuleViolated", 1, envelope))
                 .anyMatch(e -> e.contains("affectsTrust"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"ban", "Supplier.ban", "supplier.", "supplier.ban now"})
+    void malformedActionIsRejected(String action) throws IOException {
+        ObjectNode envelope = (ObjectNode) read("ActionRecorded");
+        ((ObjectNode) envelope.get("payload")).put("action", action);
+
+        assertThat(ContractSchemas.validate("actions.ActionRecorded", 1, envelope)).isNotEmpty();
+    }
+
+    @Test
+    void actorSupplierIdMayBeNullButNotMissing() throws IOException {
+        ObjectNode envelope = (ObjectNode) read("ActionRecorded");
+        ObjectNode payload = (ObjectNode) envelope.get("payload");
+        payload.putNull("actorSupplierId");
+
+        assertThat(ContractSchemas.validate("actions.ActionRecorded", 1, envelope)).isEmpty();
+
+        payload.remove("actorSupplierId");
+        assertThat(ContractSchemas.validate("actions.ActionRecorded", 1, envelope))
+                .anyMatch(e -> e.contains("actorSupplierId"));
     }
 
     @Test
