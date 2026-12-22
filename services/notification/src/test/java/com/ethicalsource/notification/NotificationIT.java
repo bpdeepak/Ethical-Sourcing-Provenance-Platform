@@ -3,6 +3,7 @@ package com.ethicalsource.notification;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -15,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 import java.util.UUID;
+import com.ethicalsource.notification.directory.RecipientDirectory;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.clients.consumer.KafkaConsumer;
 import org.apache.kafka.clients.producer.KafkaProducer;
@@ -29,8 +31,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.mail.javamail.JavaMailSenderImpl;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.testcontainers.containers.GenericContainer;
@@ -45,6 +49,9 @@ import tools.jackson.databind.ObjectMapper;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
         "esp.security.issuer=" + TestTokens.ISSUER,
         "esp.stream.heartbeat=200ms",
+        // Tests run the email worker themselves
+        "esp.email.poll-interval=1h",
+        "NOTIFICATION_CLIENT_SECRET=test-secret",
         "ESP_OTEL_ENABLED=false"})
 @AutoConfigureMockMvc
 public abstract class NotificationIT {
@@ -78,11 +85,16 @@ public abstract class NotificationIT {
         registry.add("spring.kafka.bootstrap-servers", KAFKA::getBootstrapServers);
         registry.add("spring.mail.host", MAILPIT::getHost);
         registry.add("spring.mail.port", () -> MAILPIT.getMappedPort(1025));
+        registry.add("esp.keycloak.admin-url", NotificationIT::keycloakUrl);
+        registry.add("ESP_SECURITY_TOKEN_URI", () -> keycloakUrl() + "/realms/esp/protocol/openid-connect/token");
     }
 
     @Autowired protected MockMvc mvc;
     @Autowired protected ObjectMapper json;
     @Autowired protected JdbcClient jdbc;
+    // Spies live here so every subclass keeps the one context; Mockito resets them after each test
+    @MockitoSpyBean protected JavaMailSenderImpl mailSender;
+    @MockitoSpyBean protected RecipientDirectory recipients;
 
     @BeforeEach
     void resetState() throws IOException, InterruptedException {
@@ -98,6 +110,32 @@ public abstract class NotificationIT {
             throw new IllegalStateException("Could not empty Mailpit: HTTP " + deleted.statusCode());
         }
     }
+
+    protected static String keycloakUrl() {
+        return "http://%s:%d".formatted(KEYCLOAK.getHost(), KEYCLOAK.getMappedPort(8080));
+    }
+
+    /** Messages Mailpit has received since the test began. */
+    protected List<Mail> mailbox() {
+        try {
+            var response = HTTP.send(HttpRequest.newBuilder(URI.create("http://%s:%d/api/v1/messages?limit=100"
+                    .formatted(MAILPIT.getHost(), MAILPIT.getMappedPort(8025)))).build(),
+                    HttpResponse.BodyHandlers.ofString());
+            var mails = new ArrayList<Mail>();
+            for (var message : json.readTree(response.body()).get("messages")) {
+                mails.add(new Mail(message.get("To").get(0).get("Address").asString(),
+                        message.get("Subject").asString()));
+            }
+            return mails;
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Interrupted while reading Mailpit", e);
+        }
+    }
+
+    public record Mail(String to, String subject) {}
 
     protected static RequestPostProcessor officer() {
         return token("officer", "user-1", null);
@@ -166,6 +204,7 @@ public abstract class NotificationIT {
                 // Every ${...} secret the realm file references
                 .withEnv("PROVENANCE_CLIENT_SECRET", "test-secret")
                 .withEnv("COMPLIANCE_CLIENT_SECRET", "test-secret")
+                .withEnv("NOTIFICATION_CLIENT_SECRET", "test-secret")
                 .withEnv("KC_BOOTSTRAP_ADMIN_USERNAME", "admin")
                 .withEnv("KC_BOOTSTRAP_ADMIN_PASSWORD", "admin")
                 .withCommand("start-dev", "--import-realm")

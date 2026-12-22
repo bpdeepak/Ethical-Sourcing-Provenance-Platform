@@ -156,6 +156,7 @@ public abstract class ComplianceIT {
                 // Every ${...} secret the realm file references
                 .withEnv("PROVENANCE_CLIENT_SECRET", "test-secret")
                 .withEnv("COMPLIANCE_CLIENT_SECRET", "test-secret")
+                .withEnv("NOTIFICATION_CLIENT_SECRET", "test-secret")
                 .withEnv("KC_BOOTSTRAP_ADMIN_USERNAME", "admin")
                 .withEnv("KC_BOOTSTRAP_ADMIN_PASSWORD", "admin")
                 .withCommand("start-dev", "--import-realm")

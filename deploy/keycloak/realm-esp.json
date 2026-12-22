@@ -176,6 +176,28 @@
           }
         }
       ]
+    },
+    {
+      "clientId": "esp-notification",
+      "name": "Notification service",
+      "description": "Machine-to-machine: client credentials for reading notification recipients from the Keycloak Admin API.",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${NOTIFICATION_CLIENT_SECRET}",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "serviceAccountsEnabled": true,
+      "defaultClientScopes": [
+        "kc-admin-api",
+        "basic",
+        "profile",
+        "email",
+        "roles",
+        "web-origins",
+        "acr"
+      ]
     }
   ],
   "users": [
@@ -257,6 +279,18 @@
       "realmRoles": [
         "service"
       ],
+      "clientRoles": {
+        "realm-management": [
+          "view-realm",
+          "view-users",
+          "query-users"
+        ]
+      }
+    },
+    {
+      "username": "service-account-esp-notification",
+      "enabled": true,
+      "serviceAccountClientId": "esp-notification",
       "clientRoles": {
         "realm-management": [
           "view-realm",

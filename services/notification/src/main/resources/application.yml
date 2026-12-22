@@ -9,6 +9,23 @@ spring:
   mail:
     host: ${ESP_SMTP_HOST:mailpit}
     port: ${ESP_SMTP_PORT:1025}
+    # The defaults wait forever, and one hung server would stall the worker
+    properties:
+      "[mail.smtp.connectiontimeout]": ${ESP_SMTP_TIMEOUT_MS:5000}
+      "[mail.smtp.timeout]": ${ESP_SMTP_TIMEOUT_MS:5000}
+      "[mail.smtp.writetimeout]": ${ESP_SMTP_TIMEOUT_MS:5000}
+  security:
+    oauth2:
+      client:
+        registration:
+          esp-notification:
+            provider: esp
+            authorization-grant-type: client_credentials
+            client-id: esp-notification
+            client-secret: ${NOTIFICATION_CLIENT_SECRET:}
+        provider:
+          esp:
+            token-uri: ${ESP_SECURITY_TOKEN_URI:http://keycloak:8080/realms/esp/protocol/openid-connect/token}
   kafka:
     admin:
       # A consumer that starts first creates the topic without the retention its owner sets
@@ -27,6 +44,12 @@ esp:
   email:
     # Older events go to the inbox only, so a first start does not mail the history
     max-age: ${ESP_EMAIL_MAX_AGE:1h}
+    from: ${ESP_MAIL_FROM:no-reply@demo.esp}
+    poll-interval: ${ESP_EMAIL_POLL_INTERVAL:5s}
+    # How long a claimed job is hidden from other workers
+    lease: ${ESP_EMAIL_LEASE:2m}
+    retry-backoff: ${ESP_EMAIL_RETRY_BACKOFF:30s}
+    retry-max-backoff: ${ESP_EMAIL_RETRY_MAX_BACKOFF:30m}
   stream:
     # Below the gateway's 30 s read timeout
     heartbeat: ${ESP_STREAM_HEARTBEAT:15s}
@@ -34,6 +57,9 @@ esp:
     queue-size: ${ESP_STREAM_QUEUE_SIZE:100}
     listen-check-interval: ${ESP_STREAM_LISTEN_CHECK_INTERVAL:10s}
     listen-max-backoff: ${ESP_STREAM_LISTEN_MAX_BACKOFF:30s}
+  keycloak:
+    admin-url: ${KEYCLOAK_ADMIN_URL:http://keycloak:8080}
+    realm: esp
   security:
     public-paths: /api/notification/v3/api-docs/**
 springdoc:
