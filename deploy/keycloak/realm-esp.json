@@ -202,6 +202,7 @@
   ],
   "users": [
     {
+      "id": "a2000000-0000-4000-8000-000000000002",
       "username": "officer@demo.esp",
       "email": "officer@demo.esp",
       "emailVerified": true,
@@ -221,6 +222,7 @@
       "requiredActions": []
     },
     {
+      "id": "a2000000-0000-4000-8000-000000000003",
       "username": "supplier.cotton@demo.esp",
       "email": "supplier.cotton@demo.esp",
       "emailVerified": true,
@@ -300,6 +302,7 @@
       }
     },
     {
+      "id": "a2000000-0000-4000-8000-000000000004",
       "username": "supplier.spinning@demo.esp",
       "email": "supplier.spinning@demo.esp",
       "emailVerified": true,
@@ -324,6 +327,7 @@
       }
     },
     {
+      "id": "a2000000-0000-4000-8000-000000000005",
       "username": "supplier.weaving@demo.esp",
       "email": "supplier.weaving@demo.esp",
       "emailVerified": true,
@@ -348,6 +352,7 @@
       }
     },
     {
+      "id": "a2000000-0000-4000-8000-000000000006",
       "username": "supplier.garment@demo.esp",
       "email": "supplier.garment@demo.esp",
       "emailVerified": true,

@@ -69,6 +69,20 @@ class RecipientDirectoryIT extends NotificationIT {
         assertThat(recipients.find(Audience.user(UUID.randomUUID().toString()))).isEmpty();
     }
 
+    @Test
+    void demoUsersHaveFixedIds() {
+        assertThat(recipients.find(Audience.officers()))
+                .containsExactly(new Recipient("a2000000-0000-4000-8000-000000000002", "officer@demo.esp"));
+        assertThat(recipients.find(Audience.supplier("SUP-001")))
+                .containsExactly(new Recipient("a2000000-0000-4000-8000-000000000003", "supplier.cotton@demo.esp"));
+        assertThat(recipients.find(Audience.supplier("SUP-002")))
+                .containsExactly(new Recipient("a2000000-0000-4000-8000-000000000004", "supplier.spinning@demo.esp"));
+        assertThat(recipients.find(Audience.supplier("SUP-003")))
+                .containsExactly(new Recipient("a2000000-0000-4000-8000-000000000005", "supplier.weaving@demo.esp"));
+        assertThat(recipients.find(Audience.supplier("SUP-004")))
+                .containsExactly(new Recipient("a2000000-0000-4000-8000-000000000006", "supplier.garment@demo.esp"));
+    }
+
     private void createSupplier(String email, String supplierId, boolean enabled, boolean verified) {
         var id = createUser(email, supplierId, enabled, verified);
         var role = admin().get().uri("/roles/supplier").retrieve().body(Map.class);
