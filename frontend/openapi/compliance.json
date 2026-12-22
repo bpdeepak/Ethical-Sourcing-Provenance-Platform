@@ -8,10 +8,13 @@
             "type" : "string"
           },
           "description" : {
+            "maxLength" : 2000,
             "minLength" : 1,
             "type" : "string"
           },
           "evidence" : {
+            "maxLength" : 2000,
+            "minLength" : 0,
             "type" : [ "string", "null" ]
           },
           "severity" : {
@@ -162,6 +165,7 @@
       "CancelAuditRequest" : {
         "properties" : {
           "reason" : {
+            "maxLength" : 500,
             "minLength" : 1,
             "type" : "string"
           }
@@ -176,6 +180,7 @@
             "type" : "string"
           },
           "summary" : {
+            "maxLength" : 2000,
             "minLength" : 1,
             "type" : "string"
           }
@@ -375,6 +380,7 @@
             "type" : "string"
           },
           "scope" : {
+            "maxLength" : 500,
             "minLength" : 1,
             "type" : "string"
           },

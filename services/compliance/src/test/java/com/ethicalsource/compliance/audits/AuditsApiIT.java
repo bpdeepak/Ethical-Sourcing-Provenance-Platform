@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 class AuditsApiIT extends AuditIT {
 
@@ -53,6 +54,32 @@ class AuditsApiIT extends AuditIT {
         mvc.perform(post(AUDITS).with(officer()).contentType(MediaType.APPLICATION_JSON)
                 .content(scheduleBody("SUP-001", auditorId(), LocalDate.now().minusDays(1))))
                 .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.type").value(PROBLEM + "validation-failed"));
+    }
+
+    @Test
+    void overlongTextIsRejected() throws Exception {
+        supplierView("SUP-001", "APPROVED");
+        var id = schedule("SUP-001");
+        var url = AUDITS + "/" + id;
+        var me = auditor(auditorId());
+        mvc.perform(post(url + "/start").with(me)).andExpect(status().isOk());
+        var over500 = "x".repeat(501);
+        var over2000 = "x".repeat(2001);
+
+        rejected(AUDITS, officer(), scheduleBody("SUP-001", auditorId(), LocalDate.now().plusDays(7))
+                .replace("Labour practices", over500));
+        rejected(url + "/findings", me,
+                "{\"category\":\"LABOUR\",\"severity\":\"MINOR\",\"description\":\"" + over2000 + "\"}");
+        rejected(url + "/findings", me, "{\"category\":\"LABOUR\",\"severity\":\"MINOR\",\"description\":\"x\","
+                + "\"evidence\":\"" + over2000 + "\"}");
+        rejected(url + "/close", me, "{\"outcome\":\"PASSED\",\"summary\":\"" + over2000 + "\"}");
+        rejected(url + "/cancel", officer(), "{\"reason\":\"" + over500 + "\"}");
+    }
+
+    private void rejected(String url, RequestPostProcessor user, String body) throws Exception {
+        mvc.perform(post(url).with(user).contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.type").value(PROBLEM + "validation-failed"));
     }
 
