@@ -32,6 +32,8 @@ Other known events are ignored. Suppliers never see alerts.
 - **Email is a queue.** The job is inserted in the same transaction as the notification, and a scheduled worker
   sends it, so a mail or Keycloak outage never blocks Kafka. A failed job is tried 8 times, with a delay from
   30 s doubling to at most 30 min, then marked `FAILED` and counted in `esp.notifications.email_failed`.
+  That counter is only exported over OTLP, when `ESP_OTEL_ENABLED` is true (off in plain `make up`); the
+  actuator exposes just health and info.
 - **Recipients are looked up in Keycloak at send time**, and only enabled users with a verified address get
   mail. A supplier user needs the `supplier` role as well as the matching `supplier_id`, as for the inbox.
 - **No email for old events.** An event older than 1 hour (`ESP_EMAIL_MAX_AGE`) goes to the inbox only. A new

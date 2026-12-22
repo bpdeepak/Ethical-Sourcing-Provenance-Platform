@@ -24,13 +24,14 @@ subject id). `notification-service` stores it in `action_log`; officers read it 
   dropped by its id.
 - **Ids, not names:** an entry holds the actor's Keycloak id, roles and supplier id. The topic is kept forever,
   so personal data does not belong in it; a screen resolves names when it shows them.
+- **Nobody signed in:** the actor is `system`, with no roles.
 
 What is not logged:
 
 - **Refused or failed actions:** this is a record of what changed, not a security log.
 - **Self-calls:** the aspect is a proxy, so a method called from its own class is not recorded.
-- **`REQUIRES_NEW` methods:** not allowed. The method would commit on its own before the entry is written, so
-  the two could diverge.
+- **`REQUIRES_NEW` methods:** must not be used with `@Audited`. The method would commit on its own before the
+  entry is written, so the two could diverge. Nothing enforces this; only the annotation's Javadoc says it.
 - **Provenance writes:** the hash-chained ledger already records them (ADR 0015).
 - **Automatic changes** such as a trust-score ban or a certificate expiring: nobody decided them, and they
   have their own events.

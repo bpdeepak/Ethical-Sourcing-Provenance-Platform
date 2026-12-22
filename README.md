@@ -153,7 +153,8 @@ curl -s -H "Authorization: Bearer $OFFICER" "http://localhost:8080/api/provenanc
 curl -s -H "Authorization: Bearer $OFFICER" "http://localhost:8080/api/provenance/assets/$GARMENT/verify" | jq .
 ```
 
-The OpenAPI document is at http://localhost:8080/api/suppliers/v3/api-docs (through the gateway it still needs a bearer token).
+The OpenAPI documents are at http://localhost:8080/api/suppliers/v3/api-docs, and likewise under `/api/provenance`,
+`/api/compliance` and `/api/notifications` (through the gateway they still need a bearer token).
 
 Behaviours worth knowing:
 
@@ -197,10 +198,25 @@ On Compose, `make down` then `make up` avoids the last three (it deletes all dat
 
 - Add `NOTIFICATION_CLIENT_SECRET` to your `.env`, and `NOTIFICATION_DB_PASSWORD` if it is absent (see
   `.env.example`); Compose refuses to start without them.
-- Keycloak imports the realm only once, so an existing Keycloak must be re-created (`make down`, or a fresh
-  pod on kind) to get the `esp-notification` client.
-- On a kept stack, the inbox fills from the retained event history on first start, with no email for events
-  older than an hour. The action log has nothing from before the upgrade.
+- Run `make up` (or `make kind-deploy` on kind) on the existing stack. Nothing has to be removed first: the new
+  secret and realm re-create Keycloak, which imports the `esp-notification` client, and the databases are kept.
+  Keycloak has no volume, so users you added by hand are lost.
+- **Do not run `make down` to upgrade: it deletes all data.** On Compose, `docker compose down` keeps the
+  databases but loses the Kafka event history, which has no volume either.
+- On first start the inbox fills from the retained event history, with no email for events older than an hour.
+  The action log has nothing from before the upgrade.
+
+### Re-queue failed emails
+
+An email that fails 8 times, for example in a long mail outage or while Keycloak lacks the `esp-notification`
+client, is marked `FAILED` and not tried again. Fix the cause, then queue those emails again (Compose):
+
+```bash
+docker compose exec postgres psql -U postgres -d notification -c \
+  "UPDATE email_job SET status = 'PENDING', attempts = 0, next_attempt_at = now() WHERE status = 'FAILED'"
+```
+
+Recipients who already got the email are skipped.
 
 ### Optional settings
 
@@ -208,10 +224,10 @@ With defaults: `ESP_EVENTS_ATTEMPTS` (4), `ESP_EVENTS_BACKOFF_INITIAL` (1s) and
 `ESP_EVENTS_BACKOFF_MULTIPLIER` (4) for event retries
 ([ADR 0024](docs/adr/0024-consuming-events.md)), and `ESP_EXPIRY_SCAN_CRON` (daily at 06:00 UTC) for the
 certificate expiry scan. For notification: `ESP_EMAIL_MAX_AGE` (1h), `ESP_MAIL_FROM` (`no-reply@demo.esp`),
-`ESP_SMTP_HOST` (`mailpit`), `ESP_SMTP_PORT` (1025), `ESP_STREAM_HEARTBEAT` (15s) and
+`SPRING_MAIL_HOST` (`mailpit`), `SPRING_MAIL_PORT` (1025), `ESP_STREAM_HEARTBEAT` (15s) and
 `ESP_STREAM_MAX_PER_USER` (5); the rest are in its
 [`application.yml`](services/notification/src/main/resources/application.yml). Set them in the service's file
-under `deploy/config/`.
+under `deploy/config/` (`notification.env` for these), which wins over `common.env`.
 
 ### Demo logins
 
