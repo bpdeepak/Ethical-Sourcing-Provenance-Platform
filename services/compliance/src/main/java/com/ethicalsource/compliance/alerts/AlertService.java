@@ -3,6 +3,7 @@ package com.ethicalsource.compliance.alerts;
 import com.ethicalsource.compliance.alerts.AlertQueries.AlertRow;
 import com.ethicalsource.compliance.alerts.AlertQueries.ViolationRow;
 import com.ethicalsource.compliance.rules.Severity;
+import com.ethicalsource.platform.auditing.Audited;
 import com.ethicalsource.platform.web.NotFoundException;
 import java.time.Clock;
 import java.util.List;
@@ -42,16 +43,19 @@ public class AlertService {
     }
 
     @Transactional
+    @Audited(action = "alert.acknowledge", subjectType = "ALERT", subjectId = "#id")
     public AlertView acknowledge(UUID id, String userId, long version) {
         return act(id, version, a -> a.acknowledge(userId, null, clock.instant()));
     }
 
     @Transactional
+    @Audited(action = "alert.resolve", subjectType = "ALERT", subjectId = "#id")
     public AlertView resolve(UUID id, String userId, String note, long version) {
         return act(id, version, a -> a.resolve(userId, note, clock.instant()));
     }
 
     @Transactional
+    @Audited(action = "alert.dismiss", subjectType = "ALERT", subjectId = "#id")
     public AlertView dismiss(UUID id, String userId, String note, long version) {
         return act(id, version, a -> a.dismiss(userId, note, clock.instant()));
     }

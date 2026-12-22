@@ -1,5 +1,6 @@
 package com.ethicalsource.compliance.rules;
 
+import com.ethicalsource.platform.auditing.Audited;
 import com.ethicalsource.platform.web.NotFoundException;
 import jakarta.validation.Validator;
 import java.time.Clock;
@@ -47,12 +48,14 @@ public class RuleService {
     }
 
     @Transactional
+    @Audited(action = "rule.create", subjectType = "RULE", subjectId = "#result.id")
     public Rule create(RuleTypeCode type, String name, Severity severity, Map<String, Object> params) {
         var stored = validated(type, params);
         return rules.save(Rule.create(UUID.randomUUID(), type, name, severity, stored, clock.instant()));
     }
 
     @Transactional
+    @Audited(action = "rule.update", subjectType = "RULE", subjectId = "#id")
     public Rule update(UUID id, String name, Severity severity, Map<String, Object> params, boolean enabled,
             long version) {
         var rule = get(id);

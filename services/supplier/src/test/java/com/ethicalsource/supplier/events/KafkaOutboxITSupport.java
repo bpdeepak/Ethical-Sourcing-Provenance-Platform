@@ -21,6 +21,11 @@ public abstract class KafkaOutboxITSupport extends SupplierTestSupport {
     /** Reads from the start of the topic until {@code count} records with the given key were seen. */
     public static List<ConsumerRecord<String, String>> consume(KafkaContainer kafka, String key, int count,
             Duration timeout) {
+        return consume(kafka, TOPIC, key, count, timeout);
+    }
+
+    public static List<ConsumerRecord<String, String>> consume(KafkaContainer kafka, String topic, String key,
+            int count, Duration timeout) {
         var props = Map.<String, Object>of(
                 ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, kafka.getBootstrapServers(),
                 ConsumerConfig.GROUP_ID_CONFIG, "it-" + UUID.randomUUID(),
@@ -30,7 +35,7 @@ public abstract class KafkaOutboxITSupport extends SupplierTestSupport {
         var found = new ArrayList<ConsumerRecord<String, String>>();
         long deadline = System.nanoTime() + timeout.toNanos();
         try (var consumer = new KafkaConsumer<String, String>(props)) {
-            consumer.subscribe(List.of(TOPIC));
+            consumer.subscribe(List.of(topic));
             while (found.size() < count && System.nanoTime() < deadline) {
                 consumer.poll(Duration.ofMillis(500)).forEach(r -> {
                     if (key.equals(r.key())) {

@@ -3,6 +3,7 @@ package com.ethicalsource.supplier.supplier;
 import static com.ethicalsource.platform.security.Role.AUDITOR;
 import static com.ethicalsource.platform.security.Role.OFFICER;
 
+import com.ethicalsource.platform.auditing.Audited;
 import com.ethicalsource.platform.security.CurrentUser;
 import com.ethicalsource.platform.web.NotFoundException;
 import com.ethicalsource.supplier.supplier.web.SupplierSummary;
@@ -30,6 +31,7 @@ public class SupplierService {
         this.jdbc = jdbc;
     }
 
+    @Audited(action = "supplier.register", subjectType = "SUPPLIER", subjectId = "#result.id")
     public Supplier register(CurrentUser user, String name, String country, String contactEmail) {
         user.requireAny(OFFICER);
         return repository.save(Supplier.register(codes.next(), name, country, contactEmail));
@@ -63,6 +65,7 @@ public class SupplierService {
         return load(id);
     }
 
+    @Audited(action = "supplier.approve", subjectType = "SUPPLIER", subjectId = "#id")
     public Supplier approve(CurrentUser user, String id) {
         user.requireAny(OFFICER);
         var supplier = load(id);
@@ -70,6 +73,7 @@ public class SupplierService {
         return repository.save(supplier);
     }
 
+    @Audited(action = "supplier.reject", subjectType = "SUPPLIER", subjectId = "#id")
     public Supplier reject(CurrentUser user, String id, String reason) {
         user.requireAny(OFFICER);
         var supplier = load(id);
@@ -77,6 +81,7 @@ public class SupplierService {
         return repository.save(supplier);
     }
 
+    @Audited(action = "supplier.ban", subjectType = "SUPPLIER", subjectId = "#id")
     public Supplier ban(CurrentUser user, String id, String reason) {
         user.requireAny(OFFICER);
         var supplier = load(id);
@@ -84,6 +89,7 @@ public class SupplierService {
         return repository.save(supplier);
     }
 
+    @Audited(action = "supplier.reinstate", subjectType = "SUPPLIER", subjectId = "#id")
     public Supplier reinstate(CurrentUser user, String id, String reason) {
         user.requireAny(OFFICER);
         var supplier = load(id);
@@ -91,6 +97,7 @@ public class SupplierService {
         return repository.save(supplier);
     }
 
+    @Audited(action = "supplier.update-profile", subjectType = "SUPPLIER", subjectId = "#id")
     public Supplier updateProfile(CurrentUser user, String id, String name, String contactEmail) {
         user.requireSupplierOrAny(id, OFFICER);
         var supplier = load(id);
@@ -98,6 +105,7 @@ public class SupplierService {
         return repository.save(supplier);
     }
 
+    @Audited(action = "supplier.add-site", subjectType = "SUPPLIER", subjectId = "#id")
     public Site addSite(CurrentUser user, String id, String name, SiteKind kind, BigDecimal lat, BigDecimal lon) {
         user.requireSupplierOrAny(id, OFFICER);
         var supplier = load(id);
@@ -106,6 +114,7 @@ public class SupplierService {
         return site;
     }
 
+    @Audited(action = "supplier.update-site", subjectType = "SUPPLIER", subjectId = "#id")
     public Site updateSite(CurrentUser user, String id, UUID siteId, String name, SiteKind kind, BigDecimal lat,
             BigDecimal lon) {
         user.requireSupplierOrAny(id, OFFICER);
@@ -115,6 +124,7 @@ public class SupplierService {
         return supplier.getSites().stream().filter(s -> s.getId().equals(siteId)).findFirst().orElseThrow();
     }
 
+    @Audited(action = "supplier.remove-site", subjectType = "SUPPLIER", subjectId = "#id")
     public void removeSite(CurrentUser user, String id, UUID siteId) {
         user.requireSupplierOrAny(id, OFFICER);
         var supplier = load(id);

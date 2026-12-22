@@ -38,6 +38,6 @@ class SupplierEventsKafkaIT extends SupplierOutboxIT {
         var keys = jdbc.sql("SELECT record_key FROM outbox_record WHERE record_key = :id")
                 .param("id", id).query(String.class).list();
 
-        assertThat(keys).hasSize(2).containsOnly(id);
+        assertThat(keys).hasSize(4).containsOnly(id);
     }
 }

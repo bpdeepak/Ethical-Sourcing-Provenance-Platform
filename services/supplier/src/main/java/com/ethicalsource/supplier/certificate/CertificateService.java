@@ -3,6 +3,7 @@ package com.ethicalsource.supplier.certificate;
 import static com.ethicalsource.platform.security.Role.AUDITOR;
 import static com.ethicalsource.platform.security.Role.OFFICER;
 
+import com.ethicalsource.platform.auditing.Audited;
 import com.ethicalsource.platform.security.CurrentUser;
 import com.ethicalsource.platform.web.ConflictException;
 import com.ethicalsource.platform.web.NotFoundException;
@@ -36,6 +37,7 @@ public class CertificateService {
         this.clock = clock;
     }
 
+    @Audited(action = "certificate.submit", subjectType = "CERTIFICATE", subjectId = "#result.id")
     public Certificate submit(CurrentUser user, String supplierId, CertificateStandard standard,
             String certificateNumber, String issuer, List<String> materials, LocalDate validFrom,
             LocalDate validTo) {
@@ -72,6 +74,7 @@ public class CertificateService {
         return certificates.findBySupplierIdOrderByCreatedAt(supplierId);
     }
 
+    @Audited(action = "certificate.verify", subjectType = "CERTIFICATE", subjectId = "#certificateId")
     public Certificate verify(CurrentUser user, String supplierId, UUID certificateId) {
         user.requireAny(OFFICER);
         var certificate = load(supplierId, certificateId);
@@ -79,6 +82,7 @@ public class CertificateService {
         return certificates.save(certificate);
     }
 
+    @Audited(action = "certificate.reject", subjectType = "CERTIFICATE", subjectId = "#certificateId")
     public Certificate reject(CurrentUser user, String supplierId, UUID certificateId, String reason) {
         user.requireAny(OFFICER);
         var certificate = load(supplierId, certificateId);

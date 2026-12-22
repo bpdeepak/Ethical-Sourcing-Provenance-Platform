@@ -2,6 +2,7 @@ package com.ethicalsource.supplier.events;
 
 import com.ethicalsource.contracts.EventEnvelope;
 import com.ethicalsource.contracts.EventTypes;
+import com.ethicalsource.platform.auditing.ActionRecorded;
 import com.ethicalsource.supplier.certificate.events.CertificateExpired;
 import com.ethicalsource.supplier.certificate.events.CertificateVerified;
 import com.ethicalsource.supplier.supplier.events.SupplierApproved;
@@ -32,7 +33,8 @@ public class EnvelopeMapper {
             SupplierReinstated.class, EventTypes.SUPPLIER_REINSTATED,
             CertificateVerified.class, EventTypes.CERTIFICATE_VERIFIED,
             CertificateExpired.class, EventTypes.CERTIFICATE_EXPIRED,
-            TrustScoreChanged.class, EventTypes.TRUST_SCORE_CHANGED);
+            TrustScoreChanged.class, EventTypes.TRUST_SCORE_CHANGED,
+            ActionRecorded.class, EventTypes.ACTION_RECORDED);
 
     private final Supplier<@Nullable Tracer> tracer;
 
@@ -64,6 +66,7 @@ public class EnvelopeMapper {
             case TrustScoreChanged e -> envelope(e.eventId(), type, e.occurredAt(), e.supplierId(),
                     payload("supplierId", e.supplierId(), "previousScore", e.previousScore(),
                             "newScore", e.newScore(), "reason", e.reason(), "cause", e.cause().name()));
+            case ActionRecorded e -> envelope(e.eventId(), type, e.occurredAt(), e.subjectId(), e.payload());
             default -> throw unmapped(event);
         };
     }
