@@ -10,7 +10,7 @@
     "lint": "eslint . && prettier --check .",
     "typecheck": "tsc -b",
     "test": "vitest run",
-    "gen:api": "openapi-typescript openapi/supplier.json -o src/api/supplier.d.ts && openapi-typescript openapi/provenance.json -o src/api/provenance.d.ts",
+    "gen:api": "openapi-typescript openapi/supplier.json -o src/api/supplier.d.ts && openapi-typescript openapi/provenance.json -o src/api/provenance.d.ts && openapi-typescript openapi/compliance.json -o src/api/compliance.d.ts && openapi-typescript openapi/notification.json -o src/api/notification.d.ts",
     "e2e": "playwright test"
   },
   "dependencies": {

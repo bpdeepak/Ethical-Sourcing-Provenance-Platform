@@ -13,9 +13,10 @@ export function useSession(): { user: SessionUser; signOut: () => void } {
   const user = useMemo<SessionUser>(() => {
     if (!token) throw new Error("useSession needs a signed-in user");
     const claims = decodeJwtPayload(token);
+    const id = typeof claims.sub === "string" ? claims.sub : "";
     const supplierId = typeof claims.supplier_id === "string" ? claims.supplier_id : null;
     const name = profile?.name ?? profile?.preferred_username ?? profile?.email ?? "Signed in";
-    return { name, roles: rolesFromToken(claims), supplierId };
+    return { id, name, roles: rolesFromToken(claims), supplierId };
   }, [token, profile]);
 
   return { user, signOut: () => void signoutRedirect() };

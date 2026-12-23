@@ -1,5 +1,7 @@
 import createClient, { type Middleware } from "openapi-fetch";
 import { loadConfig } from "@/config";
+import type { paths as CompliancePaths } from "./compliance";
+import type { paths as NotificationPaths } from "./notification";
 import type { paths as ProvenancePaths } from "./provenance";
 import { problemFromResponse } from "./problem";
 import type { paths as SupplierPaths } from "./supplier";
@@ -40,3 +42,5 @@ function withMiddleware<C extends { use(...m: Middleware[]): void }>(client: C):
 
 export const supplierApi = withMiddleware(createClient<SupplierPaths>(options()));
 export const provenanceApi = withMiddleware(createClient<ProvenancePaths>(options()));
+export const complianceApi = withMiddleware(createClient<CompliancePaths>(options()));
+export const notificationApi = withMiddleware(createClient<NotificationPaths>(options()));

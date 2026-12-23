@@ -2,7 +2,7 @@ export type Role = "officer" | "supplier" | "auditor";
 
 const ROLES: readonly Role[] = ["officer", "supplier", "auditor"];
 
-export type SessionUser = { name: string; roles: Role[]; supplierId: string | null };
+export type SessionUser = { id: string; name: string; roles: Role[]; supplierId: string | null };
 
 /** Home route for the role, or null when the token carries none of ours. */
 export function landingFor(roles: readonly Role[]): "/suppliers" | "/my/assets" | null {
