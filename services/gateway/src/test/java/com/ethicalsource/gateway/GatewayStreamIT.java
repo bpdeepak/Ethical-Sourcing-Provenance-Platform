@@ -41,6 +41,7 @@ class GatewayStreamIT {
     private static final HttpServer UPSTREAM = startUpstream();
     private static final AtomicInteger REFUSALS = new AtomicInteger();
     private static volatile CountDownLatch streamsMayEnd;
+    private static volatile CountDownLatch upstreamLostItsReader;
 
     @LocalServerPort int port;
     private HttpClient client;
@@ -54,6 +55,7 @@ class GatewayStreamIT {
     @BeforeEach
     void open() {
         streamsMayEnd = new CountDownLatch(1);
+        upstreamLostItsReader = new CountDownLatch(1);
         client = HttpClient.newHttpClient();
     }
 
@@ -83,6 +85,16 @@ class GatewayStreamIT {
         for (var stream : streams) {
             assertThat(firstLine(stream)).isEqualTo(EVENT);
         }
+    }
+
+    @Test
+    void aClosedClientEndsTheUpstreamStream() throws Exception {
+        var stream = send("/api/notifications/heartbeats", Duration.ofSeconds(10), BodyHandlers.ofInputStream());
+        assertThat(firstLine(stream)).isEqualTo(EVENT);
+
+        stream.body().close();
+
+        assertThat(upstreamLostItsReader.await(5, TimeUnit.SECONDS)).isTrue();
     }
 
     @Test
@@ -123,6 +135,7 @@ class GatewayStreamIT {
                 exchange.getResponseBody().write("{}".getBytes(StandardCharsets.UTF_8));
                 exchange.close();
             });
+            server.createContext("/api/notifications/heartbeats", GatewayStreamIT::streamUntilReaderLeaves);
             server.createContext("/api/notifications/refused", exchange -> {
                 REFUSALS.incrementAndGet();
                 exchange.getResponseHeaders().set("Retry-After", "30");
@@ -148,5 +161,24 @@ class GatewayStreamIT {
             Thread.currentThread().interrupt();
         }
         exchange.close();
+    }
+
+    private static void streamUntilReaderLeaves(HttpExchange exchange) throws IOException {
+        exchange.getResponseHeaders().set("Content-Type", "text/event-stream");
+        exchange.sendResponseHeaders(200, 0);
+        var body = exchange.getResponseBody();
+        try {
+            while (streamsMayEnd.getCount() > 0) {
+                body.write((EVENT + "\n\n").getBytes(StandardCharsets.UTF_8));
+                body.flush();
+                streamsMayEnd.await(100, TimeUnit.MILLISECONDS);
+            }
+        } catch (IOException e) {
+            upstreamLostItsReader.countDown();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } finally {
+            exchange.close();
+        }
     }
 }
