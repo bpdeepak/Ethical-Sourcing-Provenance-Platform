@@ -87,7 +87,7 @@ public class AuditService {
     @Transactional(readOnly = true)
     public AuditView get(UUID id, CurrentUser user) {
         var audit = visible(id, user);
-        return view(audit, user.has(Role.OFFICER) || user.has(Role.AUDITOR) || audit.status() == AuditStatus.CLOSED);
+        return view(audit, user.has(Role.OFFICER) || isAssigned(audit, user) || audit.status() == AuditStatus.CLOSED);
     }
 
     @Transactional
@@ -141,8 +141,12 @@ public class AuditService {
 
     private static boolean canSee(Audit a, CurrentUser user) {
         return user.has(Role.OFFICER)
-                || (user.has(Role.AUDITOR) && a.auditorId().equals(user.userId()))
+                || isAssigned(a, user)
                 || (user.has(Role.SUPPLIER) && a.supplierId().equals(user.supplierId()));
+    }
+
+    private static boolean isAssigned(Audit a, CurrentUser user) {
+        return user.has(Role.AUDITOR) && a.auditorId().equals(user.userId());
     }
 
     private AuditView view(Audit audit, boolean withFindings) {
