@@ -20,12 +20,13 @@ const certificate = notification({
   subjectType: "CERTIFICATE",
   createdAt: "2026-12-22T02:00:00.000001Z",
 });
+// A supplier has no page for an alert, so these two rows are plain buttons.
 const scheduled = notification({
   id: uuid(12),
   kind: "AUDIT_SCHEDULED",
   severity: null,
   title: "Audit scheduled",
-  subjectType: "AUDIT",
+  subjectType: "ALERT",
   createdAt: "2026-12-23T09:41:00.5Z",
 });
 const passed = notification({
@@ -33,7 +34,7 @@ const passed = notification({
   kind: "AUDIT_CLOSED",
   severity: null,
   title: "Audit passed",
-  subjectType: "AUDIT",
+  subjectType: "ALERT",
   read: true,
   createdAt: "2026-12-09T16:12:00Z",
 });

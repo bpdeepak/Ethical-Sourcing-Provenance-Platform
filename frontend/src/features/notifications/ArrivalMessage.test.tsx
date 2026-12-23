@@ -115,7 +115,7 @@ describe("ArrivalMessage", () => {
   });
 
   it("hasNoOpenLinkWithoutAPage", () => {
-    arrive();
+    arrive({ subjectType: "SOMETHING_NEW" });
     expect(screen.queryByRole("link", { name: "Open" })).not.toBeInTheDocument();
   });
 });

@@ -12,11 +12,14 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as AppAlertsRouteRouteImport } from './routes/_app/alerts/route'
+import { Route as AppAuditsRouteRouteImport } from './routes/_app/audits/route'
 import { Route as AppSuppliersRouteRouteImport } from './routes/_app/suppliers/route'
 import { Route as AppAlertsIndexRouteImport } from './routes/_app/alerts/index'
 import { Route as AppAlertsAlertIdRouteImport } from './routes/_app/alerts/$alertId'
 import { Route as AppAssetsIndexRouteImport } from './routes/_app/assets/index'
 import { Route as AppAssetsAssetIdRouteImport } from './routes/_app/assets/$assetId'
+import { Route as AppAuditsIndexRouteImport } from './routes/_app/audits/index'
+import { Route as AppAuditsAuditIdRouteImport } from './routes/_app/audits/$auditId'
 import { Route as AppNotificationsIndexRouteImport } from './routes/_app/notifications/index'
 import { Route as AppRulesIndexRouteImport } from './routes/_app/rules/index'
 import { Route as AppSuppliersIndexRouteImport } from './routes/_app/suppliers/index'
@@ -39,6 +42,11 @@ const AppRoute = AppRouteImport.update({
 const AppAlertsRouteRoute = AppAlertsRouteRouteImport.update({
   id: '/alerts',
   path: '/alerts',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppAuditsRouteRoute = AppAuditsRouteRouteImport.update({
+  id: '/audits',
+  path: '/audits',
   getParentRoute: () => AppRoute,
 } as any)
 const AppSuppliersRouteRoute = AppSuppliersRouteRouteImport.update({
@@ -65,6 +73,16 @@ const AppAssetsAssetIdRoute = AppAssetsAssetIdRouteImport.update({
   id: '/assets/$assetId',
   path: '/assets/$assetId',
   getParentRoute: () => AppRoute,
+} as any)
+const AppAuditsIndexRoute = AppAuditsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppAuditsRouteRoute,
+} as any)
+const AppAuditsAuditIdRoute = AppAuditsAuditIdRouteImport.update({
+  id: '/$auditId',
+  path: '/$auditId',
+  getParentRoute: () => AppAuditsRouteRoute,
 } as any)
 const AppNotificationsIndexRoute = AppNotificationsIndexRouteImport.update({
   id: '/notifications/',
@@ -115,12 +133,15 @@ const AppMyTransformIndexRoute = AppMyTransformIndexRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/alerts': typeof AppAlertsRouteRouteWithChildren
+  '/audits': typeof AppAuditsRouteRouteWithChildren
   '/suppliers': typeof AppSuppliersRouteRouteWithChildren
   '/alerts/$alertId': typeof AppAlertsAlertIdRoute
   '/assets/$assetId': typeof AppAssetsAssetIdRoute
+  '/audits/$auditId': typeof AppAuditsAuditIdRoute
   '/suppliers/$supplierId': typeof AppSuppliersSupplierIdRoute
   '/alerts/': typeof AppAlertsIndexRoute
   '/assets/': typeof AppAssetsIndexRoute
+  '/audits/': typeof AppAuditsIndexRoute
   '/notifications/': typeof AppNotificationsIndexRoute
   '/rules/': typeof AppRulesIndexRoute
   '/suppliers/': typeof AppSuppliersIndexRoute
@@ -134,9 +155,11 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/alerts/$alertId': typeof AppAlertsAlertIdRoute
   '/assets/$assetId': typeof AppAssetsAssetIdRoute
+  '/audits/$auditId': typeof AppAuditsAuditIdRoute
   '/suppliers/$supplierId': typeof AppSuppliersSupplierIdRoute
   '/alerts': typeof AppAlertsIndexRoute
   '/assets': typeof AppAssetsIndexRoute
+  '/audits': typeof AppAuditsIndexRoute
   '/notifications': typeof AppNotificationsIndexRoute
   '/rules': typeof AppRulesIndexRoute
   '/suppliers': typeof AppSuppliersIndexRoute
@@ -151,12 +174,15 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_app': typeof AppRouteWithChildren
   '/_app/alerts': typeof AppAlertsRouteRouteWithChildren
+  '/_app/audits': typeof AppAuditsRouteRouteWithChildren
   '/_app/suppliers': typeof AppSuppliersRouteRouteWithChildren
   '/_app/alerts/$alertId': typeof AppAlertsAlertIdRoute
   '/_app/assets/$assetId': typeof AppAssetsAssetIdRoute
+  '/_app/audits/$auditId': typeof AppAuditsAuditIdRoute
   '/_app/suppliers/$supplierId': typeof AppSuppliersSupplierIdRoute
   '/_app/alerts/': typeof AppAlertsIndexRoute
   '/_app/assets/': typeof AppAssetsIndexRoute
+  '/_app/audits/': typeof AppAuditsIndexRoute
   '/_app/notifications/': typeof AppNotificationsIndexRoute
   '/_app/rules/': typeof AppRulesIndexRoute
   '/_app/suppliers/': typeof AppSuppliersIndexRoute
@@ -171,12 +197,15 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/alerts'
+    | '/audits'
     | '/suppliers'
     | '/alerts/$alertId'
     | '/assets/$assetId'
+    | '/audits/$auditId'
     | '/suppliers/$supplierId'
     | '/alerts/'
     | '/assets/'
+    | '/audits/'
     | '/notifications/'
     | '/rules/'
     | '/suppliers/'
@@ -190,9 +219,11 @@ export interface FileRouteTypes {
     | '/'
     | '/alerts/$alertId'
     | '/assets/$assetId'
+    | '/audits/$auditId'
     | '/suppliers/$supplierId'
     | '/alerts'
     | '/assets'
+    | '/audits'
     | '/notifications'
     | '/rules'
     | '/suppliers'
@@ -206,12 +237,15 @@ export interface FileRouteTypes {
     | '/'
     | '/_app'
     | '/_app/alerts'
+    | '/_app/audits'
     | '/_app/suppliers'
     | '/_app/alerts/$alertId'
     | '/_app/assets/$assetId'
+    | '/_app/audits/$auditId'
     | '/_app/suppliers/$supplierId'
     | '/_app/alerts/'
     | '/_app/assets/'
+    | '/_app/audits/'
     | '/_app/notifications/'
     | '/_app/rules/'
     | '/_app/suppliers/'
@@ -250,6 +284,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAlertsRouteRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/audits': {
+      id: '/_app/audits'
+      path: '/audits'
+      fullPath: '/audits'
+      preLoaderRoute: typeof AppAuditsRouteRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/suppliers': {
       id: '/_app/suppliers'
       path: '/suppliers'
@@ -284,6 +325,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/assets/$assetId'
       preLoaderRoute: typeof AppAssetsAssetIdRouteImport
       parentRoute: typeof AppRoute
+    }
+    '/_app/audits/': {
+      id: '/_app/audits/'
+      path: '/'
+      fullPath: '/audits/'
+      preLoaderRoute: typeof AppAuditsIndexRouteImport
+      parentRoute: typeof AppAuditsRouteRoute
+    }
+    '/_app/audits/$auditId': {
+      id: '/_app/audits/$auditId'
+      path: '/$auditId'
+      fullPath: '/audits/$auditId'
+      preLoaderRoute: typeof AppAuditsAuditIdRouteImport
+      parentRoute: typeof AppAuditsRouteRoute
     }
     '/_app/notifications/': {
       id: '/_app/notifications/'
@@ -365,6 +420,20 @@ const AppAlertsRouteRouteWithChildren = AppAlertsRouteRoute._addFileChildren(
   AppAlertsRouteRouteChildren,
 )
 
+interface AppAuditsRouteRouteChildren {
+  AppAuditsAuditIdRoute: typeof AppAuditsAuditIdRoute
+  AppAuditsIndexRoute: typeof AppAuditsIndexRoute
+}
+
+const AppAuditsRouteRouteChildren: AppAuditsRouteRouteChildren = {
+  AppAuditsAuditIdRoute: AppAuditsAuditIdRoute,
+  AppAuditsIndexRoute: AppAuditsIndexRoute,
+}
+
+const AppAuditsRouteRouteWithChildren = AppAuditsRouteRoute._addFileChildren(
+  AppAuditsRouteRouteChildren,
+)
+
 interface AppSuppliersRouteRouteChildren {
   AppSuppliersSupplierIdRoute: typeof AppSuppliersSupplierIdRoute
   AppSuppliersIndexRoute: typeof AppSuppliersIndexRoute
@@ -380,6 +449,7 @@ const AppSuppliersRouteRouteWithChildren =
 
 interface AppRouteChildren {
   AppAlertsRouteRoute: typeof AppAlertsRouteRouteWithChildren
+  AppAuditsRouteRoute: typeof AppAuditsRouteRouteWithChildren
   AppSuppliersRouteRoute: typeof AppSuppliersRouteRouteWithChildren
   AppAssetsAssetIdRoute: typeof AppAssetsAssetIdRoute
   AppAssetsIndexRoute: typeof AppAssetsIndexRoute
@@ -394,6 +464,7 @@ interface AppRouteChildren {
 
 const AppRouteChildren: AppRouteChildren = {
   AppAlertsRouteRoute: AppAlertsRouteRouteWithChildren,
+  AppAuditsRouteRoute: AppAuditsRouteRouteWithChildren,
   AppSuppliersRouteRoute: AppSuppliersRouteRouteWithChildren,
   AppAssetsAssetIdRoute: AppAssetsAssetIdRoute,
   AppAssetsIndexRoute: AppAssetsIndexRoute,
