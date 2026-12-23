@@ -1,5 +1,6 @@
 import { Outlet } from "@tanstack/react-router";
 import { useSession } from "@/auth/useSession";
+import { LiveUpdates } from "@/features/live/LiveUpdates";
 import { ThemeToggle } from "@/theme/ThemeToggle";
 import { Breadcrumbs } from "./Breadcrumbs";
 import { Sidebar } from "./Sidebar";
@@ -9,6 +10,7 @@ export function Shell() {
   const { user } = useSession();
   return (
     <div className="flex min-h-screen">
+      <LiveUpdates />
       <Sidebar user={user} />
       <div className="min-w-0 flex-1">
         <header className="flex h-14 items-center justify-between border-b border-hairline px-8">

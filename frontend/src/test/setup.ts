@@ -22,3 +22,9 @@ afterAll(() => server.close());
 
 // jsdom does not implement scrolling; the router calls it after navigation.
 window.scrollTo = () => {};
+
+// jsdom has no Web Locks. Never granting one means no test opens the live stream unless it asks to.
+Object.defineProperty(navigator, "locks", {
+  configurable: true,
+  value: { request: () => new Promise(() => {}) },
+});

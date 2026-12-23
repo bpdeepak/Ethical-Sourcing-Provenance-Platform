@@ -13,6 +13,11 @@ export function setAccessTokenSource(source: () => string | undefined) {
   accessToken = source;
 }
 
+/** For requests that cannot go through the clients below, such as the live stream. */
+export function currentAccessToken() {
+  return accessToken();
+}
+
 const middleware: Middleware = {
   onRequest({ request }) {
     const token = accessToken();
@@ -27,13 +32,13 @@ const middleware: Middleware = {
 };
 
 // Generated paths already start with /api, so only the origin goes in baseUrl.
-function baseUrl() {
+export function apiOrigin() {
   const { apiBase } = loadConfig();
   return new URL(apiBase.replace(/\/api\/?$/, "") || "/", window.location.origin).origin;
 }
 
 // Resolve fetch per call so test servers installed after import still intercept.
-const options = () => ({ baseUrl: baseUrl(), fetch: (r: Request) => globalThis.fetch(r) });
+const options = () => ({ baseUrl: apiOrigin(), fetch: (r: Request) => globalThis.fetch(r) });
 
 function withMiddleware<C extends { use(...m: Middleware[]): void }>(client: C): C {
   client.use(middleware);
