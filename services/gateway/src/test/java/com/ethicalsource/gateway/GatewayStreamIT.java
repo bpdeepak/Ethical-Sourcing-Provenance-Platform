@@ -28,6 +28,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -97,11 +99,14 @@ class GatewayStreamIT {
         assertThat(upstreamLostItsReader.await(5, TimeUnit.SECONDS)).isTrue();
     }
 
-    @Test
-    void aRefusalIsPassedOnInsteadOfRetried() throws Exception {
-        var refused = send("/api/notifications/refused", Duration.ofSeconds(10), BodyHandlers.discarding());
+    @ParameterizedTest
+    @ValueSource(ints = {429, 503})
+    void aRefusalIsPassedOnInsteadOfRetried(int status) throws Exception {
+        REFUSALS.set(0);
 
-        assertThat(refused.statusCode()).isEqualTo(429);
+        var refused = send("/api/notifications/refused/" + status, Duration.ofSeconds(10), BodyHandlers.discarding());
+
+        assertThat(refused.statusCode()).isEqualTo(status);
         assertThat(refused.headers().firstValue("Retry-After")).hasValue("30");
         assertThat(REFUSALS).hasValue(1);
     }
@@ -139,7 +144,8 @@ class GatewayStreamIT {
             server.createContext("/api/notifications/refused", exchange -> {
                 REFUSALS.incrementAndGet();
                 exchange.getResponseHeaders().set("Retry-After", "30");
-                exchange.sendResponseHeaders(429, -1);
+                var path = exchange.getRequestURI().getPath();
+                exchange.sendResponseHeaders(Integer.parseInt(path.substring(path.lastIndexOf('/') + 1)), -1);
                 exchange.close();
             });
             server.start();
