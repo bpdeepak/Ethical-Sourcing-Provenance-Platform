@@ -72,6 +72,18 @@ describe("Shell", () => {
     expect(within(nav).queryByRole("link", { name: "My assets" })).not.toBeInTheDocument();
   });
 
+  it.each([["officer"], ["auditor"], ["supplier"]])(
+    "%s has the bell in the top bar",
+    async (role) => {
+      await openAs({ roles: [role], supplierId: "SUP-001" }, "/");
+      expect(screen.getByRole("link", { name: "Notifications" })).toHaveAttribute(
+        "href",
+        "/notifications",
+      );
+      expect(screen.getByRole("status")).toBeEmptyDOMElement();
+    },
+  );
+
   it("wrongRoleGets403Page", async () => {
     await openAs({ roles: ["supplier"], supplierId: "SUP-001" }, "/suppliers");
     expect(await screen.findByRole("heading", { name: "No access" })).toBeInTheDocument();

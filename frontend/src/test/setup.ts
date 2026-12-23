@@ -1,5 +1,6 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
+import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll } from "vitest";
 
@@ -9,7 +10,10 @@ window.__ESP_CONFIG__ = {
   apiBase: "/api",
 };
 
-export const server = setupServer();
+// The shell's bell asks for this on every screen; tests that care override it.
+export const server = setupServer(
+  http.get("*/api/notifications/unread-count", () => HttpResponse.json({ unread: 0 })),
+);
 
 beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
 afterEach(() => {

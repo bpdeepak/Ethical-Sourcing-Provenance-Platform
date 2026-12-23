@@ -14,6 +14,7 @@ import { Route as AppRouteImport } from './routes/_app'
 import { Route as AppSuppliersRouteRouteImport } from './routes/_app/suppliers/route'
 import { Route as AppAssetsIndexRouteImport } from './routes/_app/assets/index'
 import { Route as AppAssetsAssetIdRouteImport } from './routes/_app/assets/$assetId'
+import { Route as AppNotificationsIndexRouteImport } from './routes/_app/notifications/index'
 import { Route as AppSuppliersIndexRouteImport } from './routes/_app/suppliers/index'
 import { Route as AppSuppliersSupplierIdRouteImport } from './routes/_app/suppliers/$supplierId'
 import { Route as AppMyAssetsIndexRouteImport } from './routes/_app/my/assets/index'
@@ -44,6 +45,11 @@ const AppAssetsIndexRoute = AppAssetsIndexRouteImport.update({
 const AppAssetsAssetIdRoute = AppAssetsAssetIdRouteImport.update({
   id: '/assets/$assetId',
   path: '/assets/$assetId',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppNotificationsIndexRoute = AppNotificationsIndexRouteImport.update({
+  id: '/notifications/',
+  path: '/notifications/',
   getParentRoute: () => AppRoute,
 } as any)
 const AppSuppliersIndexRoute = AppSuppliersIndexRouteImport.update({
@@ -88,6 +94,7 @@ export interface FileRoutesByFullPath {
   '/assets/$assetId': typeof AppAssetsAssetIdRoute
   '/suppliers/$supplierId': typeof AppSuppliersSupplierIdRoute
   '/assets/': typeof AppAssetsIndexRoute
+  '/notifications/': typeof AppNotificationsIndexRoute
   '/suppliers/': typeof AppSuppliersIndexRoute
   '/my/assets/': typeof AppMyAssetsIndexRoute
   '/my/certificates/': typeof AppMyCertificatesIndexRoute
@@ -100,6 +107,7 @@ export interface FileRoutesByTo {
   '/assets/$assetId': typeof AppAssetsAssetIdRoute
   '/suppliers/$supplierId': typeof AppSuppliersSupplierIdRoute
   '/assets': typeof AppAssetsIndexRoute
+  '/notifications': typeof AppNotificationsIndexRoute
   '/suppliers': typeof AppSuppliersIndexRoute
   '/my/assets': typeof AppMyAssetsIndexRoute
   '/my/certificates': typeof AppMyCertificatesIndexRoute
@@ -115,6 +123,7 @@ export interface FileRoutesById {
   '/_app/assets/$assetId': typeof AppAssetsAssetIdRoute
   '/_app/suppliers/$supplierId': typeof AppSuppliersSupplierIdRoute
   '/_app/assets/': typeof AppAssetsIndexRoute
+  '/_app/notifications/': typeof AppNotificationsIndexRoute
   '/_app/suppliers/': typeof AppSuppliersIndexRoute
   '/_app/my/assets/': typeof AppMyAssetsIndexRoute
   '/_app/my/certificates/': typeof AppMyCertificatesIndexRoute
@@ -130,6 +139,7 @@ export interface FileRouteTypes {
     | '/assets/$assetId'
     | '/suppliers/$supplierId'
     | '/assets/'
+    | '/notifications/'
     | '/suppliers/'
     | '/my/assets/'
     | '/my/certificates/'
@@ -142,6 +152,7 @@ export interface FileRouteTypes {
     | '/assets/$assetId'
     | '/suppliers/$supplierId'
     | '/assets'
+    | '/notifications'
     | '/suppliers'
     | '/my/assets'
     | '/my/certificates'
@@ -156,6 +167,7 @@ export interface FileRouteTypes {
     | '/_app/assets/$assetId'
     | '/_app/suppliers/$supplierId'
     | '/_app/assets/'
+    | '/_app/notifications/'
     | '/_app/suppliers/'
     | '/_app/my/assets/'
     | '/_app/my/certificates/'
@@ -204,6 +216,13 @@ declare module '@tanstack/react-router' {
       path: '/assets/$assetId'
       fullPath: '/assets/$assetId'
       preLoaderRoute: typeof AppAssetsAssetIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/notifications/': {
+      id: '/_app/notifications/'
+      path: '/notifications'
+      fullPath: '/notifications/'
+      preLoaderRoute: typeof AppNotificationsIndexRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/suppliers/': {
@@ -275,6 +294,7 @@ interface AppRouteChildren {
   AppSuppliersRouteRoute: typeof AppSuppliersRouteRouteWithChildren
   AppAssetsAssetIdRoute: typeof AppAssetsAssetIdRoute
   AppAssetsIndexRoute: typeof AppAssetsIndexRoute
+  AppNotificationsIndexRoute: typeof AppNotificationsIndexRoute
   AppMyAssetsIndexRoute: typeof AppMyAssetsIndexRoute
   AppMyCertificatesIndexRoute: typeof AppMyCertificatesIndexRoute
   AppMyHarvestIndexRoute: typeof AppMyHarvestIndexRoute
@@ -286,6 +306,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppSuppliersRouteRoute: AppSuppliersRouteRouteWithChildren,
   AppAssetsAssetIdRoute: AppAssetsAssetIdRoute,
   AppAssetsIndexRoute: AppAssetsIndexRoute,
+  AppNotificationsIndexRoute: AppNotificationsIndexRoute,
   AppMyAssetsIndexRoute: AppMyAssetsIndexRoute,
   AppMyCertificatesIndexRoute: AppMyCertificatesIndexRoute,
   AppMyHarvestIndexRoute: AppMyHarvestIndexRoute,
