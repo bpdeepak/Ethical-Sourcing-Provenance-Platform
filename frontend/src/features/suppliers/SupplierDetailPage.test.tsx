@@ -1,8 +1,10 @@
-import { screen } from "@testing-library/react";
+import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { problem } from "@/test/auditStub";
 import { action, paged } from "@/test/complianceFixtures";
+import { installFakeLocks } from "@/test/fakeLocks";
 import { openAs, stubMatchMedia, type AuthHolder } from "@/test/session";
 import { server } from "@/test/setup";
 
@@ -75,5 +77,46 @@ describe("SupplierDetailPage", () => {
     expect(schedule()).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "History" })).not.toBeInTheDocument();
     expect(history).toEqual([]);
+  });
+
+  it("keepsTheOpenScheduleFormWhenARefreshFails", async () => {
+    stub();
+    let send: ((text: string) => void) | undefined;
+    const locks = installFakeLocks();
+    const encoder = new TextEncoder();
+    server.use(
+      http.get("*/api/notifications/stream", () => {
+        const body = new ReadableStream({
+          start: (c) => void (send = (text) => c.enqueue(encoder.encode(text))),
+        });
+        return new HttpResponse(body, { headers: { "content-type": "text/event-stream" } });
+      }),
+    );
+    try {
+      const user = userEvent.setup();
+      open("officer");
+      await user.click(await screen.findByRole("button", { name: "Schedule audit" }));
+      await user.type(await screen.findByLabelText("Scope"), "Working hours");
+      await waitFor(() => expect(send).toBeDefined());
+      server.use(
+        http.get("*/api/suppliers/SUP-002", () => problem(502, "Bad gateway", "Try again.")),
+      );
+      act(() => send!('event:sync\ndata:{"unread":0}\n\n'));
+      expect(await screen.findByText("Bad gateway")).toBeInTheDocument();
+      expect(screen.getByRole("dialog", { name: "Schedule audit" })).toBeInTheDocument();
+      expect(screen.getByLabelText("Scope")).toHaveValue("Working hours");
+    } finally {
+      locks.restore();
+    }
+  });
+
+  it("showsOnlyTheErrorWhenTheSupplierNeverLoaded", async () => {
+    stub();
+    server.use(
+      http.get("*/api/suppliers/SUP-002", () => problem(502, "Bad gateway", "Try again.")),
+    );
+    open("officer");
+    expect(await screen.findByText("Bad gateway")).toBeInTheDocument();
+    expect(schedule()).not.toBeInTheDocument();
   });
 });

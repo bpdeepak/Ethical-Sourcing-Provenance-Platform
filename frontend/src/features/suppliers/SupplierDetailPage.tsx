@@ -24,11 +24,12 @@ export function SupplierDetailPage({ supplierId }: { supplierId: string }) {
   const { data: s, error, refetch } = useSupplier(supplierId);
   const [scheduling, setScheduling] = useState(false);
 
-  if (error) return <ProblemNotice problem={error} onRetry={() => void refetch()} />;
-  if (!s) return <p className="text-text-2">Loading supplier</p>;
+  const notice = error && <ProblemNotice problem={error} onRetry={() => void refetch()} />;
+  if (!s) return notice || <p className="text-text-2">Loading supplier</p>;
 
   return (
     <div className="flex flex-col gap-6">
+      {notice}
       <div className="flex items-start justify-between gap-6">
         <div>
           <div className="flex items-center gap-3">

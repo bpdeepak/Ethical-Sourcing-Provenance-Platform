@@ -14,16 +14,18 @@ export function MyProfilePage() {
   const supplierId = me.data?.supplierId ?? undefined;
   const supplier = useSupplier(supplierId);
 
-  if (me.error) return <ProblemNotice problem={me.error} onRetry={() => void me.refetch()} />;
+  const failed = me.error ? me : supplier;
+  const notice = failed.error && (
+    <ProblemNotice problem={failed.error} onRetry={() => void failed.refetch()} />
+  );
   if (me.data && !supplierId)
     return <p className="text-text-2">Your account is not linked to a supplier.</p>;
-  if (supplier.error)
-    return <ProblemNotice problem={supplier.error} onRetry={() => void supplier.refetch()} />;
-  if (!supplier.data) return <p className="text-text-2">Loading profile</p>;
+  if (!supplier.data) return notice || <p className="text-text-2">Loading profile</p>;
 
   const s = supplier.data;
   return (
     <div className="flex flex-col gap-6">
+      {notice}
       <div>
         <div className="flex items-center gap-3">
           <h1 className="text-xl leading-9 font-medium tracking-[-0.01em]">{s.name}</h1>

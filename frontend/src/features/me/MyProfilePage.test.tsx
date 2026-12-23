@@ -3,6 +3,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
+import { problem } from "@/test/auditStub";
 import { renderWithClient } from "@/test/renderWithClient";
 import { server } from "@/test/setup";
 import { supplier } from "@/test/supplierFixtures";
@@ -132,5 +133,31 @@ describe("MyProfilePage", () => {
     );
     renderWithClient(<MyProfilePage />);
     expect(await screen.findByText("Your account is not linked to a supplier.")).toBeVisible();
+  });
+
+  it.each([
+    ["account", ["me"], "*/api/suppliers/me"],
+    ["supplier", ["supplier", "SUP-007"], "*/api/suppliers/SUP-007"],
+  ])("aFailedRefreshOfThe %s KeepsWhatWasTyped", async (_, queryKey, url) => {
+    server.use(
+      http.get("*/api/suppliers/me", () =>
+        HttpResponse.json({ userId: "u-1", roles: ["supplier"], supplierId: "SUP-007" }),
+      ),
+      http.get("*/api/suppliers/SUP-007", () => HttpResponse.json(supplier({ id: "SUP-007" }))),
+    );
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const user = userEvent.setup();
+    render(
+      <QueryClientProvider client={client}>
+        <MyProfilePage />
+      </QueryClientProvider>,
+    );
+    const field = await screen.findByLabelText("Name");
+    await user.clear(field);
+    await user.type(field, "Typed name");
+    server.use(http.get(url, () => problem(502, "Bad gateway", "Try again.")));
+    await client.invalidateQueries({ queryKey });
+    expect(await screen.findByText("Bad gateway")).toBeInTheDocument();
+    expect(screen.getByLabelText("Name")).toHaveValue("Typed name");
   });
 });

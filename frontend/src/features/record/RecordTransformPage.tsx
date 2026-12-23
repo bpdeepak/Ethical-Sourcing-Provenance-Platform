@@ -70,13 +70,10 @@ function TransformForm({ onAgain }: { onAgain: () => void }) {
       </Page>
     );
   }
-  if (list.error) {
-    return (
-      <Page>
-        <ProblemNotice problem={list.error} onRetry={() => void list.refetch()} />
-      </Page>
-    );
-  }
+  const notice = list.error && (
+    <ProblemNotice problem={list.error} onRetry={() => void list.refetch()} />
+  );
+  if (notice && !list.data) return <Page>{notice}</Page>;
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -90,6 +87,7 @@ function TransformForm({ onAgain }: { onAgain: () => void }) {
 
   return (
     <Page>
+      {notice}
       <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,420px)] items-start gap-6">
         <form onSubmit={submit} noValidate className="flex flex-col gap-6">
           <TruncatedNotice shown={list.data?.content.length ?? 0} total={list.data?.total ?? 0} />

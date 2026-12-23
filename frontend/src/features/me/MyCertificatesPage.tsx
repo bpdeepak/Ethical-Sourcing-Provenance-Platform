@@ -11,13 +11,14 @@ export function MyCertificatesPage() {
   const [submitting, setSubmitting] = useState(false);
   const supplierId = me.data?.supplierId ?? undefined;
 
-  if (me.error) return <ProblemNotice problem={me.error} onRetry={() => void me.refetch()} />;
+  const notice = me.error && <ProblemNotice problem={me.error} onRetry={() => void me.refetch()} />;
   if (me.data && !supplierId)
     return <p className="text-text-2">Your account is not linked to a supplier.</p>;
-  if (!supplierId) return <p className="text-text-2">Loading certificates</p>;
+  if (!supplierId) return notice || <p className="text-text-2">Loading certificates</p>;
 
   return (
     <div className="flex flex-col gap-6">
+      {notice}
       <div>
         <h1 className="text-xl leading-9 font-medium tracking-[-0.01em]">My certificates</h1>
         <p className="mt-1 text-text-2">
