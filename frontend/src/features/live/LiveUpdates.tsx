@@ -21,6 +21,9 @@ function touchedBy({ kind, subjectId }: NotificationResponse): QueryKey[] {
   }
 }
 
+// A sync follows a reconnect, so events for any of these may have been missed.
+const MISSABLE: QueryKey[] = [["alerts"], ["alert"], ["audits"], ["audit"], ["me"]];
+
 /** Marks cached queries as stale when something happens; it never writes event data to them. */
 export function LiveUpdates() {
   const userId = useSession().user.id;
@@ -32,7 +35,12 @@ export function LiveUpdates() {
         userId,
         token: currentAccessToken,
         onEvent(event: LiveEvent) {
-          const extra = event.type === "notification" ? touchedBy(event.notification) : [];
+          const extra =
+            event.type === "notification"
+              ? touchedBy(event.notification)
+              : event.type === "sync"
+                ? MISSABLE
+                : [];
           for (const queryKey of [["notifications"], ["unread"], ...extra]) {
             void queryClient.invalidateQueries({ queryKey });
           }

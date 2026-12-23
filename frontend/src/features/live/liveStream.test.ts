@@ -30,10 +30,10 @@ afterEach(async () => {
   vi.restoreAllMocks();
 });
 
-async function openTab(onEvent?: (e: LiveEvent) => void) {
+async function openTab(onEvent?: (e: LiveEvent) => void, userId = "u-1") {
   const events: LiveEvent[] = [];
   const stop = startLiveStream({
-    userId: "u-1",
+    userId,
     token: () => currentToken,
     onEvent: onEvent ?? ((e) => events.push(e)),
   });
@@ -68,6 +68,16 @@ describe("startLiveStream", () => {
     expect(streams.connections).toHaveLength(1);
     expect(a.events).toEqual([{ type: "sync", unread: 2 }]);
     expect(b.events).toEqual([{ type: "sync", unread: 2 }]);
+  });
+
+  it("keepsDifferentUsersApart", async () => {
+    const a = await openTab(undefined, "u-1");
+    const b = await openTab(undefined, "u-2");
+    expect(streams.connections).toHaveLength(2);
+    streams.connections[0]!.send("sync", { unread: 2 });
+    await settle();
+    expect(a.events).toEqual([{ type: "sync", unread: 2 }]);
+    expect(b.events).toEqual([]);
   });
 
   it("nextTabTakesOver", async () => {

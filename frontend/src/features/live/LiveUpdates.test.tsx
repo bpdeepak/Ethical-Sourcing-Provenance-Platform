@@ -68,10 +68,11 @@ const notification = (kind: string, subjectType: string) => ({
 });
 
 describe("LiveUpdates", () => {
-  it("syncRefreshesTheInbox", async () => {
+  // A sync follows a reconnect, so events for any open list may have been missed.
+  it("syncRefreshesEverythingAnEventCanTouch", async () => {
     render(app());
     await receive("sync", { unread: 4 });
-    expect(stale()).toEqual(inbox);
+    expect(stale()).toEqual(keys.map((key) => key.join(":")));
     expect(client.getQueryData(["unread"])).toBe("cached");
   });
 
