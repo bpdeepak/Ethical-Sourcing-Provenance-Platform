@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { auditStub, finding, problem } from "@/test/auditStub";
+import { auditStub, finding, problem, refocus } from "@/test/auditStub";
 import { uuid } from "@/test/fixtures";
 import { openAs, stubMatchMedia, type AuthHolder } from "@/test/session";
 
@@ -104,5 +104,78 @@ describe("AuditDetailPage", () => {
     ).toBeInTheDocument();
     expect(button("Add finding")).not.toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Not saved" })).toHaveTextContent("Locked exit");
+  });
+
+  it("aCancelRefusedBecauseTheAuditClosedKeepsTheReason", async () => {
+    const state = auditStub({ status: "IN_PROGRESS" }, () => {
+      state.audit = { ...state.audit, status: "CLOSED", outcome: "PASSED", summary: "All good" };
+      return problem(409, "Invalid transition", "Audit is CLOSED; cannot cancel it");
+    });
+    const user = userEvent.setup();
+    open("officer");
+    await user.click(await screen.findByRole("button", { name: "Cancel audit" }));
+    await user.type(screen.getByRole("textbox", { name: "Reason" }), "Site closed");
+    await user.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel audit" }),
+    );
+    expect(
+      await screen.findByText("This audit changed while you were working. It is now closed."),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Not saved" })).toHaveTextContent("Site closed");
+  });
+
+  it("aRefetchThatEndsTheWorkSaysSo", async () => {
+    const state = auditStub({ status: "IN_PROGRESS" });
+    const user = userEvent.setup();
+    open("auditor");
+    await user.type(await screen.findByRole("textbox", { name: "What you found" }), "Locked exit");
+    state.audit = { ...state.audit, status: "CANCELLED", summary: "Site closed" };
+    refocus();
+    expect(
+      await screen.findByText("This audit changed while you were working. It is now cancelled."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Not saved" })).toHaveTextContent("Locked exit");
+  });
+
+  it("typedTextSurvivesABackgroundRefetch", async () => {
+    const state = auditStub({ status: "IN_PROGRESS" });
+    const user = userEvent.setup();
+    open("auditor");
+    await user.type(await screen.findByRole("textbox", { name: "What you found" }), "Locked exit");
+    await user.type(screen.getByRole("textbox", { name: "Summary" }), "Two problems");
+    state.audit = { ...state.audit, scope: "Dye house" };
+    refocus();
+    await screen.findByText("Dye house");
+    expect(screen.getByRole("textbox", { name: "What you found" })).toHaveValue("Locked exit");
+    expect(screen.getByRole("textbox", { name: "Summary" })).toHaveValue("Two problems");
+    expect(screen.queryByText(/changed while you were working/)).not.toBeInTheDocument();
+  });
+
+  it("aConflictThatLeavesTheStatusDoesNotNameIt", async () => {
+    auditStub({ status: "IN_PROGRESS" }, () => problem(409, "Conflict", "Someone else wrote"));
+    const user = userEvent.setup();
+    open("auditor");
+    await user.type(await screen.findByRole("textbox", { name: "What you found" }), "Locked exit");
+    await user.click(screen.getByRole("button", { name: "Add finding" }));
+    expect(
+      await screen.findByText("This audit changed while you were working."),
+    ).toBeInTheDocument();
+  });
+
+  it("reopeningTheCancelDialogDropsTheOldError", async () => {
+    auditStub({}, () => problem(500, "Server error", "Try later"));
+    const user = userEvent.setup();
+    open("officer");
+    await user.click(await screen.findByRole("button", { name: "Cancel audit" }));
+    await user.type(screen.getByRole("textbox", { name: "Reason" }), "Site closed");
+    await user.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel audit" }),
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent("Try later");
+    await user.click(screen.getByRole("button", { name: "Keep audit" }));
+    await user.click(screen.getByRole("button", { name: "Cancel audit" }));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Reason" })).toHaveValue("Site closed");
   });
 });

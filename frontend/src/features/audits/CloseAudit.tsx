@@ -22,10 +22,13 @@ type Props = {
 
 export function CloseAudit({ critical, draft, onChange, onConfirm, busy, problem }: Props) {
   const [errors, setErrors] = useState<{ outcome?: string; summary?: string }>({});
-  const [confirming, setConfirming] = useState(false);
+  // The outcome the dialog was opened for.
+  const [confirming, setConfirming] = useState<Outcome>();
   const why = useId();
   const summary = draft.summary.trim();
   const outcome = critical && draft.outcome === "PASSED" ? undefined : draft.outcome;
+  // Forgotten, not hidden, so the dialog cannot come back without another submit.
+  if (confirming && confirming !== outcome) setConfirming(undefined);
 
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -34,7 +37,7 @@ export function CloseAudit({ critical, draft, onChange, onConfirm, busy, problem
       summary: summary ? undefined : "Write a summary first.",
     };
     setErrors(next);
-    setConfirming(!next.outcome && !next.summary);
+    setConfirming(next.summary ? undefined : outcome);
   }
 
   const choice = (value: Outcome, label: string) => (
@@ -95,24 +98,28 @@ export function CloseAudit({ critical, draft, onChange, onConfirm, busy, problem
         </button>
       </form>
       <Dialog
-        open={confirming && outcome !== undefined}
-        onClose={() => setConfirming(false)}
+        open={confirming !== undefined && confirming === outcome}
+        onClose={() => setConfirming(undefined)}
         title="Close this audit?"
         description={WARNING}
       >
         <div className="flex justify-end gap-2">
-          <button type="button" className={button.secondary} onClick={() => setConfirming(false)}>
+          <button
+            type="button"
+            className={button.secondary}
+            onClick={() => setConfirming(undefined)}
+          >
             Go back
           </button>
           <button
             type="button"
             className={button.primary}
             onClick={() => {
-              setConfirming(false);
-              if (outcome) onConfirm(outcome, summary);
+              setConfirming(undefined);
+              if (confirming) onConfirm(confirming, summary);
             }}
           >
-            {outcome === "PASSED" ? "Close as passed" : "Close as failed"}
+            {confirming === "PASSED" ? "Close as passed" : "Close as failed"}
           </button>
         </div>
       </Dialog>

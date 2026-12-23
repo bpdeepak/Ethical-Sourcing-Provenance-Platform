@@ -19,10 +19,9 @@ type ListProps = {
   /** Absent when this reader may not remove. */
   onRemove?: (findingId: string) => void;
   busy: boolean;
-  children?: ReactNode;
 };
 
-export function Findings({ findings, onRemove, busy, children }: ListProps) {
+export function Findings({ findings, onRemove, busy }: ListProps) {
   return (
     <section className={`${cardClass} flex flex-col gap-4 p-5`} aria-labelledby="findings">
       <div className="flex items-center justify-between gap-4">
@@ -67,7 +66,6 @@ export function Findings({ findings, onRemove, busy, children }: ListProps) {
           ))}
         </ul>
       )}
-      {children}
     </section>
   );
 }

@@ -50,4 +50,14 @@ describe("AuditsPage", () => {
     expect(screen.queryByRole("button", { name: "Schedule audit" })).not.toBeInTheDocument();
     expect(screen.queryByRole("combobox", { name: "Supplier" })).not.toBeInTheDocument();
   });
+
+  it("keepsThePageInTheUrl", async () => {
+    const queries = stub();
+    const user = userEvent.setup();
+    open("officer", "/audits?page=1");
+    await screen.findByRole("link", { name: "SA8000 audit of Kaveri Mills" });
+    expect(queries[0]).toBe("?page=1&size=20");
+    await user.click(screen.getByRole("button", { name: "Previous" }));
+    await waitFor(() => expect(queries.at(-1)).toBe("?page=0&size=20"));
+  });
 });

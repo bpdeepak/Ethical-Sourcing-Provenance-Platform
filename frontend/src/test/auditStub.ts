@@ -1,3 +1,5 @@
+import { focusManager } from "@tanstack/react-query";
+import { act } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { audit } from "./complianceFixtures";
 import { uuid } from "./fixtures";
@@ -76,3 +78,10 @@ export const problem = (status: number, title: string, detail: string) =>
     { status, title, detail },
     { status, headers: { "content-type": "application/problem+json" } },
   );
+
+/** What returning to the tab does: every query on screen is fetched again. */
+export const refocus = () =>
+  act(() => {
+    focusManager.setFocused(false);
+    focusManager.setFocused(true);
+  });

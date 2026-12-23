@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { auditStub, finding } from "@/test/auditStub";
+import { auditStub, finding, refocus } from "@/test/auditStub";
 import { uuid } from "@/test/fixtures";
 import { openAs, stubMatchMedia, type AuthHolder } from "@/test/session";
 
@@ -47,5 +47,21 @@ describe("CloseAudit", () => {
       { op: "close", body: { outcome: "FAILED", summary: "Exit locked" } },
     ]);
     expect(screen.getByRole("region", { name: "Summary" })).toHaveTextContent("Exit locked");
+  });
+
+  it("aCriticalFindingArrivingMidConfirmationDoesNotReopenIt", async () => {
+    const state = auditStub({ status: "IN_PROGRESS" });
+    const user = userEvent.setup();
+    open();
+    await screen.findByRole("button", { name: "Close audit" });
+    await user.click(radio(/Passed/));
+    await user.type(screen.getByRole("textbox", { name: "Summary" }), "All good");
+    await user.click(close());
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    state.audit = { ...state.audit, findings: [finding()] };
+    refocus();
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await user.click(radio(/Failed/));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 });

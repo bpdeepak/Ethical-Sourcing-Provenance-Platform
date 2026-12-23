@@ -34,6 +34,8 @@ export function AuditDetailPage({ auditId }: { auditId: string }) {
   // Held here, not in the forms, so a status change never throws away what was typed.
   const [finding, setFinding] = useState(EMPTY_FINDING);
   const [closing, setClosing] = useState<CloseDraft>({ summary: "" });
+  const [reason, setReason] = useState("");
+  const [before, setBefore] = useState<Audit["status"]>();
   const notice = error && <ProblemNotice problem={error} onRetry={() => void refetch()} />;
   if (!audit) return notice || <p className="text-text-muted">Loading audit…</p>;
 
@@ -47,7 +49,18 @@ export function AuditDetailPage({ auditId }: { auditId: string }) {
     write.error && write.variables.kind === kind && (!conflict || kind === "cancel") ? (
       <ProblemNotice problem={write.error} />
     ) : null;
-  const unsaved = [finding.description, finding.evidence, closing.summary].filter((t) => t.trim());
+  const send: typeof write.mutate = (next, options) => {
+    setBefore(audit.status);
+    write.mutate(next, options);
+  };
+  const unsaved = [
+    ...(working ? [] : [finding.description, finding.evidence, closing.summary]),
+    ...(cancellable ? [] : [reason]),
+  ].filter((t) => t.trim());
+  const ownEnd =
+    write.isSuccess && (write.variables.kind === "close" || write.variables.kind === "cancel");
+  // Typed text with nowhere to go means someone else ended the work, seen by refetch or 409.
+  const moved = !busy && !error && !ownEnd && (conflict || unsaved.length > 0);
 
   return (
     <div className="flex flex-col gap-6">
@@ -71,16 +84,13 @@ export function AuditDetailPage({ auditId }: { auditId: string }) {
         </div>
       </div>
       {notice}
-      {conflict && (
-        <div className="flex flex-col gap-2">
-          <ProblemNotice problem={write.error} />
-          {!error && !busy && (
-            <p role="status">
-              This audit changed while you were working. It is now{" "}
-              {materialLabel(audit.status).toLowerCase()}.
-            </p>
-          )}
-        </div>
+      {conflict && <ProblemNotice problem={write.error} />}
+      {moved && (
+        <p role="status">
+          This audit changed while you were working.
+          {(!conflict || audit.status !== before) &&
+            ` It is now ${materialLabel(audit.status).toLowerCase()}.`}
+        </p>
       )}
       {problemFor("start")}
       {problemFor("remove")}
@@ -95,9 +105,7 @@ export function AuditDetailPage({ auditId }: { auditId: string }) {
             <Findings
               findings={audit.findings}
               busy={busy}
-              onRemove={
-                working ? (findingId) => write.mutate({ kind: "remove", findingId }) : undefined
-              }
+              onRemove={working ? (findingId) => send({ kind: "remove", findingId }) : undefined}
             />
           )}
           {working && (
@@ -108,16 +116,11 @@ export function AuditDetailPage({ auditId }: { auditId: string }) {
               busy={busy}
               problem={problemFor("add")}
               onAdd={(next) =>
-                write.mutate(
-                  { kind: "add", finding: next },
-                  { onSuccess: () => setFinding(EMPTY_FINDING) },
-                )
+                send({ kind: "add", finding: next }, { onSuccess: () => setFinding(EMPTY_FINDING) })
               }
             />
           )}
-          {!working && !busy && unsaved.length > 0 && (
-            <Text title="Not saved">{unsaved.join("\n")}</Text>
-          )}
+          {!busy && unsaved.length > 0 && <Text title="Not saved">{unsaved.join("\n")}</Text>}
         </div>
         <div className="flex flex-col gap-6">
           <Details audit={audit} mine={mine} />
@@ -126,7 +129,7 @@ export function AuditDetailPage({ auditId }: { auditId: string }) {
               type="button"
               className={`${button.primary} w-fit`}
               disabled={busy}
-              onClick={() => write.mutate({ kind: "start" })}
+              onClick={() => send({ kind: "start" })}
             >
               <Play className="size-4" strokeWidth={1.5} aria-hidden="true" />
               Start audit
@@ -140,7 +143,7 @@ export function AuditDetailPage({ auditId }: { auditId: string }) {
               busy={busy}
               problem={problemFor("close")}
               onConfirm={(outcome, summary) =>
-                write.mutate(
+                send(
                   { kind: "close", outcome, summary },
                   { onSuccess: () => setClosing({ summary: "" }) },
                 )
@@ -151,7 +154,14 @@ export function AuditDetailPage({ auditId }: { auditId: string }) {
             <CancelAudit
               busy={busy}
               problem={problemFor("cancel")}
-              onCancel={(reason) => write.mutate({ kind: "cancel", reason })}
+              reason={reason}
+              onReason={setReason}
+              onOpen={() => {
+                if (!busy) write.reset();
+              }}
+              onCancel={(trimmed) =>
+                send({ kind: "cancel", reason: trimmed }, { onSuccess: () => setReason("") })
+              }
             />
           )}
           <ActionHistory subjectType="AUDIT" subjectId={audit.id} />
@@ -205,12 +215,18 @@ function Details({ audit, mine }: { audit: Audit; mine: boolean }) {
   );
 }
 
-type CancelProps = { busy: boolean; problem: ReactNode; onCancel: (reason: string) => void };
+type CancelProps = {
+  busy: boolean;
+  problem: ReactNode;
+  reason: string;
+  onReason: (reason: string) => void;
+  onOpen: () => void;
+  onCancel: (reason: string) => void;
+};
 
 /** Unmounts, closing the dialog, once the audit can no longer be cancelled. */
-function CancelAudit({ busy, problem, onCancel }: CancelProps) {
+function CancelAudit({ busy, problem, reason, onReason, onOpen, onCancel }: CancelProps) {
   const [open, setOpen] = useState(false);
-  const [reason, setReason] = useState("");
   const [error, setError] = useState<string>();
 
   function submit(e: FormEvent) {
@@ -222,7 +238,15 @@ function CancelAudit({ busy, problem, onCancel }: CancelProps) {
 
   return (
     <>
-      <button type="button" className={`${button.danger} w-fit`} onClick={() => setOpen(true)}>
+      <button
+        type="button"
+        className={`${button.danger} w-fit`}
+        onClick={() => {
+          setError(undefined);
+          onOpen();
+          setOpen(true);
+        }}
+      >
         <X className="size-4" strokeWidth={1.5} aria-hidden="true" />
         Cancel audit
       </button>
@@ -240,7 +264,7 @@ function CancelAudit({ busy, problem, onCancel }: CancelProps) {
                 rows={3}
                 maxLength={REASON_MAX}
                 value={reason}
-                onChange={(e) => setReason(e.target.value)}
+                onChange={(e) => onReason(e.target.value)}
                 className={`${inputClass} h-auto py-2`}
               />
             )}
