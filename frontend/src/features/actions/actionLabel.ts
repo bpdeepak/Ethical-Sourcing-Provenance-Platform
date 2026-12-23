@@ -1,3 +1,5 @@
+import { shortId } from "@/ui/format";
+
 const labels: Record<string, string> = {
   "supplier.register": "Supplier registered",
   "supplier.approve": "Supplier approved",
@@ -24,5 +26,10 @@ const labels: Record<string, string> = {
   "audit.cancel": "Audit cancelled",
 };
 
+export const ACTIONS = Object.keys(labels);
+
 /** A code this build does not know is shown as it is. */
 export const actionLabel = (action: string) => labels[action] ?? action;
+
+export const actorLabel = (actorId: string, actorName?: string | null) =>
+  actorId === "system" ? "System" : (actorName ?? shortId(actorId));

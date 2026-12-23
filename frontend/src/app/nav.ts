@@ -3,6 +3,7 @@ import {
   ClipboardCheck,
   FileCheck,
   GitMerge,
+  History,
   Package,
   SlidersHorizontal,
   Sprout,
@@ -20,6 +21,7 @@ export type NavItem = {
     | "/alerts"
     | "/audits"
     | "/rules"
+    | "/actions"
     | "/my/assets"
     | "/my/harvest"
     | "/my/transform"
@@ -55,6 +57,7 @@ export const NAV: NavGroup[] = [
       { label: "Alerts", to: "/alerts", Icon: TriangleAlert },
       { label: "Audits", to: "/audits", Icon: ClipboardCheck },
       { label: "Rules", to: "/rules", Icon: SlidersHorizontal },
+      { label: "Action log", to: "/actions", Icon: History },
     ],
   },
   {

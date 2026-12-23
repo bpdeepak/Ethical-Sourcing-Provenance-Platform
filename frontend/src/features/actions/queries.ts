@@ -19,3 +19,27 @@ export function useHistory(subjectType: string, subjectId: string, enabled: bool
     },
   });
 }
+
+export const ACTION_PAGE_SIZE = 20;
+
+export type ActionFilters = {
+  action?: string;
+  subjectType?: string;
+  actorId?: string;
+  page: number;
+};
+
+export function useActions(filters: ActionFilters) {
+  return useQuery({
+    queryKey: ["actions", filters],
+    placeholderData: (previous) => previous,
+    queryFn: async () => {
+      const { actorId, action, subjectType, page } = filters;
+      const { data } = await notificationApi.GET("/api/actions", {
+        params: { query: { actorId, action, subjectType, page, size: ACTION_PAGE_SIZE } },
+      });
+      if (!data) throw new Error("Empty action list");
+      return data;
+    },
+  });
+}

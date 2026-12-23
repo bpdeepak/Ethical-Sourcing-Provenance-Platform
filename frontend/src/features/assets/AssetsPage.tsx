@@ -1,7 +1,8 @@
-import { Search, X } from "lucide-react";
+import { Search } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useDirectory } from "@/features/directory/useDirectory";
-import { button, cardClass } from "@/ui/controls";
+import { cardClass } from "@/ui/controls";
+import { FilterChip } from "@/ui/FilterChip";
 import { FilterTabs } from "@/ui/FilterTabs";
 import { ListPager } from "@/ui/ListPager";
 import { ProblemNotice } from "@/ui/ProblemNotice";
@@ -46,7 +47,7 @@ export function AssetsPage({ filters, onChange }: Props) {
           />
           <div className="flex items-center gap-3">
             {holder && (
-              <SupplierChip
+              <FilterChip
                 prefix="Held by"
                 name={supplierName(holder) ?? holder}
                 clearLabel="Clear holder filter"
@@ -54,7 +55,7 @@ export function AssetsPage({ filters, onChange }: Props) {
               />
             )}
             {madeBy && (
-              <SupplierChip
+              <FilterChip
                 prefix="Made by"
                 name={supplierName(madeBy) ?? madeBy}
                 clearLabel="Clear maker filter"
@@ -91,17 +92,5 @@ export function AssetsPage({ filters, onChange }: Props) {
         />
       </section>
     </div>
-  );
-}
-
-type ChipProps = { prefix: string; name: string; clearLabel: string; onClear: () => void };
-
-function SupplierChip({ prefix, name, clearLabel, onClear }: ChipProps) {
-  return (
-    <button type="button" className={button.small} onClick={onClear}>
-      {prefix} {name}
-      <X className="size-4" strokeWidth={1.5} aria-hidden="true" />
-      <span className="sr-only">{clearLabel}</span>
-    </button>
   );
 }

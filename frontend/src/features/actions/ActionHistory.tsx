@@ -1,9 +1,9 @@
 import { useId, type ReactNode } from "react";
 import { useSession } from "@/auth/useSession";
 import { cardClass } from "@/ui/controls";
-import { formatWhen, shortId } from "@/ui/format";
+import { formatWhen } from "@/ui/format";
 import { ProblemNotice } from "@/ui/ProblemNotice";
-import { actionLabel } from "./actionLabel";
+import { actionLabel, actorLabel } from "./actionLabel";
 import { HISTORY_SIZE, useHistory } from "./queries";
 
 type Props = {
@@ -35,7 +35,7 @@ export function ActionHistory({ subjectType, subjectId, children }: Props) {
           <HistoryRow
             key={a.eventId}
             label={actionLabel(a.action)}
-            who={a.actorId === "system" ? "System" : (a.actorName ?? shortId(a.actorId))}
+            who={actorLabel(a.actorId, a.actorName)}
             at={a.occurredAt}
           />
         ))}

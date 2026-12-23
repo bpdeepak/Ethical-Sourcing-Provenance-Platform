@@ -14,6 +14,7 @@ import { Route as AppRouteImport } from './routes/_app'
 import { Route as AppAlertsRouteRouteImport } from './routes/_app/alerts/route'
 import { Route as AppAuditsRouteRouteImport } from './routes/_app/audits/route'
 import { Route as AppSuppliersRouteRouteImport } from './routes/_app/suppliers/route'
+import { Route as AppActionsIndexRouteImport } from './routes/_app/actions/index'
 import { Route as AppAlertsIndexRouteImport } from './routes/_app/alerts/index'
 import { Route as AppAlertsAlertIdRouteImport } from './routes/_app/alerts/$alertId'
 import { Route as AppAssetsIndexRouteImport } from './routes/_app/assets/index'
@@ -52,6 +53,11 @@ const AppAuditsRouteRoute = AppAuditsRouteRouteImport.update({
 const AppSuppliersRouteRoute = AppSuppliersRouteRouteImport.update({
   id: '/suppliers',
   path: '/suppliers',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppActionsIndexRoute = AppActionsIndexRouteImport.update({
+  id: '/actions/',
+  path: '/actions/',
   getParentRoute: () => AppRoute,
 } as any)
 const AppAlertsIndexRoute = AppAlertsIndexRouteImport.update({
@@ -139,6 +145,7 @@ export interface FileRoutesByFullPath {
   '/assets/$assetId': typeof AppAssetsAssetIdRoute
   '/audits/$auditId': typeof AppAuditsAuditIdRoute
   '/suppliers/$supplierId': typeof AppSuppliersSupplierIdRoute
+  '/actions/': typeof AppActionsIndexRoute
   '/alerts/': typeof AppAlertsIndexRoute
   '/assets/': typeof AppAssetsIndexRoute
   '/audits/': typeof AppAuditsIndexRoute
@@ -157,6 +164,7 @@ export interface FileRoutesByTo {
   '/assets/$assetId': typeof AppAssetsAssetIdRoute
   '/audits/$auditId': typeof AppAuditsAuditIdRoute
   '/suppliers/$supplierId': typeof AppSuppliersSupplierIdRoute
+  '/actions': typeof AppActionsIndexRoute
   '/alerts': typeof AppAlertsIndexRoute
   '/assets': typeof AppAssetsIndexRoute
   '/audits': typeof AppAuditsIndexRoute
@@ -180,6 +188,7 @@ export interface FileRoutesById {
   '/_app/assets/$assetId': typeof AppAssetsAssetIdRoute
   '/_app/audits/$auditId': typeof AppAuditsAuditIdRoute
   '/_app/suppliers/$supplierId': typeof AppSuppliersSupplierIdRoute
+  '/_app/actions/': typeof AppActionsIndexRoute
   '/_app/alerts/': typeof AppAlertsIndexRoute
   '/_app/assets/': typeof AppAssetsIndexRoute
   '/_app/audits/': typeof AppAuditsIndexRoute
@@ -203,6 +212,7 @@ export interface FileRouteTypes {
     | '/assets/$assetId'
     | '/audits/$auditId'
     | '/suppliers/$supplierId'
+    | '/actions/'
     | '/alerts/'
     | '/assets/'
     | '/audits/'
@@ -221,6 +231,7 @@ export interface FileRouteTypes {
     | '/assets/$assetId'
     | '/audits/$auditId'
     | '/suppliers/$supplierId'
+    | '/actions'
     | '/alerts'
     | '/assets'
     | '/audits'
@@ -243,6 +254,7 @@ export interface FileRouteTypes {
     | '/_app/assets/$assetId'
     | '/_app/audits/$auditId'
     | '/_app/suppliers/$supplierId'
+    | '/_app/actions/'
     | '/_app/alerts/'
     | '/_app/assets/'
     | '/_app/audits/'
@@ -296,6 +308,13 @@ declare module '@tanstack/react-router' {
       path: '/suppliers'
       fullPath: '/suppliers'
       preLoaderRoute: typeof AppSuppliersRouteRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/actions/': {
+      id: '/_app/actions/'
+      path: '/actions'
+      fullPath: '/actions/'
+      preLoaderRoute: typeof AppActionsIndexRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/alerts/': {
@@ -452,6 +471,7 @@ interface AppRouteChildren {
   AppAuditsRouteRoute: typeof AppAuditsRouteRouteWithChildren
   AppSuppliersRouteRoute: typeof AppSuppliersRouteRouteWithChildren
   AppAssetsAssetIdRoute: typeof AppAssetsAssetIdRoute
+  AppActionsIndexRoute: typeof AppActionsIndexRoute
   AppAssetsIndexRoute: typeof AppAssetsIndexRoute
   AppNotificationsIndexRoute: typeof AppNotificationsIndexRoute
   AppRulesIndexRoute: typeof AppRulesIndexRoute
@@ -467,6 +487,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppAuditsRouteRoute: AppAuditsRouteRouteWithChildren,
   AppSuppliersRouteRoute: AppSuppliersRouteRouteWithChildren,
   AppAssetsAssetIdRoute: AppAssetsAssetIdRoute,
+  AppActionsIndexRoute: AppActionsIndexRoute,
   AppAssetsIndexRoute: AppAssetsIndexRoute,
   AppNotificationsIndexRoute: AppNotificationsIndexRoute,
   AppRulesIndexRoute: AppRulesIndexRoute,
