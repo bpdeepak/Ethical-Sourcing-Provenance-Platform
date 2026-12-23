@@ -172,4 +172,20 @@ describe("NotificationsPage", () => {
     expect(await screen.findByText("Nothing unread.")).toBeInTheDocument();
     expect(markAll()).not.toBeInTheDocument();
   });
+
+  it.each([
+    ["one", () => row(/Audit scheduled/)],
+    ["all", () => screen.findByRole("button", { name: "Mark all as read" })],
+  ])("marking %s as read tells the other tabs", async (_, button) => {
+    const heard: unknown[] = [];
+    const otherTab = new BroadcastChannel("esp-stream:u-1");
+    otherTab.onmessage = (message) => heard.push(message.data);
+    try {
+      open();
+      fireEvent.click(await button());
+      await waitFor(() => expect(heard).toEqual([{ type: "read" }]));
+    } finally {
+      otherTab.close();
+    }
+  });
 });

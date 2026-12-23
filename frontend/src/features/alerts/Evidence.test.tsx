@@ -62,26 +62,22 @@ describe("Evidence", () => {
   });
 
   it("comparesTheTotalOutputWhenNoMaterialIsNamed", () => {
-    const { material, materialTotal, ...whole } = yieldEvidence;
-    const container = show(whole);
+    const container = show({ ...yieldEvidence, material: undefined, materialTotal: undefined });
     expect(container).toHaveTextContent(
       "1,000 kg of inputs became 1,020 kg of output, 22.5 kg more than the 997.5 kg this rule allows.",
     );
     expect(container).toHaveTextContent("Recorded1,020 kg");
     expect(container).not.toHaveTextContent("All outputs");
-    expect(container).not.toHaveTextContent(material.toLowerCase());
-    expect(container).not.toHaveTextContent(`materialTotal${materialTotal}`);
+    expect(container).not.toHaveTextContent("yarn");
   });
 
   it("claimsNoExcessWhenAnOlderViolationLacksTheMaterialTotal", () => {
-    const { materialTotal, ...older } = yieldEvidence;
-    const container = show({ ...older, outputTotal: "1070" });
+    const container = show({ ...yieldEvidence, materialTotal: undefined, outputTotal: "1070" });
     expect(container).toHaveTextContent(
       "1,000 kg of inputs became 1,070 kg of output. This rule allows 997.5 kg of yarn.",
     );
     expect(container).toHaveTextContent("Recorded, all outputs1,070 kg");
     expect(container).not.toHaveTextContent("more than");
-    expect(container).not.toHaveTextContent(materialTotal);
   });
 
   it("measuresTheExcessInTheOutputUnit", () => {

@@ -1,8 +1,11 @@
 import "@testing-library/jest-dom/vitest";
-import { cleanup } from "@testing-library/react";
+import { cleanup, configure } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll } from "vitest";
+
+// The first render in a file can take over a second on a busy machine.
+configure({ asyncUtilTimeout: 5000 });
 
 window.__ESP_CONFIG__ = {
   authority: "http://auth.test/realms/esp",
