@@ -167,6 +167,38 @@ send "$token" GET /api/compliance/rule-types
 check "officer reads 4 rule types (got $status)" \
   "$([ "$status" = 200 ] && jq -e 'length == 4' <<<"$body" >/dev/null; echo $?)"
 
+# poll <command...>: retries for up to 30 s
+poll() {
+  local deadline=$((SECONDS + 30))
+  until "$@"; do
+    ((SECONDS < deadline)) || return 1
+    sleep 1
+  done
+}
+
+stream_pid=""
+smoke_user=""
+stream_out="$(mktemp)"
+cleanup() {
+  [ -z "$stream_pid" ] || kill "$stream_pid" 2>/dev/null || true
+  rm -f "$stream_out"
+  [ -z "$smoke_user" ] || "$here/kc-admin.sh" "$mode" delete-user "$smoke_user" ||
+    echo "smoke: could not delete $smoke_user" >&2
+}
+trap cleanup EXIT
+
+# The officer's live stream stays open across the whole chain; the header is read from a file so the token is not in ps.
+curl -sSN --max-time 600 -o "$stream_out" -H @<(printf 'Authorization: Bearer %s\n' "$token") \
+  "$api/api/notifications/stream" &
+stream_pid=$!
+stream_opened=$SECONDS
+# stream_has <jq-condition>: some event so far matches; $s is this run's supplier, $a its ban alert
+stream_has() {
+  sed -n 's/^data://p' "$stream_out" |
+    jq -se --arg s "${supplier:-}" --arg a "${ban_alert:-}" "any(.[]; $1)" >/dev/null 2>&1
+}
+check "officer's notification stream opens with sync" "$(poll stream_has '.unread != null'; echo $?)"
+
 send "$token" POST /api/suppliers \
   "$(jq -n --arg n "Smoke $run" --arg e "smoke-$run@example.com" '{name: $n, country: "IN", contactEmail: $e}')"
 supplier="$(field .id)"
@@ -180,7 +212,6 @@ site="$(field '.sites[0].id')"
 check "$supplier starts with trust 70 (got $(field .trustScore))" "$([ "$(field .trustScore)" = 70 ]; echo $?)"
 
 smoke_user="smoke-$run@demo.esp"
-trap '"$here/kc-admin.sh" "$mode" delete-user "$smoke_user" || echo "smoke: could not delete $smoke_user" >&2' EXIT
 created=0
 "$here/kc-admin.sh" "$mode" create-supplier-user "$smoke_user" "$supplier" || created=1
 check "a login for $supplier is created in Keycloak" "$created"
@@ -223,6 +254,10 @@ for severity in CRITICAL MAJOR; do
     '{category: "LABOUR", severity: $v, description: "Smoke finding"}')"
   check "auditor adds a $severity finding (got $status)" "$([ "$status" = 201 ]; echo $?)"
 done
+check "the officer's stream receives ALERT_RAISED for $supplier" \
+  "$(poll stream_has '.kind == "ALERT_RAISED" and .supplierId == $s'; echo $?)"
+# Past 15 s, where a proxy's default request timeout would have cut the stream; the ban below must still arrive.
+while ((SECONDS - stream_opened <= 16)); do sleep 1; done
 send "$auditor_token" POST "/api/compliance/audits/$audit/close" '{"outcome":"FAILED","summary":"Smoke audit failed"}'
 check "auditor closes the audit as FAILED (got $status)" \
   "$([ "$status" = 200 ] && [ "$(field .outcome)" = FAILED ]; echo $?)"
@@ -232,6 +267,57 @@ wait_for "$token" "/api/suppliers/$supplier" '.trustScore == 30 and .status == "
 check "the failed audit lowers trust to 30 and bans $supplier (got $(field .trustScore), $(field .status))" "$reached"
 check "compliance raises an OPEN TRUST_SCORE_BELOW alert" "$(alert_open TRUST_SCORE_BELOW; echo $?)"
 check "compliance raises an OPEN SUPPLIER_BANNED alert" "$(alert_open SUPPLIER_BANNED; echo $?)"
+
+# Notifications, email and the action log for the chain above
+send "$token" GET "/api/compliance/alerts?supplierId=$supplier&status=OPEN"
+ban_alert="$(field '.content[] | select(.ruleType == "SUPPLIER_BANNED") | .id')"
+ban_title="$(field '.content[] | select(.ruleType == "SUPPLIER_BANNED") | .title')"
+check "the officer's stream delivers the ban alert $((SECONDS - stream_opened)) s after opening" \
+  "$(poll stream_has '.kind == "ALERT_RAISED" and .subjectId == $a' && kill -0 "$stream_pid"; echo $?)"
+
+reached=0
+wait_for "$auditor_token" "/api/notifications?size=100" \
+  ".content | any(.kind == \"AUDIT_ASSIGNED\" and .subjectId == \"$audit\")" || reached=1
+check "the auditor's inbox has AUDIT_ASSIGNED for the audit (got $status)" "$reached"
+reached=0
+wait_for "$smoke_token" "/api/notifications?size=100" \
+  ".content | any(.kind == \"AUDIT_CLOSED\" and .subjectId == \"$audit\")
+    and any(.kind == \"SUPPLIER_BANNED\" and .supplierId == \"$supplier\")" || reached=1
+check "the supplier's inbox has AUDIT_CLOSED and SUPPLIER_BANNED (got $status)" "$reached"
+check "the supplier's inbox has no ALERT_RAISED" \
+  "$(jq -e '.page.totalElements <= 100 and (.content | length > 0 and all(.kind != "ALERT_RAISED"))' \
+    <<<"$body" >/dev/null; echo $?)"
+
+# mailpit_get <path>: Mailpit's API, read from inside its container
+mailpit_get() {
+  local url="http://127.0.0.1:8025$1"
+  if [ "$mode" = compose ]; then
+    docker compose exec -T mailpit wget -qO- "$url" </dev/null
+  else
+    kubectl --context kind-esp -n esp exec deploy/mailpit -- wget -qO- "$url" </dev/null
+  fi
+}
+officer_mailed() {
+  local query
+  query="$(jq -rn --arg q "to:officer@demo.esp \"$supplier\"" '$q | @uri')"
+  mailpit_get "/api/v1/search?query=$query" |
+    jq -e --arg t "$ban_title" '.messages | any(.Subject == $t)' >/dev/null 2>&1
+}
+check "Mailpit has the officer's email about SUPPLIER_BANNED for $supplier" \
+  "$([ -n "$ban_title" ] && poll officer_mailed; echo $?)"
+
+# The token goes in on stdin, not as an argument
+officer="$(jq -rR 'split(".")[1] | gsub("-"; "+") | gsub("_"; "/") | @base64d | fromjson | .sub' <<<"$token")"
+reached=0
+wait_for "$token" "/api/actions?action=audit.close&subjectId=$audit" \
+  ".content | any(.actorId == \"$auditor\")" || reached=1
+check "the action log has audit.close by the auditor (got $status)" "$reached"
+reached=0
+wait_for "$token" "/api/actions?action=supplier.approve&subjectId=$supplier" \
+  ".content | any(.actorId == \"$officer\")" || reached=1
+check "the action log has supplier.approve by the officer (got $status)" "$reached"
+send "$smoke_token" GET /api/actions
+check "supplier reading the action log -> 403 (got $status)" "$([ "$status" = 403 ]; echo $?)"
 
 # The run id marks the message, so an earlier run's dead letter cannot satisfy the check.
 poison="smoke-poison-$run"

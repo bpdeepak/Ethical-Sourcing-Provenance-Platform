@@ -8,7 +8,7 @@ It runs on Docker Compose for quick local use and on a kind (Kubernetes) cluster
 production-like showcase. The full design is in
 [the design spec](docs/superpowers/specs/2026-12-12-provenance-platform-rebuild-design.md).
 
-## Status: phase 3a of 8 (supplier domain, provenance ledger, lineage, screens and compliance)
+## Status: phase 3b of 8 (supplier domain, provenance ledger, lineage, screens, compliance and notifications)
 
 Most of the domain is not built yet. This is what exists today:
 
@@ -28,25 +28,26 @@ Most of the domain is not built yet. This is what exists today:
   findings, and an auditor list read from Keycloak. It consumes supplier and provenance events and publishes
   to `compliance.events.v1`; supplier consumes that and moves the trust score. See
   [The audit-failure chain](#the-audit-failure-chain).
+- A notification service (APIs only): an inbox, a live stream, email through Mailpit, and an append-only log of
+  officer, auditor and supplier decisions. See [Notifications and the action log](#notifications-and-the-action-log).
 - Two ways to run it: Docker Compose, and a kind cluster with Helm, Envoy Gateway (Gateway API),
   Strimzi and CloudNativePG. Tilt gives a fast inner loop on kind.
 - A React app (`frontend/`) with role-based screens: officers manage suppliers, certificates and assets and
   check chains; suppliers keep their profile, record harvests and transformations, ship and receive; auditors
   read suppliers. See [Screens](#screens).
-- Twenty-six ADRs ([index](docs/adr/README.md)) and GitHub Actions workflows for build, tests,
+- Twenty-nine ADRs ([index](docs/adr/README.md)) and GitHub Actions workflows for build, tests,
   a Compose smoke test, chart checks and a kind smoke test.
 
-Not used yet: MinIO and Mailpit run, and so do three of the six service databases, but no service talks to
-them. Notifications, document-AI and risk-ML services, and all ML and LLM features are planned for later
-phases.
+Not used yet: MinIO runs, and so do two of the six service databases, but no service talks to them.
+Document-AI and risk-ML services, and all ML and LLM features are planned for later phases.
 
 The CI workflow files are committed but have not run on GitHub yet, so there are no badges and
 no claim that they pass. Verified locally on Linux x86_64: `./gradlew check`, the Compose stack with `smoke.sh`
 (through a scratch env file, not `make up`), `make chart-check`, and `make kind-deploy` with `make kind-smoke`.
 Not verified in this round: `make up-full`, `make dev` (Tilt), and anything on macOS. The frontend on kind
 (Envoy splitting `/` and `/api`) was checked by rendering the chart only: the kind smoke could not run on the
-development machine in phase 2c because the host's inotify limit crashed kube-proxy. The compliance service
-and the chain have been run on Compose, not on kind.
+development machine in phase 2c because the host's inotify limit crashed kube-proxy. The compliance and
+notification services and the chain have been run on Compose, not on kind.
 
 ## The audit-failure chain
 
@@ -71,6 +72,29 @@ the ban threshold. The officer reads the result with `GET /alerts`. `make smoke`
 throwaway supplier, so the demo suppliers are not touched. Deltas are in
 [ADR 0014](docs/adr/0014-trust-score-event-driven.md), rules in
 [ADR 0023](docs/adr/0023-compliance-rule-catalogue.md).
+
+## Notifications and the action log
+
+Officers hear about new alerts, auditors about audits assigned to them, and suppliers about their own audits,
+bans and expiring certificates ([ADR 0027](docs/adr/0027-notification-audiences-and-inbox.md)). There are no
+screens yet. Every endpoint needs a token, and the inbox shows only what is addressed to you.
+
+| Endpoint | What it does |
+| --- | --- |
+| `GET /api/notifications?unread=&page=&size=` | your inbox, newest first (size 20, at most 100) |
+| `GET /api/notifications/unread-count` | unread count |
+| `POST /api/notifications/{id}/read` | mark one read; 404 if it is not yours |
+| `POST /api/notifications/read-all` with `{"before": "<instant>"}` | mark everything up to that time read |
+| `GET`, `PUT /api/notifications/preferences` | `emailEnabled`, and for officers `minSeverity` (for alert emails) |
+| `GET /api/notifications/stream` | live updates over SSE ([ADR 0028](docs/adr/0028-live-updates-over-sse.md)) |
+| `GET /api/actions?actorId=&action=&subjectType=&subjectId=` | officers only: the action log ([ADR 0029](docs/adr/0029-audited-action-log.md)) |
+
+```bash
+OFFICER=$(make -s token TOKEN_USER=officer@demo.esp)
+curl -N -H "Authorization: Bearer $OFFICER" http://localhost:8080/api/notifications/stream
+```
+
+Email goes to Mailpit (http://localhost:8025 on Compose), for events less than an hour old.
 
 ## Screens
 
@@ -129,7 +153,8 @@ curl -s -H "Authorization: Bearer $OFFICER" "http://localhost:8080/api/provenanc
 curl -s -H "Authorization: Bearer $OFFICER" "http://localhost:8080/api/provenance/assets/$GARMENT/verify" | jq .
 ```
 
-The OpenAPI document is at http://localhost:8080/api/suppliers/v3/api-docs (through the gateway it still needs a bearer token).
+The OpenAPI documents are at http://localhost:8080/api/suppliers/v3/api-docs, and likewise under `/api/provenance`,
+`/api/compliance` and `/api/notifications` (through the gateway they still need a bearer token).
 
 Behaviours worth knowing:
 
@@ -149,12 +174,12 @@ Behaviours worth knowing:
   squatter frees the number.
 - Two concurrent edits to one supplier: the loser gets 409 `concurrent-modification`.
 - `frontend/openapi/*.json` are committed API snapshots and the tests fail when they drift; refresh them with
-  `./gradlew :services:supplier:test --tests '*SupplierApiIT' :services:provenance:test --tests '*OpenApiSnapshotIT' -Desp.openapi.update=true`.
+  `./gradlew :services:supplier:test --tests '*SupplierApiIT' :services:provenance:test --tests '*OpenApiSnapshotIT' :services:notification:test --tests '*OpenApiSnapshotIT' -Desp.openapi.update=true`.
 
 ### Upgrading from phase 2a
 
 Add `PROVENANCE_CLIENT_SECRET` to your `.env` (see `.env.example`); Compose refuses to start without it.
-Keycloak imports the realm only once, so an existing Keycloak must be re-created (`make down`, or a fresh
+Keycloak imports the realm only once, so an existing Keycloak must be re-created (`make down`, which deletes all data, or a fresh
 pod on kind) to get the `esp-provenance` client and the new demo suppliers.
 
 ### Upgrading from phase 2c
@@ -169,10 +194,40 @@ pod on kind) to get the `esp-provenance` client and the new demo suppliers.
 
 On Compose, `make down` then `make up` avoids the last three (it deletes all data).
 
-Optional settings, with defaults: `ESP_EVENTS_ATTEMPTS` (4), `ESP_EVENTS_BACKOFF_INITIAL` (1s) and
+### Upgrading from phase 3a
+
+- Add `NOTIFICATION_CLIENT_SECRET` to your `.env`, and `NOTIFICATION_DB_PASSWORD` if it is absent (see
+  `.env.example`); Compose refuses to start without them.
+- Run `make up` (or `make kind-deploy` on kind) on the existing stack. Nothing has to be removed first: the new
+  secret and realm re-create Keycloak, which imports the `esp-notification` client, and the databases are kept.
+  Keycloak has no volume, so users you added by hand are lost.
+- **Do not run `make down` to upgrade: it deletes all data.** On Compose, `docker compose down` keeps the
+  databases but loses the Kafka event history, which has no volume either.
+- On first start the inbox fills from the retained event history, with no email for events older than an hour.
+  The action log has nothing from before the upgrade.
+
+### Re-queue failed emails
+
+An email that fails 8 times, for example in a long mail outage or while Keycloak lacks the `esp-notification`
+client, is marked `FAILED` and not tried again. Fix the cause, then queue those emails again (Compose):
+
+```bash
+docker compose exec postgres psql -U postgres -d notification -c \
+  "UPDATE email_job SET status = 'PENDING', attempts = 0, next_attempt_at = now() WHERE status = 'FAILED'"
+```
+
+Recipients who already got the email are skipped.
+
+### Optional settings
+
+With defaults: `ESP_EVENTS_ATTEMPTS` (4), `ESP_EVENTS_BACKOFF_INITIAL` (1s) and
 `ESP_EVENTS_BACKOFF_MULTIPLIER` (4) for event retries
 ([ADR 0024](docs/adr/0024-consuming-events.md)), and `ESP_EXPIRY_SCAN_CRON` (daily at 06:00 UTC) for the
-certificate expiry scan. Set them in the service's file under `deploy/config/`.
+certificate expiry scan. For notification: `ESP_EMAIL_MAX_AGE` (1h), `ESP_MAIL_FROM` (`no-reply@demo.esp`),
+`SPRING_MAIL_HOST` (`mailpit`), `SPRING_MAIL_PORT` (1025), `ESP_STREAM_HEARTBEAT` (15s) and
+`ESP_STREAM_MAX_PER_USER` (5); the rest are in its
+[`application.yml`](services/notification/src/main/resources/application.yml). Set them in the service's file
+under `deploy/config/` (`notification.env` for these), which wins over `common.env`.
 
 ### Demo logins
 
@@ -264,7 +319,7 @@ Frontend tests: `cd frontend && npm run lint && npm test` (see [`frontend/README
 
 | Path | Contents |
 | --- | --- |
-| `services/gateway`, `services/supplier`, `services/provenance`, `services/compliance` | The four Spring Boot services |
+| `services/gateway`, `services/supplier`, `services/provenance`, `services/compliance`, `services/notification` | The five Spring Boot services |
 | `frontend/` | React app, committed OpenAPI snapshots and Playwright tests |
 | `libs/platform-starter` | Shared starter: JWT security, Problem Details errors, defaults |
 | `build-logic/` | Gradle convention plugins (see ADR 0002) |

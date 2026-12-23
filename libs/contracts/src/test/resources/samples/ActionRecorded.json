@@ -1,0 +1,10 @@
+{
+  "eventId": "2c4e6a80-1b3d-4f5a-8c7e-9d0b1a2c3e4f",
+  "type": "actions.ActionRecorded",
+  "version": 1,
+  "occurredAt": "2026-12-22T09:30:00Z",
+  "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
+  "producer": "supplier-service",
+  "subject": "SUP-001",
+  "payload": { "actorId": "5b0f3c1e-7a2d-4e8b-9c6f-1d2e3f4a5b6c", "actorRoles": ["OFFICER"], "actorSupplierId": null, "action": "supplier.ban", "subjectType": "SUPPLIER", "subjectId": "SUP-001" }
+}

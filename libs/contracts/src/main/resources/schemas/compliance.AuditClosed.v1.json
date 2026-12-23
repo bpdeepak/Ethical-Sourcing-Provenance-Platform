@@ -7,7 +7,7 @@
   "properties": {
     "auditId": { "type": "string", "format": "uuid" },
     "supplierId": { "type": "string", "pattern": "^SUP-[0-9]{3,}$" },
-    "standard": { "type": "string", "pattern": "^[A-Z][A-Z_]{1,31}$" },
+    "standard": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]{1,31}$" },
     "outcome": { "enum": ["PASSED", "FAILED"] },
     "findings": {
       "type": "object",

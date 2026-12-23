@@ -20,4 +20,18 @@ spec:
       backendRefs:
         - name: {{ include "service.fullname" . }}
           port: {{ .Values.port }}
+    {{- with .Values.route.streamPaths }}
+    - matches:
+        {{- range . }}
+        - path:
+            type: PathPrefix
+            value: {{ . | quote }}
+        {{- end }}
+      # Envoy cuts every request at about 15 s by default.
+      timeouts:
+        request: 0s
+      backendRefs:
+        - name: {{ include "service.fullname" $ }}
+          port: {{ $.Values.port }}
+    {{- end }}
 {{- end }}

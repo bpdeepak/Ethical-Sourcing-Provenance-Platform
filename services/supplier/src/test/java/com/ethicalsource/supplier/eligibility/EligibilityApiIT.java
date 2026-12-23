@@ -1,53 +1,19 @@
 package com.ethicalsource.supplier.eligibility;
 
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import java.util.List;
-import java.util.Map;
+import com.ethicalsource.supplier.SupplierIT;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
-import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
-import tools.jackson.databind.ObjectMapper;
 
-@SpringBootTest(properties = {
-        "esp.security.issuer=http://localhost:8180/realms/esp",
-        "esp.security.jwk-set-uri=http://localhost:1/certs",
-        "ESP_OTEL_ENABLED=false"})
-@AutoConfigureMockMvc
-@Testcontainers
-class EligibilityApiIT {
+class EligibilityApiIT extends SupplierIT {
 
-    @Container
-    @ServiceConnection
-    static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:18-alpine");
-
-    @Autowired MockMvc mvc;
-    @Autowired ObjectMapper json;
-
-    private static RequestPostProcessor token(String role, String supplierId) {
-        return jwt().jwt(j -> {
-            j.subject("user-1").claim("realm_access", Map.of("roles", List.of(role)));
-            if (supplierId != null) {
-                j.claim("supplier_id", supplierId);
-            }
-        });
-    }
-
-    private static final RequestPostProcessor OFFICER = token("officer", null);
     private static final RequestPostProcessor SERVICE = token("service", null);
 
     private String approvedSupplierWithVerifiedCotton() throws Exception {

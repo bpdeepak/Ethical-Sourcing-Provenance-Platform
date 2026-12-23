@@ -5,6 +5,7 @@ import com.ethicalsource.compliance.audits.events.AuditClosed;
 import com.ethicalsource.compliance.audits.events.AuditScheduled;
 import com.ethicalsource.compliance.directory.AuditorDirectory;
 import com.ethicalsource.compliance.views.ViewQueries;
+import com.ethicalsource.platform.auditing.Audited;
 import com.ethicalsource.platform.security.CurrentUser;
 import com.ethicalsource.platform.security.Role;
 import com.ethicalsource.platform.web.NotFoundException;
@@ -50,6 +51,7 @@ public class AuditService {
     }
 
     @Transactional
+    @Audited(action = "audit.schedule", subjectType = "AUDIT", subjectId = "#result.audit.id")
     public AuditView schedule(Schedule request) {
         views.supplier(request.supplierId()).filter(s -> !"REJECTED".equals(s.status()))
                 .orElseThrow(() -> new UnprocessableException("unknown-supplier",
@@ -89,22 +91,26 @@ public class AuditService {
     }
 
     @Transactional
+    @Audited(action = "audit.start", subjectType = "AUDIT", subjectId = "#id")
     public AuditView start(UUID id, CurrentUser user) {
         return act(id, user, a -> a.start(user.userId(), clock.instant()));
     }
 
     @Transactional
+    @Audited(action = "audit.add-finding", subjectType = "AUDIT", subjectId = "#id")
     public AuditView addFinding(UUID id, CurrentUser user, NewFinding f) {
         return act(id, user, a -> a.addFinding(user.userId(), UUID.randomUUID(), f.category(), f.severity(), f.description(),
                 f.evidence(), clock.instant()));
     }
 
     @Transactional
+    @Audited(action = "audit.remove-finding", subjectType = "AUDIT", subjectId = "#id")
     public AuditView removeFinding(UUID id, UUID findingId, CurrentUser user) {
         return act(id, user, a -> a.removeFinding(user.userId(), findingId, clock.instant()));
     }
 
     @Transactional
+    @Audited(action = "audit.close", subjectType = "AUDIT", subjectId = "#id")
     public AuditView close(UUID id, CurrentUser user, Outcome outcome, String summary) {
         return act(id, user, a -> {
             var now = clock.instant();
@@ -116,6 +122,7 @@ public class AuditService {
     }
 
     @Transactional
+    @Audited(action = "audit.cancel", subjectType = "AUDIT", subjectId = "#id")
     public AuditView cancel(UUID id, CurrentUser user, String reason) {
         return act(id, user, a -> a.cancel(reason, clock.instant()));
     }

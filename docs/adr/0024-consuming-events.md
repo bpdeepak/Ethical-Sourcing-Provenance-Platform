@@ -26,6 +26,9 @@ The platform starter holds the shared convention.
 | `supplier.events.v1` | `compliance-service` | `supplier.events.v1.compliance-service-retry-0` to `-2` | `supplier.events.v1.compliance-service-dlt` |
 | `provenance.events.v1` | `compliance-service` | `provenance.events.v1.compliance-service-retry-0` to `-2` | `provenance.events.v1.compliance-service-dlt` |
 | `compliance.events.v1` | `supplier-service` | `compliance.events.v1.supplier-service-retry-0` to `-2` | `compliance.events.v1.supplier-service-dlt` |
+| `compliance.events.v1` | `notification-service` | `compliance.events.v1.notification-service-retry-0` to `-2` | `compliance.events.v1.notification-service-dlt` |
+| `supplier.events.v1` | `notification-service` | `supplier.events.v1.notification-service-retry-0` to `-2` | `supplier.events.v1.notification-service-dlt` |
+| `actions.events.v1` | `notification-service` | `actions.events.v1.notification-service-retry-0` to `-2` | `actions.events.v1.notification-service-dlt` |
 
 - **Idempotency in compliance:** `processed_event(consumer, event_id)` is inserted in the same transaction as
   the handler's effects; a conflict means the event is skipped.

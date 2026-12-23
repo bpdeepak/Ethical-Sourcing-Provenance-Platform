@@ -16,6 +16,7 @@ import org.springframework.modulith.events.EventExternalizationConfiguration;
 class EventsConfig {
 
     static final String TOPIC = "compliance.events.v1";
+    static final String ACTIONS_TOPIC = "actions.events.v1";
     static final String EVENT_TYPE_HEADER = "esp-event-type";
 
     @Bean
@@ -38,6 +39,13 @@ class EventsConfig {
     @Bean
     NewTopic complianceEvents(@Value("${ESP_KAFKA_REPLICATION_FACTOR:1}") short replicationFactor) {
         return TopicBuilder.name(TOPIC).partitions(3).replicas(replicationFactor)
+                .config(TopicConfig.RETENTION_MS_CONFIG, "-1").build();
+    }
+
+    // Declared by every service that records actions, with identical settings
+    @Bean
+    NewTopic actionEvents(@Value("${ESP_KAFKA_REPLICATION_FACTOR:1}") short replicationFactor) {
+        return TopicBuilder.name(ACTIONS_TOPIC).partitions(3).replicas(replicationFactor)
                 .config(TopicConfig.RETENTION_MS_CONFIG, "-1").build();
     }
 }

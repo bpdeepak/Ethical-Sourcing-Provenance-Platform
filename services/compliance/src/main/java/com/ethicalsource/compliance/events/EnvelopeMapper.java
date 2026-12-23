@@ -6,6 +6,7 @@ import com.ethicalsource.compliance.audits.events.AuditScheduled;
 import com.ethicalsource.compliance.rules.events.RuleViolated;
 import com.ethicalsource.contracts.EventEnvelope;
 import com.ethicalsource.contracts.EventTypes;
+import com.ethicalsource.platform.auditing.ActionRecorded;
 import io.micrometer.tracing.Span;
 import io.micrometer.tracing.TraceContext;
 import io.micrometer.tracing.Tracer;
@@ -26,7 +27,8 @@ public class EnvelopeMapper {
             RuleViolated.class, EventTypes.RULE_VIOLATED,
             AlertRaised.class, EventTypes.ALERT_RAISED,
             AuditScheduled.class, EventTypes.AUDIT_SCHEDULED,
-            AuditClosed.class, EventTypes.AUDIT_CLOSED);
+            AuditClosed.class, EventTypes.AUDIT_CLOSED,
+            ActionRecorded.class, EventTypes.ACTION_RECORDED);
 
     private final Supplier<@Nullable Tracer> tracer;
 
@@ -55,6 +57,7 @@ public class EnvelopeMapper {
                     payload("auditId", e.auditId().toString(), "supplierId", e.supplierId(), "standard", e.standard(),
                             "outcome", e.outcome(),
                             "findings", Map.of("minor", e.minor(), "major", e.major(), "critical", e.critical())));
+            case ActionRecorded e -> envelope(e.eventId(), type, e.occurredAt(), e.subjectId(), e.payload());
             default -> throw unmapped(event);
         };
     }

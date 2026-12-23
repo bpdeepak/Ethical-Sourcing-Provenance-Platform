@@ -1,76 +1,25 @@
 package com.ethicalsource.supplier.certificate;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.ethicalsource.contracts.ContractSchemas;
+import com.ethicalsource.supplier.SupplierOutboxIT;
 import com.ethicalsource.supplier.events.KafkaOutboxITSupport;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Map;
 import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
-import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.request.RequestPostProcessor;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.kafka.KafkaContainer;
-import org.testcontainers.postgresql.PostgreSQLContainer;
-import tools.jackson.databind.ObjectMapper;
 
-@SpringBootTest(properties = {
-        "esp.security.issuer=http://localhost:8180/realms/esp",
-        "esp.security.jwk-set-uri=http://localhost:1/certs",
-        "namastack.outbox.enabled=true",
-        "ESP_OTEL_ENABLED=false"})
-@AutoConfigureMockMvc
-@Testcontainers
-class CertificateApiIT {
+class CertificateApiIT extends SupplierOutboxIT {
 
-    @Container
-    @ServiceConnection
-    static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:18-alpine");
-
-    @Container
-    @ServiceConnection
-    static KafkaContainer kafka = new KafkaContainer(KafkaOutboxITSupport.KAFKA_IMAGE);
-
-    @Autowired MockMvc mvc;
-    @Autowired JdbcClient jdbc;
-    @Autowired ObjectMapper json;
     @Autowired CertificateExpiryJob expiryJob;
-
-    private static RequestPostProcessor token(String role, String supplierId) {
-        return jwt().jwt(j -> {
-            j.subject("user-1").claim("realm_access", Map.of("roles", List.of(role)));
-            if (supplierId != null) {
-                j.claim("supplier_id", supplierId);
-            }
-        });
-    }
-
-    private static final RequestPostProcessor OFFICER = token("officer", null);
-    private static final RequestPostProcessor AUDITOR = token("auditor", null);
-
-    private String createSupplier(String name) throws Exception {
-        var body = mvc.perform(post("/api/suppliers").with(OFFICER).contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"name":"%s","country":"IN","contactEmail":"a@acme.example"}""".formatted(name)))
-                .andExpect(status().isCreated())
-                .andReturn().getResponse().getContentAsString();
-        return json.readTree(body).get("id").asString();
-    }
 
     private static String certJson(String number, String from, String to) {
         return """
@@ -198,7 +147,7 @@ class CertificateApiIT {
                 .andExpect(jsonPath("$.type").value(Matchers.endsWith("illegal-state-transition")));
 
         // Asking for 3 and waiting out the window proves the rejected re-verify emitted nothing
-        var records = KafkaOutboxITSupport.consume(kafka, sup, 3, Duration.ofSeconds(30));
+        var records = KafkaOutboxITSupport.consume(KAFKA, sup, 3, Duration.ofSeconds(30));
         assertThat(records).hasSize(2);
         var envelope = json.readTree(records.get(1).value());
         assertThat(envelope.get("type").asString()).isEqualTo("supplier.CertificateVerified");

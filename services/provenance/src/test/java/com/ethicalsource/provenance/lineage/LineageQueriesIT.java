@@ -201,6 +201,8 @@ class LineageQueriesIT extends ProvenanceIT {
                 SELECT md5(CAST(:root AS text) || n)::uuid, CAST(:root AS uuid), :ev FROM generate_series(1, 40000) n""")
                 .param("root", root).param("ev", ev).update();
 
+        // Autovacuum may have analyzed only some tables by now, which can pick a plan slower than the time budget.
+        jdbc.sql("ANALYZE").update();
         LineageGraph g = lineage.trace(root, TraceDirection.BACK, 5, 50_000);
 
         assertThat(g.nodes()).hasSize(40_001);

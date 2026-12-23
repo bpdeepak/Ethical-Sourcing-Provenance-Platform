@@ -39,4 +39,6 @@ route:
   hostnames: []
   # Path prefixes this route claims; the longest matching prefix wins, so "/" can coexist with "/api".
   pathPrefixes: ["/"]
+  # Prefixes that serve long-lived event streams; the proxy's request timeout is off for them.
+  streamPaths: []
   gatewayName: esp

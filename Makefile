@@ -15,7 +15,7 @@ test:
 infra-up:
 	docker compose up -d --wait
 
-# Whole stack (infra + gateway + supplier + provenance + compliance); .env is created from the template on first run
+# Whole stack (infra + gateway + supplier + provenance + compliance + notification); .env is created from the template on first run
 up:
 	test -f .env || cp .env.example .env
 	docker compose up -d --build --wait

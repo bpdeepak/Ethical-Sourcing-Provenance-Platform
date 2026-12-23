@@ -16,6 +16,8 @@ import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -96,6 +98,21 @@ class GatewayRoutingIT {
         GatewayTestInfra.COMPLIANCE.verify(getRequestedFor(urlEqualTo("/api/compliance/rules"))
                 .withHeader("Authorization", equalTo("Bearer " + token)));
         GatewayTestInfra.PROVENANCE.verify(0, getRequestedFor(urlEqualTo("/api/compliance/rules")));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/api/notifications/unread-count", "/api/actions"})
+    void routesInboxAndActionLogRequestsToTheNotificationUpstream(String path) throws Exception {
+        GatewayTestInfra.NOTIFICATION.stubFor(com.github.tomakehurst.wiremock.client.WireMock.get(path)
+                .willReturn(aResponse().withHeader("Content-Type", "application/json").withBody("{}")));
+        var token = GatewayTestInfra.token("user-" + UUID.randomUUID());
+
+        mvc.perform(get(path).header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk());
+
+        GatewayTestInfra.NOTIFICATION.verify(getRequestedFor(urlEqualTo(path))
+                .withHeader("Authorization", equalTo("Bearer " + token)));
+        GatewayTestInfra.COMPLIANCE.verify(0, getRequestedFor(urlEqualTo(path)));
     }
 
     @Test

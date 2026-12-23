@@ -1,6 +1,6 @@
 apiVersion: v2
 name: esp
-description: ESP platform skeleton on kind - infrastructure plus the gateway, supplier, provenance and compliance services
+description: ESP platform skeleton on kind - infrastructure plus the gateway, supplier, provenance, compliance and notification services
 type: application
 version: 0.1.0
 appVersion: latest
@@ -19,6 +19,10 @@ dependencies:
     repository: file://../service
   - name: service
     alias: compliance
+    version: 0.1.0
+    repository: file://../service
+  - name: service
+    alias: notification
     version: 0.1.0
     repository: file://../service
   - name: service

@@ -31,6 +31,7 @@ final class GatewayTestInfra {
     static final WireMockServer SUPPLIER = new WireMockServer(WireMockConfiguration.options().port(freePort()));
     static final WireMockServer PROVENANCE = new WireMockServer(WireMockConfiguration.options().port(freePort()));
     static final WireMockServer COMPLIANCE = new WireMockServer(WireMockConfiguration.options().port(freePort()));
+    static final WireMockServer NOTIFICATION = new WireMockServer(WireMockConfiguration.options().port(freePort()));
     private static final RSAKey KEY = generateKey();
 
     static {
@@ -39,6 +40,7 @@ final class GatewayTestInfra {
         SUPPLIER.start();
         PROVENANCE.start();
         COMPLIANCE.start();
+        NOTIFICATION.start();
         JWKS.stubFor(WireMock.get("/certs").willReturn(WireMock.aResponse()
                 .withHeader("Content-Type", "application/json")
                 .withBody(new JWKSet(KEY.toPublicJWK()).toString())));
@@ -54,6 +56,7 @@ final class GatewayTestInfra {
         registry.add("esp.routes.supplier-url", SUPPLIER::baseUrl);
         registry.add("esp.routes.provenance-url", PROVENANCE::baseUrl);
         registry.add("esp.routes.compliance-url", COMPLIANCE::baseUrl);
+        registry.add("esp.routes.notification-url", NOTIFICATION::baseUrl);
         registry.add("ESP_OTEL_ENABLED", () -> "false");
     }
 

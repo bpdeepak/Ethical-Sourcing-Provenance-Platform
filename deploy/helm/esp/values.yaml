@@ -19,6 +19,7 @@ gateway:
     hostnames: [esp.localhost]
     # Only the API and health reach the gateway; everything else is the frontend.
     pathPrefixes: [/api, /actuator/health]
+    streamPaths: [/api/notifications/stream]
 
 frontend:
   fullnameOverride: frontend
@@ -63,6 +64,17 @@ compliance:
   secretEnv: [COMPLIANCE_DB_PASSWORD, COMPLIANCE_CLIENT_SECRET]
   waitFor: ["postgres:5432", "kafka:9092", "keycloak:8080"]
   waitForDb: {host: postgres, port: 5432, name: compliance, user: compliance, passwordKey: COMPLIANCE_DB_PASSWORD}
+  resources:
+    requests: {cpu: 100m, memory: 384Mi}
+    limits: {memory: 640Mi}
+
+notification:
+  fullnameOverride: notification
+  image: {repository: esp/notification}
+  sharedConfigMaps: [esp-common, esp-env]
+  secretEnv: [NOTIFICATION_DB_PASSWORD, NOTIFICATION_CLIENT_SECRET]
+  waitFor: ["postgres:5432", "kafka:9092", "keycloak:8080"]
+  waitForDb: {host: postgres, port: 5432, name: notification, user: notification, passwordKey: NOTIFICATION_DB_PASSWORD}
   resources:
     requests: {cpu: 100m, memory: 384Mi}
     limits: {memory: 640Mi}

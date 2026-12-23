@@ -22,7 +22,7 @@ class RouteConfig {
 
     /** Upstream base URLs, one per downstream service; each phase adds its own. */
     @ConfigurationProperties("esp.routes")
-    record Routes(String supplierUrl, String provenanceUrl, String complianceUrl) {}
+    record Routes(String supplierUrl, String provenanceUrl, String complianceUrl, String notificationUrl) {}
 
     @Bean
     RouterFunction<ServerResponse> supplierRoute(Routes routes) {
@@ -47,6 +47,16 @@ class RouteConfig {
         return route("compliance")
                 .route(org.springframework.web.servlet.function.RequestPredicates.path("/api/compliance/**"), http())
                 .before(uri(routes.complianceUrl()))
+                .filter(upstreamUnavailableAs503())
+                .build();
+    }
+
+    @Bean
+    RouterFunction<ServerResponse> notificationRoute(Routes routes) {
+        return route("notification")
+                .route(org.springframework.web.servlet.function.RequestPredicates.path("/api/notifications/**")
+                        .or(org.springframework.web.servlet.function.RequestPredicates.path("/api/actions/**")), http())
+                .before(uri(routes.notificationUrl()))
                 .filter(upstreamUnavailableAs503())
                 .build();
     }

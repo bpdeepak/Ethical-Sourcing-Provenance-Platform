@@ -5,7 +5,6 @@ import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.endsWith;
 import static org.hamcrest.Matchers.hasItems;
 import static org.hamcrest.Matchers.not;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -15,65 +14,23 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.ethicalsource.platform.test.OpenApiSnapshot;
+import com.ethicalsource.supplier.SupplierIT;
 import java.util.List;
-import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
-import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.request.RequestPostProcessor;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
-import tools.jackson.databind.ObjectMapper;
+import org.springframework.test.annotation.DirtiesContext;
 
-@SpringBootTest(properties = {
-        "esp.security.issuer=http://localhost:8180/realms/esp",
-        "esp.security.jwk-set-uri=http://localhost:1/certs",
-        "ESP_OTEL_ENABLED=false"})
-@AutoConfigureMockMvc
-@Testcontainers
-class SupplierApiIT {
-
-    @Container
-    @ServiceConnection
-    static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:18-alpine");
-
-    @Autowired MockMvc mvc;
-    @Autowired JdbcClient jdbc;
-    @Autowired ObjectMapper json;
-
-    private static RequestPostProcessor token(String role, String supplierId) {
-        return jwt().jwt(j -> {
-            j.subject("user-1").claim("realm_access", Map.of("roles", List.of(role)));
-            if (supplierId != null) {
-                j.claim("supplier_id", supplierId);
-            }
-        });
-    }
-
-    private static final RequestPostProcessor OFFICER = token("officer", null);
-
-    private String create(String name) throws Exception {
-        var body = mvc.perform(post("/api/suppliers").with(OFFICER).contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"name":"%s","country":"IN","contactEmail":"a@acme.example"}""".formatted(name)))
-                .andExpect(status().isCreated())
-                .andReturn().getResponse().getContentAsString();
-        return json.readTree(body).get("id").asString();
-    }
+// The OpenAPI converter registry is JVM-global: only the newest context's snapshot is complete.
+@DirtiesContext(classMode = DirtiesContext.ClassMode.BEFORE_CLASS)
+class SupplierApiIT extends SupplierIT {
 
     @Test
     void officerCreatesThenApprovesAndSecondApproveConflicts() throws Exception {
-        var id = create("Approve Me");
+        var id = createSupplier("Approve Me");
 
         mvc.perform(post("/api/suppliers/{id}/approve", id).with(OFFICER))
                 .andExpect(status().isOk())
@@ -90,7 +47,7 @@ class SupplierApiIT {
             "true,  reinstate, APPROVED"})
     void outOfOrderLifecycleCommandIs409AndChangesNothing(boolean approveFirst, String command,
             String expectedStatus) throws Exception {
-        var id = create("Order " + command);
+        var id = createSupplier("Order " + command);
         if (approveFirst) {
             mvc.perform(post("/api/suppliers/{id}/approve", id).with(OFFICER)).andExpect(status().isOk());
         }
@@ -110,7 +67,7 @@ class SupplierApiIT {
 
     @Test
     void banAndReinstateCarryReason() throws Exception {
-        var id = create("Ban Me");
+        var id = createSupplier("Ban Me");
         mvc.perform(post("/api/suppliers/{id}/approve", id).with(OFFICER)).andExpect(status().isOk());
 
         mvc.perform(post("/api/suppliers/{id}/ban", id).with(OFFICER).contentType(MediaType.APPLICATION_JSON)
@@ -129,8 +86,8 @@ class SupplierApiIT {
 
     @Test
     void supplierReadsOwnRecordButNotAnothers() throws Exception {
-        var own = create("Own Ltd");
-        var other = create("Other Ltd");
+        var own = createSupplier("Own Ltd");
+        var other = createSupplier("Other Ltd");
         var owner = token("supplier", own);
 
         mvc.perform(get("/api/suppliers/{id}", own).with(owner))
@@ -142,8 +99,8 @@ class SupplierApiIT {
 
     @Test
     void supplierCannotAddSiteToAnotherSupplier() throws Exception {
-        var own = create("Mine Ltd");
-        var other = create("Theirs Ltd");
+        var own = createSupplier("Mine Ltd");
+        var other = createSupplier("Theirs Ltd");
         int before = jdbc.sql("SELECT count(*) FROM site").query(Integer.class).single();
 
         mvc.perform(post("/api/suppliers/{id}/sites", other).with(token("supplier", own))
@@ -158,7 +115,7 @@ class SupplierApiIT {
 
     @Test
     void ownerManagesSitesAndProfile() throws Exception {
-        var id = create("Sites Ltd");
+        var id = createSupplier("Sites Ltd");
         var owner = token("supplier", id);
 
         var created = mvc.perform(post("/api/suppliers/{id}/sites", id).with(owner)
@@ -189,7 +146,7 @@ class SupplierApiIT {
 
     @Test
     void outOfRangeLatitudeIs400() throws Exception {
-        var id = create("Range Ltd");
+        var id = createSupplier("Range Ltd");
         mvc.perform(post("/api/suppliers/{id}/sites", id).with(OFFICER).contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"name":"X","kind":"FARM","latitude":91,"longitude":0}"""))
@@ -204,7 +161,7 @@ class SupplierApiIT {
 
     @Test
     void listFiltersByNameAndStatus() throws Exception {
-        create("Zebra Textiles");
+        createSupplier("Zebra Textiles");
         mvc.perform(get("/api/suppliers").param("q", "zEBRA").param("status", "PENDING").with(token("auditor", null)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].name").value("Zebra Textiles"))
@@ -214,7 +171,7 @@ class SupplierApiIT {
 
     @Test
     void auditorCanListButNotApprove() throws Exception {
-        var id = create("Audit Target");
+        var id = createSupplier("Audit Target");
         var auditor = token("auditor", null);
 
         mvc.perform(get("/api/suppliers").with(auditor)).andExpect(status().isOk());
@@ -229,7 +186,7 @@ class SupplierApiIT {
     }
 
     private String createIn(String name, String command) throws Exception {
-        var id = create(name);
+        var id = createSupplier(name);
         if (command.equals("approve") || command.equals("ban")) {
             mvc.perform(post("/api/suppliers/{id}/approve", id).with(OFFICER)).andExpect(status().isOk());
         }

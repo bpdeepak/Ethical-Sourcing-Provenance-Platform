@@ -1,10 +1,10 @@
 # Architecture overview
 
-Two views: what runs today (phase 3a of 8), and the target design from the
+Two views: what runs today (phase 3b of 8), and the target design from the
 [design spec](../superpowers/specs/2026-12-12-provenance-platform-rebuild-design.md). Do not read
 the second as a description of the current code.
 
-## Phase 3a: what runs today
+## Phase 3b: what runs today
 
 ```mermaid
 flowchart LR
@@ -28,6 +28,7 @@ flowchart LR
     sup["supplier<br/>suppliers, sites, certificates,<br/>trust score, eligibility"]
     prov["provenance<br/>assets, lineage, hash-chained ledger"]
     comp["compliance<br/>rules, alerts, audits"]
+    notif["notification<br/>inbox, live stream,<br/>email, action log"]
     kc["Keycloak 26.8<br/>realm esp, own embedded DB"]
     redis[("Redis<br/>rate-limit buckets")]
     pg[("PostgreSQL 18<br/>database: supplier")]
@@ -35,6 +36,7 @@ flowchart LR
     gw -- "/api/suppliers/**" --> sup
     gw -- "/api/provenance/**" --> prov
     gw -- "/api/compliance/**" --> comp
+    gw -- "/api/notifications/**,<br/>/api/actions/**" --> notif
     prov -- "eligibility check (client credentials)" --> sup
     prov --> pgp[("PostgreSQL 18<br/>database: provenance")]
     prov -- "provenance.events.v1<br/>(transactional outbox)" --> kafka
@@ -49,20 +51,26 @@ flowchart LR
     kafka -- "supplier.events.v1,<br/>provenance.events.v1" --> comp
     kafka -- "compliance.events.v1" --> sup
     comp -. "fetch signing keys, list auditors" .-> kc
+    sup -- "actions.events.v1" --> kafka
+    comp -- "actions.events.v1" --> kafka
+    kafka -- "supplier.events.v1,<br/>compliance.events.v1,<br/>actions.events.v1" --> notif
+    notif --> pgn[("PostgreSQL 18<br/>database: notification")]
+    notif -- "SMTP" --> mailpit["Mailpit"]
+    notif -. "fetch signing keys, look up recipients" .-> kc
 
     kafka[("Kafka")]
 
     subgraph idle["Running, not used by any service yet"]
         direction TB
         minio[("MinIO")]
-        mailpit["Mailpit"]
-        pg5[("3 other databases<br/>(empty, same Postgres)")]
+        pg5[("2 other databases<br/>(empty, same Postgres)")]
     end
 
     lgtm["Grafana LGTM<br/>Compose: make up-full only<br/>kind: always on"]
     gw -. "OTel traces (when enabled)" .-> lgtm
     sup -. "OTel traces (when enabled)" .-> lgtm
     comp -. "OTel traces (when enabled)" .-> lgtm
+    notif -. "OTel traces (when enabled)" .-> lgtm
 ```
 
 How a request flows:
@@ -72,8 +80,8 @@ How a request flows:
 2. The request reaches the gateway directly on Compose, or through Envoy Gateway on kind
    (Gateway API `HTTPRoute`, [ADR 0009](../adr/0009-gateway-api-envoy-gateway.md)).
 3. The gateway validates the JWT (signature, issuer, audience `esp-api`), applies rate limits
-   kept in Redis, and proxies `/api/suppliers/**` to supplier, `/api/provenance/**` to provenance and
-   `/api/compliance/**` to compliance.
+   kept in Redis, and proxies `/api/suppliers/**` to supplier, `/api/provenance/**` to provenance,
+   `/api/compliance/**` to compliance, and `/api/notifications/**` and `/api/actions/**` to notification.
 4. The supplier service validates the token again, so it is safe if called without the gateway,
    and maps roles and the `supplier_id` claim to a `CurrentUser`.
 5. Errors, including 401 and 403, are RFC 9457 `application/problem+json`.
@@ -82,6 +90,19 @@ How services react to each other: compliance consumes supplier and provenance ev
 ([ADR 0023](../adr/0023-compliance-rule-catalogue.md)) and publishes violations, alerts and audit results.
 Supplier consumes those and adjusts the trust score. Both retry through their own topics and end in a
 dead-letter topic ([ADR 0024](../adr/0024-consuming-events.md)).
+
+## Notifications and the action log
+
+Modules (checked by `ModularityTest`): `inbox` (event mapping, rows, read state, preferences), `stream` (SSE),
+`email` (queue and worker), `directory` (Keycloak users), `actions` (action log).
+
+- `notification` turns compliance and supplier events into one row per audience, then tells open streams through
+  Postgres `LISTEN/NOTIFY` and queues an email
+  ([ADR 0027](../adr/0027-notification-audiences-and-inbox.md),
+  [ADR 0028](../adr/0028-live-updates-over-sse.md)).
+- Supplier and compliance publish every `@Audited` decision to `actions.events.v1` through their outbox, and
+  `notification` keeps it in an append-only log ([ADR 0029](../adr/0029-audited-action-log.md)).
+- The notification database is `notification` (Flyway `V1` and `V2`).
 
 ## Supplier service and the event flow
 
@@ -146,13 +167,14 @@ sequenceDiagram
 
 Notes on the picture:
 
-- Only `gateway`, `supplier`, `provenance` and `compliance` are application services. They read their settings from env
+- Only `gateway`, `supplier`, `provenance`, `compliance` and `notification` are application services. They read their settings from env
   files in `deploy/config/` ([ADR 0004](../adr/0004-one-config-source-for-compose-and-kubernetes.md)).
 - The supplier service owns its database through Flyway (`V1` to `V4`): suppliers and sites, the Modulith and
   Namastack outbox tables, certificates, and the trust score history.
 - All six service databases are created on one Postgres instance
-  ([ADR 0005](../adr/0005-database-per-service-on-shared-instance.md)). `supplier`, `provenance` and
-  `compliance` are connected to a service. All three publish to Kafka; supplier and compliance also consume.
+  ([ADR 0005](../adr/0005-database-per-service-on-shared-instance.md)). `supplier`, `provenance`,
+  `compliance` and `notification` are connected to a service. The first three publish to Kafka; supplier,
+  compliance and notification consume.
 - Keycloak runs in `start-dev` mode with its own embedded database, not the Postgres above.
 - Compose and kind differ in places: Compose runs Kafka 4.4.0 and plain containers; kind runs
   Kafka 4.3.2 through Strimzi and Postgres through CloudNativePG
@@ -165,7 +187,7 @@ Notes on the picture:
 
 This is the design spec's architecture, simplified: it omits some edges (every service validates tokens
 against Keycloak and reads its own database). Everything below except Keycloak, the gateway, the supplier
-provenance and compliance services (phase 2a, 2b, 3a) and the infrastructure that already runs (Postgres, Redis, Kafka, MinIO, Mailpit,
+provenance, compliance and notification services (phase 2a, 2b, 3a, 3b) and the infrastructure that already runs (Postgres, Redis, Kafka, MinIO, Mailpit,
 Grafana LGTM) is future work.
 
 ```mermaid

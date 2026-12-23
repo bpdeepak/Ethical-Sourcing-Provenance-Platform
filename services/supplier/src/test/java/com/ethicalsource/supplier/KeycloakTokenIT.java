@@ -42,7 +42,8 @@ class KeycloakTokenIT {
 
     static final KeycloakContainer KEYCLOAK = new KeycloakContainer("quay.io/keycloak/keycloak:26.8.2")
             .withCopyFileToContainer(MountableFile.forHostPath("../../deploy/keycloak/realm-esp.json"),
-                    "/opt/keycloak/data/import/realm-esp.json");
+                    "/opt/keycloak/data/import/realm-esp.json")
+            .withEnv("NOTIFICATION_CLIENT_SECRET", "test-secret");
 
     static {
         POSTGRES.start();

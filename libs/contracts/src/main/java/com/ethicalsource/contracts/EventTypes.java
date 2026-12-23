@@ -18,5 +18,7 @@ public final class EventTypes {
     public static final String RULE_VIOLATED = "compliance.RuleViolated";
     public static final String ALERT_RAISED = "compliance.AlertRaised";
 
+    public static final String ACTION_RECORDED = "actions.ActionRecorded";
+
     private EventTypes() {}
 }

@@ -176,10 +176,33 @@
           }
         }
       ]
+    },
+    {
+      "clientId": "esp-notification",
+      "name": "Notification service",
+      "description": "Machine-to-machine: client credentials for reading notification recipients from the Keycloak Admin API.",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${NOTIFICATION_CLIENT_SECRET}",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "serviceAccountsEnabled": true,
+      "defaultClientScopes": [
+        "kc-admin-api",
+        "basic",
+        "profile",
+        "email",
+        "roles",
+        "web-origins",
+        "acr"
+      ]
     }
   ],
   "users": [
     {
+      "id": "a2000000-0000-4000-8000-000000000002",
       "username": "officer@demo.esp",
       "email": "officer@demo.esp",
       "emailVerified": true,
@@ -199,6 +222,7 @@
       "requiredActions": []
     },
     {
+      "id": "a2000000-0000-4000-8000-000000000003",
       "username": "supplier.cotton@demo.esp",
       "email": "supplier.cotton@demo.esp",
       "emailVerified": true,
@@ -266,6 +290,19 @@
       }
     },
     {
+      "username": "service-account-esp-notification",
+      "enabled": true,
+      "serviceAccountClientId": "esp-notification",
+      "clientRoles": {
+        "realm-management": [
+          "view-realm",
+          "view-users",
+          "query-users"
+        ]
+      }
+    },
+    {
+      "id": "a2000000-0000-4000-8000-000000000004",
       "username": "supplier.spinning@demo.esp",
       "email": "supplier.spinning@demo.esp",
       "emailVerified": true,
@@ -290,6 +327,7 @@
       }
     },
     {
+      "id": "a2000000-0000-4000-8000-000000000005",
       "username": "supplier.weaving@demo.esp",
       "email": "supplier.weaving@demo.esp",
       "emailVerified": true,
@@ -314,6 +352,7 @@
       }
     },
     {
+      "id": "a2000000-0000-4000-8000-000000000006",
       "username": "supplier.garment@demo.esp",
       "email": "supplier.garment@demo.esp",
       "emailVerified": true,

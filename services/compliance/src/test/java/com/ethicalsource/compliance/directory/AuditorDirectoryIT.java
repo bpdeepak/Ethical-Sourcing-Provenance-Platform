@@ -13,6 +13,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.ethicalsource.compliance.ComplianceIT;
 import com.ethicalsource.platform.web.PlatformException;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.IntStream;
@@ -32,6 +37,8 @@ class AuditorDirectoryIT extends ComplianceIT {
 
     @Autowired AuditorDirectory directory;
     @Autowired KeycloakAdminEndpoint endpoint;
+    @Autowired KeycloakAdminClient client;
+    @Autowired KeycloakProperties props;
     @Value("${esp.keycloak.admin-url}") String keycloakUrl;
 
     private String realUrl;
@@ -132,6 +139,46 @@ class AuditorDirectoryIT extends ComplianceIT {
         endpoint.use("http://localhost:1");
 
         assertThat(directory.list()).isNotEmpty();
+    }
+
+    @Test
+    void anOutageServesTheLastListForAnHourButNeverGuessesUnknownIds() {
+        var clock = new TickingClock();
+        var cached = new AuditorDirectory(client, props, clock);
+        var loaded = cached.list();
+        WIREMOCK.stubFor(com.github.tomakehurst.wiremock.client.WireMock.get(urlPathEqualTo("/admin/realms/esp/roles/auditor/users"))
+                .willReturn(aResponse().withStatus(500)));
+        endpoint.use(WIREMOCK.baseUrl());
+
+        clock.advance(Duration.ofMinutes(59));
+        assertThat(cached.list()).isEqualTo(loaded);
+        assertThatThrownBy(() -> cached.require("no-such-user")).isInstanceOf(DirectoryUnavailableException.class);
+
+        clock.advance(Duration.ofMinutes(1));
+        assertThatThrownBy(cached::list).isInstanceOf(DirectoryUnavailableException.class);
+    }
+
+    private static final class TickingClock extends Clock {
+        private Instant now = Instant.now();
+
+        void advance(Duration by) {
+            now = now.plus(by);
+        }
+
+        @Override
+        public Instant instant() {
+            return now;
+        }
+
+        @Override
+        public ZoneId getZone() {
+            return ZoneOffset.UTC;
+        }
+
+        @Override
+        public Clock withZone(ZoneId zone) {
+            return this;
+        }
     }
 
     // Looks the id up with the master admin, since the app's own client may only list auditors.

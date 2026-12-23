@@ -12,7 +12,7 @@ import org.springframework.security.oauth2.core.OAuth2AuthorizationException;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClientException;
 
-/** Users holding the realm role `auditor`, read from Keycloak and cached for five minutes. */
+/** Users holding the realm role `auditor`, cached for five minutes and served stale for an hour if Keycloak fails. */
 @Service
 public class AuditorDirectory {
 
@@ -20,6 +20,7 @@ public class AuditorDirectory {
     private static final String ROLE = "auditor";
     private static final int PAGE_SIZE = 100;
     private static final Duration TTL = Duration.ofMinutes(5);
+    private static final Duration MAX_STALE = Duration.ofHours(1);
 
     private record Snapshot(List<Auditor> auditors, Instant loadedAt) {}
 
@@ -36,10 +37,18 @@ public class AuditorDirectory {
 
     public List<Auditor> list() {
         var current = snapshot;
-        if (current != null && current.loadedAt().plus(TTL).isAfter(clock.instant())) {
+        if (current != null && youngerThan(current, TTL)) {
             return current.auditors();
         }
-        return refresh();
+        try {
+            return refresh();
+        } catch (DirectoryUnavailableException e) {
+            if (current == null || !youngerThan(current, MAX_STALE)) {
+                throw e;
+            }
+            log.warn("Serving the auditor list loaded at {}", current.loadedAt());
+            return current.auditors();
+        }
     }
 
     /** Returns the auditor, refreshing once on a miss so a just-created auditor is not rejected. */
@@ -49,6 +58,10 @@ public class AuditorDirectory {
 
     void invalidate() {
         snapshot = null;
+    }
+
+    private boolean youngerThan(Snapshot loaded, Duration age) {
+        return loaded.loadedAt().plus(age).isAfter(clock.instant());
     }
 
     private static Optional<Auditor> find(List<Auditor> auditors, String userId) {

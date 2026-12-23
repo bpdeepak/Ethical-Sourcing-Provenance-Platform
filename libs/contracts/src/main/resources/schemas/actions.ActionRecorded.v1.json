@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ActionRecorded v1 payload",
+  "type": "object",
+  "required": ["actorId", "actorRoles", "actorSupplierId", "action", "subjectType", "subjectId"],
+  "additionalProperties": false,
+  "properties": {
+    "actorId": { "type": "string", "minLength": 1 },
+    "actorRoles": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+    "actorSupplierId": { "type": ["string", "null"] },
+    "action": { "type": "string", "pattern": "^[a-z]+(\\.[a-z-]+)+$" },
+    "subjectType": { "type": "string", "minLength": 1 },
+    "subjectId": { "type": "string", "minLength": 1 }
+  }
+}

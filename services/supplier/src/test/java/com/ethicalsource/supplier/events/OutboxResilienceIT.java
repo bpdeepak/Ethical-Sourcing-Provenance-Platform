@@ -50,7 +50,7 @@ class OutboxResilienceIT extends KafkaOutboxITSupport {
                     assertThat(maxFailureCount(id)).isGreaterThan(3));
             var rows = jdbc.sql("SELECT status, completed_at FROM outbox_record WHERE record_key = :id")
                     .param("id", id).query().listOfRows();
-            assertThat(rows).hasSize(2).allSatisfy(row -> {
+            assertThat(rows).hasSize(4).allSatisfy(row -> {
                 assertThat(row.get("status")).isNotEqualTo("FAILED");
                 assertThat(row.get("completed_at")).isNull();
             });
@@ -64,7 +64,7 @@ class OutboxResilienceIT extends KafkaOutboxITSupport {
                 .containsExactly("supplier.SupplierRegistered", "supplier.SupplierApproved");
         Awaitility.await().atMost(Duration.ofSeconds(30)).untilAsserted(() ->
                 assertThat(jdbc.sql("SELECT count(*) FROM outbox_record WHERE record_key = :id AND completed_at IS NOT NULL")
-                        .param("id", id).query(Long.class).single()).isEqualTo(2L));
+                        .param("id", id).query(Long.class).single()).isEqualTo(4L));
     }
 
     private int maxFailureCount(String id) {

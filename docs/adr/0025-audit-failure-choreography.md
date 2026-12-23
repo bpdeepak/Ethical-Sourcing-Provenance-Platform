@@ -15,7 +15,7 @@ Each service reacts to events; there is no orchestrator.
 ```
 auditor closes audit FAILED --AuditClosed--> supplier: trust drops; below 40 an APPROVED supplier is banned
 supplier --TrustScoreChanged, SupplierBanned--> compliance: TRUST_SCORE_BELOW, SUPPLIER_BANNED
-compliance --RuleViolated (affectsTrust=false), AlertRaised-->  (notification service, later)
+compliance --RuleViolated (affectsTrust=false), AlertRaised-->  (notification service, ADR 0027)
 ```
 
 - **No compensation:** every step is a fact, not a reservation. A closed audit stays closed even if a later
