@@ -9,7 +9,8 @@ import { emitLiveEvent } from "./useLiveEvent";
 function touchedBy({ kind, subjectId }: NotificationResponse): QueryKey[] {
   switch (kind) {
     case "ALERT_RAISED":
-      return [["alerts"]];
+      // An alert usually follows a trust or ban change.
+      return [["alerts"], ["supplier"], ["suppliers"]];
     case "AUDIT_ASSIGNED":
     case "AUDIT_SCHEDULED":
     case "AUDIT_CLOSED":
@@ -22,7 +23,15 @@ function touchedBy({ kind, subjectId }: NotificationResponse): QueryKey[] {
 }
 
 // A sync follows a reconnect, so events for any of these may have been missed.
-const MISSABLE: QueryKey[] = [["alerts"], ["alert"], ["audits"], ["audit"], ["me"]];
+const MISSABLE: QueryKey[] = [
+  ["alerts"],
+  ["alert"],
+  ["audits"],
+  ["audit"],
+  ["me"],
+  ["supplier"],
+  ["suppliers"],
+];
 
 /** Marks cached queries as stale when something happens; it never writes event data to them. */
 export function LiveUpdates() {

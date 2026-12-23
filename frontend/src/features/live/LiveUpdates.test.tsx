@@ -22,6 +22,8 @@ const keys = [
   ["audit", "x-1"],
   ["audit", "x-2"],
   ["me"],
+  ["supplier", "SUP-002"],
+  ["suppliers", { page: 0 }],
 ];
 
 let locks: ReturnType<typeof installFakeLocks>;
@@ -77,7 +79,11 @@ describe("LiveUpdates", () => {
   });
 
   it.each([
-    ["ALERT_RAISED", "ALERT", ["alerts:[object Object]"]],
+    [
+      "ALERT_RAISED",
+      "ALERT",
+      ["alerts:[object Object]", "supplier:SUP-002", "suppliers:[object Object]"],
+    ],
     ["AUDIT_ASSIGNED", "AUDIT", ["audits:[object Object]", "audit:x-1"]],
     ["AUDIT_SCHEDULED", "AUDIT", ["audits:[object Object]", "audit:x-1"]],
     ["AUDIT_CLOSED", "AUDIT", ["audits:[object Object]", "audit:x-1"]],
