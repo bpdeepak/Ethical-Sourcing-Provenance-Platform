@@ -35,9 +35,11 @@ class SupplierEventsKafkaIT extends SupplierOutboxIT {
         String id = createSupplier("Keyed Textiles");
         approve(id);
 
-        var keys = jdbc.sql("SELECT record_key FROM outbox_record WHERE record_key = :id")
+        var types = jdbc.sql("SELECT record_type FROM outbox_record WHERE record_key = :id")
                 .param("id", id).query(String.class).list();
 
-        assertThat(keys).hasSize(4).containsOnly(id);
+        assertThat(types).map(type -> type.substring(type.lastIndexOf('.') + 1))
+                .containsExactlyInAnyOrder("SupplierRegistered", "SupplierApproved", "ActionRecorded",
+                        "ActionRecorded");
     }
 }

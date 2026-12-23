@@ -149,6 +149,10 @@ public abstract class NotificationIT {
         return jwt().jwt(j -> j.subject(sub).claim("realm_access", Map.of("roles", List.of("officer", "auditor"))));
     }
 
+    protected static RequestPostProcessor service() {
+        return token("service", "service-account", null);
+    }
+
     protected static RequestPostProcessor supplier(String supplierId) {
         return token("supplier", "user-1", supplierId);
     }
