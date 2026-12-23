@@ -3,6 +3,7 @@ package com.ethicalsource.supplier.trust;
 import com.ethicalsource.contracts.EventTypes;
 import com.ethicalsource.platform.events.EnvelopeParser;
 import com.ethicalsource.platform.events.IncomingEvent;
+import com.ethicalsource.platform.events.PoisonEventException;
 import com.ethicalsource.platform.events.RetryTopicsFactory;
 import com.ethicalsource.supplier.supplier.TrustInput.AuditClosedInput;
 import com.ethicalsource.supplier.supplier.TrustInput.RuleViolatedInput;
@@ -41,6 +42,9 @@ class ComplianceEventsListener {
     @KafkaListener(topics = TOPIC, groupId = GROUP)
     // The app's Kafka consumer defaults deliver values as bytes
     void on(ConsumerRecord<String, byte[]> record) {
+        if (record.value() == null) {
+            throw new PoisonEventException("Record " + record.topic() + "@" + record.offset() + " has no value");
+        }
         IncomingEvent event = EnvelopeParser.parse(new String(record.value(), StandardCharsets.UTF_8));
         JsonNode payload = event.payload();
         switch (event.type()) {
