@@ -457,6 +457,13 @@
           }
         }, {
           "in" : "query",
+          "name" : "madeBy",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
           "name" : "page",
           "required" : false,
           "schema" : {

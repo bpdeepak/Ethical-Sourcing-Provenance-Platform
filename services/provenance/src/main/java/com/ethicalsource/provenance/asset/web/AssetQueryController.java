@@ -38,9 +38,9 @@ class AssetQueryController {
     @GetMapping("/api/provenance/assets")
     AssetPage list(CurrentUser user, @RequestParam(required = false) String holder,
             @RequestParam(required = false) String status, @RequestParam(required = false) String material,
-            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(required = false) String madeBy, @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "" + AssetQueries.DEFAULT_PAGE_SIZE) int size) {
-        return queries.list(user, holder, status, material, page, size);
+        return queries.list(user, holder, status, material, madeBy, page, size);
     }
 
     @GetMapping("/api/provenance/assets/{id}")

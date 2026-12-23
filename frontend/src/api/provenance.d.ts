@@ -303,6 +303,7 @@ export interface operations {
                 holder?: string;
                 status?: string;
                 material?: string;
+                madeBy?: string;
                 page?: number;
                 size?: number;
             };
