@@ -6,6 +6,7 @@ import {
   CircleCheck,
   CircleDot,
   CircleMinus,
+  CircleOff,
   CirclePlay,
   CircleSlash,
   CircleX,
@@ -41,6 +42,8 @@ const known: Record<string, { word: string; Icon: LucideIcon; tone: string }> = 
   CLOSED: { word: "Closed", Icon: Lock, tone: "text-text-2" },
   CANCELLED: { word: "Cancelled", Icon: CircleSlash, tone: "text-text-2" },
   PASSED: { word: "Passed", Icon: BadgeCheck, tone: "text-positive" },
+  ENABLED: { word: "Enabled", Icon: CircleCheck, tone: "text-positive" },
+  DISABLED: { word: "Disabled", Icon: CircleOff, tone: "text-text-2" },
   FAILED: { word: "Failed", Icon: CircleX, tone: "text-negative" },
 };
 

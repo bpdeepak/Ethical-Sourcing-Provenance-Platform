@@ -18,6 +18,7 @@ import { Route as AppAlertsAlertIdRouteImport } from './routes/_app/alerts/$aler
 import { Route as AppAssetsIndexRouteImport } from './routes/_app/assets/index'
 import { Route as AppAssetsAssetIdRouteImport } from './routes/_app/assets/$assetId'
 import { Route as AppNotificationsIndexRouteImport } from './routes/_app/notifications/index'
+import { Route as AppRulesIndexRouteImport } from './routes/_app/rules/index'
 import { Route as AppSuppliersIndexRouteImport } from './routes/_app/suppliers/index'
 import { Route as AppSuppliersSupplierIdRouteImport } from './routes/_app/suppliers/$supplierId'
 import { Route as AppMyAssetsIndexRouteImport } from './routes/_app/my/assets/index'
@@ -70,6 +71,11 @@ const AppNotificationsIndexRoute = AppNotificationsIndexRouteImport.update({
   path: '/notifications/',
   getParentRoute: () => AppRoute,
 } as any)
+const AppRulesIndexRoute = AppRulesIndexRouteImport.update({
+  id: '/rules/',
+  path: '/rules/',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppSuppliersIndexRoute = AppSuppliersIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -116,6 +122,7 @@ export interface FileRoutesByFullPath {
   '/alerts/': typeof AppAlertsIndexRoute
   '/assets/': typeof AppAssetsIndexRoute
   '/notifications/': typeof AppNotificationsIndexRoute
+  '/rules/': typeof AppRulesIndexRoute
   '/suppliers/': typeof AppSuppliersIndexRoute
   '/my/assets/': typeof AppMyAssetsIndexRoute
   '/my/certificates/': typeof AppMyCertificatesIndexRoute
@@ -131,6 +138,7 @@ export interface FileRoutesByTo {
   '/alerts': typeof AppAlertsIndexRoute
   '/assets': typeof AppAssetsIndexRoute
   '/notifications': typeof AppNotificationsIndexRoute
+  '/rules': typeof AppRulesIndexRoute
   '/suppliers': typeof AppSuppliersIndexRoute
   '/my/assets': typeof AppMyAssetsIndexRoute
   '/my/certificates': typeof AppMyCertificatesIndexRoute
@@ -150,6 +158,7 @@ export interface FileRoutesById {
   '/_app/alerts/': typeof AppAlertsIndexRoute
   '/_app/assets/': typeof AppAssetsIndexRoute
   '/_app/notifications/': typeof AppNotificationsIndexRoute
+  '/_app/rules/': typeof AppRulesIndexRoute
   '/_app/suppliers/': typeof AppSuppliersIndexRoute
   '/_app/my/assets/': typeof AppMyAssetsIndexRoute
   '/_app/my/certificates/': typeof AppMyCertificatesIndexRoute
@@ -169,6 +178,7 @@ export interface FileRouteTypes {
     | '/alerts/'
     | '/assets/'
     | '/notifications/'
+    | '/rules/'
     | '/suppliers/'
     | '/my/assets/'
     | '/my/certificates/'
@@ -184,6 +194,7 @@ export interface FileRouteTypes {
     | '/alerts'
     | '/assets'
     | '/notifications'
+    | '/rules'
     | '/suppliers'
     | '/my/assets'
     | '/my/certificates'
@@ -202,6 +213,7 @@ export interface FileRouteTypes {
     | '/_app/alerts/'
     | '/_app/assets/'
     | '/_app/notifications/'
+    | '/_app/rules/'
     | '/_app/suppliers/'
     | '/_app/my/assets/'
     | '/_app/my/certificates/'
@@ -278,6 +290,13 @@ declare module '@tanstack/react-router' {
       path: '/notifications'
       fullPath: '/notifications/'
       preLoaderRoute: typeof AppNotificationsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/rules/': {
+      id: '/_app/rules/'
+      path: '/rules'
+      fullPath: '/rules/'
+      preLoaderRoute: typeof AppRulesIndexRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/suppliers/': {
@@ -365,6 +384,7 @@ interface AppRouteChildren {
   AppAssetsAssetIdRoute: typeof AppAssetsAssetIdRoute
   AppAssetsIndexRoute: typeof AppAssetsIndexRoute
   AppNotificationsIndexRoute: typeof AppNotificationsIndexRoute
+  AppRulesIndexRoute: typeof AppRulesIndexRoute
   AppMyAssetsIndexRoute: typeof AppMyAssetsIndexRoute
   AppMyCertificatesIndexRoute: typeof AppMyCertificatesIndexRoute
   AppMyHarvestIndexRoute: typeof AppMyHarvestIndexRoute
@@ -378,6 +398,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppAssetsAssetIdRoute: AppAssetsAssetIdRoute,
   AppAssetsIndexRoute: AppAssetsIndexRoute,
   AppNotificationsIndexRoute: AppNotificationsIndexRoute,
+  AppRulesIndexRoute: AppRulesIndexRoute,
   AppMyAssetsIndexRoute: AppMyAssetsIndexRoute,
   AppMyCertificatesIndexRoute: AppMyCertificatesIndexRoute,
   AppMyHarvestIndexRoute: AppMyHarvestIndexRoute,

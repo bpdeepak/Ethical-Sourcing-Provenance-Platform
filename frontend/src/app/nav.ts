@@ -3,6 +3,7 @@ import {
   FileCheck,
   GitMerge,
   Package,
+  SlidersHorizontal,
   Sprout,
   TriangleAlert,
   UserRound,
@@ -16,6 +17,7 @@ export type NavItem = {
     | "/suppliers"
     | "/assets"
     | "/alerts"
+    | "/rules"
     | "/my/assets"
     | "/my/harvest"
     | "/my/transform"
@@ -37,6 +39,7 @@ export const NAV: NavGroup[] = [
     items: [
       { label: "Assets", to: "/assets", Icon: Package },
       { label: "Alerts", to: "/alerts", Icon: TriangleAlert },
+      { label: "Rules", to: "/rules", Icon: SlidersHorizontal },
     ],
   },
   {
