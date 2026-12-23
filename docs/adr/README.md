@@ -33,3 +33,5 @@ One file per significant decision, using [the template](0000-template.md). All a
 | [0027](0027-notification-audiences-and-inbox.md) | Notifications go to audiences, and email is a queue in Postgres |
 | [0028](0028-live-updates-over-sse.md) | Live updates over Server-Sent Events, with the inbox as the truth |
 | [0029](0029-audited-action-log.md) | An append-only action log, written through the outbox |
+| [0030](0030-one-live-stream-per-browser.md) | One live stream per browser, shared between tabs |
+| [0031](0031-names-resolved-on-read.md) | Names in the action log are resolved when it is read |

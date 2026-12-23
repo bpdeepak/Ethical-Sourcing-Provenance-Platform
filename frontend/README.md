@@ -18,7 +18,9 @@ components, `oidc-client-ts` for sign-in. npm only.
 ## Structure
 
 - `src/routes/`: file-based routes; `routeTree.gen.ts` is generated.
-- `src/features/`: screens by area (assets, suppliers, record, ledger, trace, directory, me).
+- `src/features/`: screens by area (actions, alerts, assets, audits, directory, ledger, me, notifications, record,
+  rules, suppliers, trace). `live/` holds the stream that tabs share
+  ([ADR 0030](../docs/adr/0030-one-live-stream-per-browser.md)).
 - `src/auth/`: OIDC settings, provider, role guards. Tokens stay in memory ([ADR 0020](../docs/adr/0020-browser-auth-pkce-in-memory.md)).
 - `src/api/`: typed client, problem-detail parsing, generated types.
 - `src/ui/`, `src/components/ui/`: shared display parts and shadcn components.
@@ -35,11 +37,14 @@ key is a startup error, not a silent default.
 
 ## API types
 
-`openapi/supplier.json` and `openapi/provenance.json` are written by backend tests; do not edit them by hand.
+`openapi/*.json` (supplier, provenance, compliance, notification) are written by backend tests; do not edit them by
+hand.
 After a backend API change:
 
 ```bash
-./gradlew :services:supplier:test --tests '*SupplierApiIT' :services:provenance:test --tests '*OpenApiSnapshotIT' -Desp.openapi.update=true
+./gradlew :services:supplier:test --tests '*SupplierApiIT' :services:provenance:test --tests '*OpenApiSnapshotIT' \
+  :services:compliance:test --tests '*OpenApiSnapshotIT' :services:notification:test --tests '*OpenApiSnapshotIT' \
+  -Desp.openapi.update=true
 cd frontend && npm run gen:api
 ```
 
@@ -52,8 +57,8 @@ Commit both. CI runs `gen:api` and fails if `src/api` differs from what is commi
 - **End to end:** `BASE_URL=http://localhost:8090 npm run e2e` against Compose after `make up` and `make seed`
   (`BASE_URL` defaults to that). The demo slice runs once, the accessibility pass (axe) runs in the light and dark
   projects, one worker at a time because they share a ledger.
-- **README screenshots:** `SAVE_SCREENSHOTS=1 npm run e2e` rewrites `docs/assets/2c-asset-light.png` and
-  `-dark.png`.
+- **README screenshots:** `SAVE_SCREENSHOTS=1 npm run e2e` rewrites the light and dark
+  `docs/assets/2c-asset-*.png` and `3c-alert-*.png`.
 
 ## Theming
 

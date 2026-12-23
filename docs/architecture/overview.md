@@ -1,10 +1,10 @@
 # Architecture overview
 
-Two views: what runs today (phase 3b of 8), and the target design from the
+Two views: what runs today (phase 3c of 8), and the target design from the
 [design spec](../superpowers/specs/2026-12-12-provenance-platform-rebuild-design.md). Do not read
 the second as a description of the current code.
 
-## Phase 3b: what runs today
+## Phase 3c: what runs today
 
 ```mermaid
 flowchart LR
@@ -75,8 +75,8 @@ flowchart LR
 
 How a request flows:
 
-1. The client asks Keycloak for a token (the demo logins use the `esp-dev` password grant; the
-   planned SPA client `esp-spa` uses authorization code with PKCE).
+1. The client asks Keycloak for a token (the app's client `esp-spa` uses authorization code with PKCE;
+   scripts use the `esp-dev` password grant).
 2. The request reaches the gateway directly on Compose, or through Envoy Gateway on kind
    (Gateway API `HTTPRoute`, [ADR 0009](../adr/0009-gateway-api-envoy-gateway.md)).
 3. The gateway validates the JWT (signature, issuer, audience `esp-api`), applies rate limits
@@ -103,6 +103,10 @@ Modules (checked by `ModularityTest`): `inbox` (event mapping, rows, read state,
 - Supplier and compliance publish every `@Audited` decision to `actions.events.v1` through their outbox, and
   `notification` keeps it in an append-only log ([ADR 0029](../adr/0029-audited-action-log.md)).
 - The notification database is `notification` (Flyway `V1` and `V2`).
+- In the browser, one tab holds the stream and passes its events to the others; an event only marks cached queries
+  as stale ([ADR 0030](../adr/0030-one-live-stream-per-browser.md)).
+- The action log gets actors' names from Keycloak when it is read
+  ([ADR 0031](../adr/0031-names-resolved-on-read.md)).
 
 ## Supplier service and the event flow
 
@@ -247,6 +251,6 @@ Key ideas in the target, each to be covered by an ADR when it is built:
 - **LLM output is untrusted:** forced to a JSON schema, validated in code, and never changes a
   score without human confirmation.
 
-Phases: 1 foundation (this), 2 supplier and provenance core, 3 compliance and notifications,
+Phases: 1 foundation, 2 supplier and provenance core, 3 compliance and notifications,
 4 frontend platform, 5 ML, 6 AI, 7 hardening, 8 production polish and public demo. See section 10
 of the design spec.

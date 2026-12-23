@@ -8,7 +8,7 @@ It runs on Docker Compose for quick local use and on a kind (Kubernetes) cluster
 production-like showcase. The full design is in
 [the design spec](docs/superpowers/specs/2026-12-12-provenance-platform-rebuild-design.md).
 
-## Status: phase 3b of 8 (supplier domain, provenance ledger, lineage, screens, compliance and notifications)
+## Status: phase 3c of 8 (supplier domain, provenance ledger, lineage, compliance, notifications and their screens)
 
 Most of the domain is not built yet. This is what exists today:
 
@@ -24,18 +24,19 @@ Most of the domain is not built yet. This is what exists today:
   lineage back or forward, `verify` re-checks the hashes. Every write first asks the supplier service
   whether the supplier is eligible, and fails closed (503) if it cannot be reached. Events go to
   `provenance.events.v1` through the outbox.
-- A compliance service (`/api/compliance`, APIs only, no screens yet): a rule catalogue, alerts, audits with
+- A compliance service (`/api/compliance`): a rule catalogue, alerts, audits with
   findings, and an auditor list read from Keycloak. It consumes supplier and provenance events and publishes
   to `compliance.events.v1`; supplier consumes that and moves the trust score. See
   [The audit-failure chain](#the-audit-failure-chain).
-- A notification service (APIs only): an inbox, a live stream, email through Mailpit, and an append-only log of
+- A notification service: an inbox, a live stream, email through Mailpit, and an append-only log of
   officer, auditor and supplier decisions. See [Notifications and the action log](#notifications-and-the-action-log).
 - Two ways to run it: Docker Compose, and a kind cluster with Helm, Envoy Gateway (Gateway API),
   Strimzi and CloudNativePG. Tilt gives a fast inner loop on kind.
-- A React app (`frontend/`) with role-based screens: officers manage suppliers, certificates and assets and
-  check chains; suppliers keep their profile, record harvests and transformations, ship and receive; auditors
-  read suppliers. See [Screens](#screens).
-- Twenty-nine ADRs ([index](docs/adr/README.md)) and GitHub Actions workflows for build, tests,
+- A React app (`frontend/`) with role-based screens: officers manage suppliers, certificates and assets, check
+  chains, work alerts, set rules, schedule audits and read the action log; suppliers keep their profile, record
+  harvests and transformations, ship, receive and follow their audits; auditors run audits. All three get
+  notifications live. See [Screens](#screens).
+- Thirty-one ADRs ([index](docs/adr/README.md)) and GitHub Actions workflows for build, tests,
   a Compose smoke test, chart checks and a kind smoke test.
 
 Not used yet: MinIO runs, and so do two of the six service databases, but no service talks to them.
@@ -60,6 +61,25 @@ supplier --TrustScoreChanged, SupplierBanned--> compliance: rules run
 compliance --RuleViolated, AlertRaised--> officer (GET /api/compliance/alerts)
 ```
 
+### In the app
+
+Run `make up` and `make seed`, then open http://localhost:8090. Sign in as `officer@demo.esp` in one window and
+as `auditor@demo.esp` in a private window or another browser profile ([Demo logins](#demo-logins)). This uses a
+new supplier, so the demo suppliers stay as they are.
+
+1. Officer: in **Suppliers**, choose **Register supplier**, open the new supplier and choose **Approve**.
+2. Officer: on its page choose **Schedule audit** (standard `LABOUR`, any scope, auditor Alex Auditor, a due
+   date). In the first seconds compliance may not know the supplier yet; if it refuses, submit again.
+3. The auditor's window says "Audit assigned to you" without a reload.
+4. Officer: on the supplier's page open **Alerts for this supplier**. The list is empty; leave it open.
+5. Auditor: open the audit, **Start audit**, add a **Critical** and a **Major** finding. **Passed** can no longer
+   be chosen. Choose **Failed**, write a summary, **Close audit**, then **Close as failed**.
+6. The officer's list shows that the trust score fell below 50 and that the supplier was banned, without a reload.
+7. Officer: open the ban alert, **Acknowledge** it, write a note and **Resolve** it. Its history names who did
+   what, and the supplier's page shows the ban.
+
+### Through the API
+
 `make seed` schedules a labour audit of `SUP-002` assigned to `auditor@demo.esp`, so the demo starts from an
 open audit. The auditor then, under `/api/compliance`:
 
@@ -76,8 +96,9 @@ throwaway supplier, so the demo suppliers are not touched. Deltas are in
 ## Notifications and the action log
 
 Officers hear about new alerts, auditors about audits assigned to them, and suppliers about their own audits,
-bans and expiring certificates ([ADR 0027](docs/adr/0027-notification-audiences-and-inbox.md)). There are no
-screens yet. Every endpoint needs a token, and the inbox shows only what is addressed to you.
+bans and expiring certificates ([ADR 0027](docs/adr/0027-notification-audiences-and-inbox.md)). In the app this
+is the bell in the top bar and the officers' **Action log**. Every endpoint needs a token, and the inbox shows
+only what is addressed to you.
 
 | Endpoint | What it does |
 | --- | --- |
@@ -87,7 +108,7 @@ screens yet. Every endpoint needs a token, and the inbox shows only what is addr
 | `POST /api/notifications/read-all` with `{"before": "<instant>"}` | mark everything up to that time read |
 | `GET`, `PUT /api/notifications/preferences` | `emailEnabled`, and for officers `minSeverity` (for alert emails) |
 | `GET /api/notifications/stream` | live updates over SSE ([ADR 0028](docs/adr/0028-live-updates-over-sse.md)) |
-| `GET /api/actions?actorId=&action=&subjectType=&subjectId=` | officers only: the action log ([ADR 0029](docs/adr/0029-audited-action-log.md)) |
+| `GET /api/actions?actorId=&action=&subjectType=&subjectId=` | officers only: the action log ([ADR 0029](docs/adr/0029-audited-action-log.md)), with actors' names ([ADR 0031](docs/adr/0031-names-resolved-on-read.md)) |
 
 ```bash
 OFFICER=$(make -s token TOKEN_USER=officer@demo.esp)
@@ -98,7 +119,23 @@ Email goes to Mailpit (http://localhost:8025 on Compose), for events less than a
 
 ## Screens
 
-Every role signs in through Keycloak and lands on its own screens. The asset page shows the trace back to the
+Every role signs in through Keycloak and lands on its own screens.
+
+| Role | Screens |
+| --- | --- |
+| Officer | Suppliers (with links to the batches a supplier made, its alerts and audits, **Schedule audit** and its history), Assets, Alerts, Audits, Rules, Action log |
+| Auditor | My audits (the landing page: start, record findings, close), Suppliers (read only) |
+| Supplier | My assets, Record harvest, Record transformation, My profile, My certificates, My audits (findings once closed) |
+
+All three have **Notifications** behind the bell, with email settings. A short message appears when something
+arrives, and open lists refresh by themselves ([ADR 0030](docs/adr/0030-one-live-stream-per-browser.md)).
+
+An alert about a banned supplier, as an officer sees it:
+
+![Alert for a banned supplier, light theme](docs/assets/3c-alert-light.png)
+![Alert for a banned supplier, dark theme](docs/assets/3c-alert-dark.png)
+
+The asset page shows the trace back to the
 raw material as a place-led list, each transformation as a card (inputs, site, outputs with quantities), and a
 chain check that re-verifies the ledger when you open it. Light and dark follow the OS, with a toggle.
 
@@ -112,6 +149,18 @@ Run the frontend after `make up` and `make seed`:
 - **kind:** the app is on the same host as the API (see [Kubernetes](#kubernetes-kind)).
 
 Sign in with a demo user from [Demo logins](#demo-logins). More in [`frontend/README.md`](frontend/README.md).
+
+Known limits:
+
+- Affected goods are found batch by batch; there is no single view of everything downstream of a supplier yet.
+- A form that is already open is not updated live. Saving over someone else's change shows a conflict with a
+  reload.
+- A closed tab holds one of your 5 stream slots for about 40 s, so several quick reloads can pause live updates
+  for about 30 s.
+- At phone width, pages scroll sideways.
+- A supplier's History does not list certificate actions; they are in the Action log.
+- Yield violations recorded before phase 3c have no material total, so their alerts state no excess.
+- Yield reference values have an API but no screen.
 
 ## Quick start (Docker Compose)
 
@@ -174,7 +223,7 @@ Behaviours worth knowing:
   squatter frees the number.
 - Two concurrent edits to one supplier: the loser gets 409 `concurrent-modification`.
 - `frontend/openapi/*.json` are committed API snapshots and the tests fail when they drift; refresh them with
-  `./gradlew :services:supplier:test --tests '*SupplierApiIT' :services:provenance:test --tests '*OpenApiSnapshotIT' :services:notification:test --tests '*OpenApiSnapshotIT' -Desp.openapi.update=true`.
+  `./gradlew :services:supplier:test --tests '*SupplierApiIT' :services:compliance:test --tests '*OpenApiSnapshotIT' :services:provenance:test --tests '*OpenApiSnapshotIT' :services:notification:test --tests '*OpenApiSnapshotIT' -Desp.openapi.update=true`.
 
 ### Upgrading from phase 2a
 
