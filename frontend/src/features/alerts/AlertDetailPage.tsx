@@ -51,14 +51,7 @@ export function AlertDetailPage({ alertId }: { alertId: string }) {
               </div>
             ))}
           </section>
-          {alert.ruleType !== "CERTIFICATE_EXPIRING" && (
-            <section className={`${cardClass} flex flex-col gap-3 p-5`} aria-labelledby="batches">
-              <h2 id="batches" className="font-medium">
-                Affected batches
-              </h2>
-              <AffectedBatches alert={alert} />
-            </section>
-          )}
+          {alert.ruleType !== "CERTIFICATE_EXPIRING" && <AffectedBatches alert={alert} />}
         </div>
         <div className="flex flex-col gap-6">
           <AlertActions

@@ -19,6 +19,7 @@ const yieldEvidence = {
   inputUnit: "kg",
   outputUnit: "kg",
   material: "YARN",
+  materialTotal: "1020",
 };
 
 type RuleType = ReturnType<typeof alert>["ruleType"];
@@ -46,25 +47,52 @@ function openWith(ruleType: RuleType, ...evidence: Record<string, unknown>[]) {
 const madeByLink = () => screen.queryByRole("link", { name: "All batches made by this supplier" });
 
 describe("Evidence", () => {
-  it("readsAYieldViolationAsASentenceWithSums", () => {
-    const { container } = render(<Evidence ruleType="YIELD_EXCEEDED" evidence={yieldEvidence} />);
+  const show = (evidence: Record<string, unknown>) =>
+    render(<Evidence ruleType="YIELD_EXCEEDED" evidence={evidence} />).container;
+
+  it("measuresTheOffendingMaterialAgainstItsLimit", () => {
+    const container = show({ ...yieldEvidence, outputTotal: "1070" });
     expect(container).toHaveTextContent(
-      "1,000 kg of inputs became 1,020 kg of output, 22.5 kg more than the 997.5 kg this rule allows.",
+      "1,000 kg of inputs became 1,020 kg of yarn, 22.5 kg more than the 997.5 kg this rule allows.",
     );
     expect(container).toHaveTextContent("Reference yield, at most 0.95 kg per kg950 kg");
     expect(container).toHaveTextContent("Tolerance, 5 %47.5 kg");
-    expect(container).not.toHaveTextContent("YARN");
+    expect(container).toHaveTextContent("Recorded1,020 kg");
+    expect(container).toHaveTextContent("All outputs1,070 kg");
+  });
+
+  it("comparesTheTotalOutputWhenNoMaterialIsNamed", () => {
+    const { material, materialTotal, ...whole } = yieldEvidence;
+    const container = show(whole);
+    expect(container).toHaveTextContent(
+      "1,000 kg of inputs became 1,020 kg of output, 22.5 kg more than the 997.5 kg this rule allows.",
+    );
+    expect(container).toHaveTextContent("Recorded1,020 kg");
+    expect(container).not.toHaveTextContent("All outputs");
+    expect(container).not.toHaveTextContent(material.toLowerCase());
+    expect(container).not.toHaveTextContent(`materialTotal${materialTotal}`);
+  });
+
+  it("claimsNoExcessWhenAnOlderViolationLacksTheMaterialTotal", () => {
+    const { materialTotal, ...older } = yieldEvidence;
+    const container = show({ ...older, outputTotal: "1070" });
+    expect(container).toHaveTextContent(
+      "1,000 kg of inputs became 1,070 kg of output. This rule allows 997.5 kg of yarn.",
+    );
+    expect(container).toHaveTextContent("Recorded, all outputs1,070 kg");
+    expect(container).not.toHaveTextContent("more than");
+    expect(container).not.toHaveTextContent(materialTotal);
   });
 
   it("measuresTheExcessInTheOutputUnit", () => {
-    const { container } = render(
-      <Evidence
-        ruleType="YIELD_EXCEEDED"
-        evidence={{ ...yieldEvidence, inputUnit: "m", outputUnit: "pcs", maxYield: "0.5" }}
-      />,
-    );
+    const container = show({
+      ...yieldEvidence,
+      inputUnit: "m",
+      outputUnit: "pcs",
+      maxYield: "0.5",
+    });
     expect(container).toHaveTextContent(
-      "1,000 m of inputs became 1,020 pcs of output, 495 pcs more than the 525 pcs this rule allows.",
+      "1,000 m of inputs became 1,020 pcs of yarn, 495 pcs more than the 525 pcs this rule allows.",
     );
   });
 
@@ -110,7 +138,9 @@ describe("Evidence", () => {
       { ...yieldEvidence, outputAssetIds: [uuid(21)] },
     );
     const batches = within(await screen.findByRole("region", { name: "Affected batches" }));
-    expect(batches.getByText("2 batches")).toBeInTheDocument();
+    const headingRow = batches.getByRole("heading", { name: "Affected batches" }).parentElement;
+    expect(headingRow).toHaveTextContent("2 batches");
+    expect(within(headingRow as HTMLElement).queryByRole("link")).not.toBeInTheDocument();
     expect(
       batches.getAllByRole("link", { name: /^Batch / }).map((a) => a.getAttribute("href")),
     ).toEqual([`/assets/${uuid(21)}`, `/assets/${uuid(22)}`]);

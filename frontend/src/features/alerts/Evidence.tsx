@@ -2,7 +2,8 @@ import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { CopyAssetId } from "@/ui/AssetId";
-import { formatDate, formatQuantity, shortId } from "@/ui/format";
+import { cardClass } from "@/ui/controls";
+import { formatDate, formatQuantity, materialLabel, shortId } from "@/ui/format";
 import type { Alert } from "./queries";
 
 type Values = Record<string, unknown>;
@@ -57,6 +58,12 @@ function readYield(e: Values): Read | null {
   if (input === undefined || output === undefined || !inputUnit || !outputUnit) return null;
   if (maxYield === undefined || tolerance === undefined) return null;
 
+  const material = text(e.material) && materialLabel(String(e.material)).toLowerCase();
+  const materialTotal = material ? decimal(e.materialTotal) : undefined;
+  // A material's limit is only comparable with that material's total, which older violations lack.
+  const unknown = material !== undefined && materialTotal === undefined;
+  const recorded = materialTotal ?? output;
+
   // The units may differ, so every sum is in the output unit.
   const reference = input * maxYield;
   const extra = (reference * tolerance) / 100;
@@ -71,13 +78,17 @@ function readYield(e: Values): Read | null {
       "inputUnit",
       "outputUnit",
       "material",
+      "materialTotal",
       "outputAssetIds",
     ],
     body: (
       <>
         <Sentence>
-          {formatQuantity(input, inputUnit)} of inputs became {out(output)} of output,{" "}
-          {out(output - allowed)} more than the {out(allowed)} this rule allows.
+          {formatQuantity(input, inputUnit)} of inputs became {out(recorded)} of{" "}
+          {unknown ? "output" : (material ?? "output")}
+          {unknown
+            ? `. This rule allows ${out(allowed)} of ${material}.`
+            : `, ${out(recorded - allowed)} more than the ${out(allowed)} this rule allows.`}
         </Sentence>
         <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 text-sm">
           <Sum label={`Reference yield, at most ${maxYield} ${outputUnit} per ${inputUnit}`}>
@@ -87,7 +98,10 @@ function readYield(e: Values): Read | null {
           <Sum label="Allowed" total>
             {out(allowed)}
           </Sum>
-          <Sum label="Recorded">{out(output)}</Sum>
+          <Sum label={unknown ? "Recorded, all outputs" : "Recorded"}>{out(recorded)}</Sum>
+          {materialTotal !== undefined && output > materialTotal && (
+            <Sum label="All outputs">{out(output)}</Sum>
+          )}
         </dl>
       </>
     ),
@@ -147,12 +161,19 @@ export function AffectedBatches({ alert }: { alert: Alert }) {
     ),
   ];
   return (
-    <>
+    <section className={`${cardClass} flex flex-col gap-3 p-5`} aria-labelledby="batches">
+      <div className="flex items-center justify-between gap-4">
+        <h2 id="batches" className="font-medium">
+          Affected batches
+        </h2>
+        {ids.length > 0 && (
+          <span className="text-sm text-text-muted">
+            {ids.length} {ids.length === 1 ? "batch" : "batches"}
+          </span>
+        )}
+      </div>
       {ids.length > 0 && (
         <>
-          <p className="text-sm text-text-muted">
-            {ids.length} {ids.length === 1 ? "batch" : "batches"}
-          </p>
           <ul className="divide-y divide-hairline">
             {ids.map((id) => (
               <li key={id} className="flex items-center justify-between gap-4 py-2">
@@ -177,6 +198,6 @@ export function AffectedBatches({ alert }: { alert: Alert }) {
       >
         All batches made by this supplier
       </Link>
-    </>
+    </section>
   );
 }
