@@ -128,7 +128,9 @@ Every role signs in through Keycloak and lands on its own screens.
 | Supplier | My assets, Record harvest, Record transformation, My profile, My certificates, My audits (findings once closed) |
 
 All three have **Notifications** behind the bell, with email settings. A short message appears when something
-arrives, and open lists refresh by themselves ([ADR 0030](docs/adr/0030-one-live-stream-per-browser.md)).
+arrives. The inbox, the unread count, the alerts list, audits, suppliers and a supplier's own profile then refresh by
+themselves; other pages show new data when you open or return to them
+([ADR 0030](docs/adr/0030-one-live-stream-per-browser.md)).
 
 An alert about a banned supplier, as an officer sees it:
 
@@ -155,8 +157,10 @@ Known limits:
 - Affected goods are found batch by batch; there is no single view of everything downstream of a supplier yet.
 - A form that is already open is not updated live. Saving over someone else's change shows a conflict with a
   reload.
-- A closed tab holds one of your 5 stream slots for about 40 s, so several quick reloads can pause live updates
-  for about 30 s.
+- An officer can dismiss an open alert without having seen its newest violation: a violation that joins an open
+  alert does not change the alert's version, so there is no conflict.
+- One tab holds the live stream for all of them. When that tab is closed or reloaded, its slot (you have 5) stays
+  taken for about 40 s, so several quick reloads can pause live updates for about 30 s.
 - At phone width, pages scroll sideways.
 - A supplier's History does not list certificate actions; they are in the Action log.
 - Yield violations recorded before phase 3c have no material total, so their alerts state no excess.

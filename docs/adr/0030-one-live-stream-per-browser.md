@@ -41,6 +41,6 @@ token lives in memory only (ADR 0020), and `EventSource` cannot send it.
 - Good: any number of tabs costs one stream.
 - Web Locks need a secure context. `localhost` and `*.localhost` count as one; plain HTTP on another host does not.
 - Another browser, profile or private window has its own stream.
-- A closed tab keeps one of the 5 slots for about 40 s, so several quick reloads can pause live updates for about
-  30 s.
+- When the tab that holds the stream is closed or reloaded, its slot (a user has 5) stays taken for about 40 s, so
+  several quick reloads of it can pause live updates for about 30 s. Closing any other tab costs nothing.
 - A form that is already open is not updated; saving over someone else's change gets a 409 and offers a reload.

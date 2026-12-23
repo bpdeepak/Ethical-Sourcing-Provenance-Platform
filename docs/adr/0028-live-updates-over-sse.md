@@ -54,8 +54,9 @@ arrived; the inbox in Postgres is the record.
 - The open streams of all users share the gateway pool with that upstream's ordinary requests. At 200 open
   streams per gateway, further requests to this service wait for a pooled connection (httpclient5's default is
   3 minutes) instead of failing.
-- A closed tab is noticed only when a heartbeat write fails, first by the gateway and then by the service, so its
-  slot stays taken for about 40 s. About five quick reloads can give a 429, which the client retries quietly.
+- A closed stream is noticed only when a heartbeat write fails, first by the gateway and then by the service, so
+  its slot stays taken for about 40 s after the tab that holds it is closed or reloaded. About five quick reloads of
+  that tab can give a 429, which the client retries quietly.
 - The Envoy rule can only be proven by CI's kind run, which keeps a stream open for more than 15 s. kind does
   not run on the development machine.
 - Over HTTP/1.1 a browser allows about 6 connections per site, so the app shares one stream between tabs, which
