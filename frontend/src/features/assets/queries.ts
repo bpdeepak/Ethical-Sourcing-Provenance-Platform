@@ -7,6 +7,7 @@ export type AssetFilters = {
   status?: string;
   material?: string;
   holder?: string;
+  madeBy?: string;
   page: number;
   size?: number;
 };
@@ -16,13 +17,14 @@ export function useAssets(filters: AssetFilters) {
     queryKey: ["assets", filters],
     placeholderData: (previous) => previous,
     queryFn: async () => {
-      const { status, material, holder, page, size = ASSET_PAGE_SIZE } = filters;
+      const { status, material, holder, madeBy, page, size = ASSET_PAGE_SIZE } = filters;
       const { data } = await provenanceApi.GET("/api/provenance/assets", {
         params: {
           query: {
             status: status || undefined,
             material: material || undefined,
             holder: holder || undefined,
+            madeBy: madeBy || undefined,
             page,
             size,
           },

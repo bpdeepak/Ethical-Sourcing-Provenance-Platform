@@ -15,11 +15,11 @@ const STATUSES = [
 
 type Props = { filters: AssetFilters; onChange: (patch: Partial<AssetFilters>) => void };
 
-/** Officer view of every asset; the holder filter arrives from a supplier's detail page. */
+/** Officer view of every asset; the supplier filters arrive from other pages. */
 export function AssetsPage({ filters, onChange }: Props) {
-  const { status, material, holder, page } = filters;
+  const { status, material, holder, madeBy, page } = filters;
   const { data, error, refetch } = useAssets(filters);
-  const { supplierName } = useDirectory(holder ? [holder] : []);
+  const { supplierName } = useDirectory([holder, madeBy].filter((id) => id !== undefined));
   const [draft, setDraft] = useState(material ?? "");
 
   useEffect(() => {
@@ -60,15 +60,20 @@ export function AssetsPage({ filters, onChange }: Props) {
           </div>
           <div className="flex items-center gap-3">
             {holder && (
-              <button
-                type="button"
-                className={button.small}
-                onClick={() => onChange({ holder: undefined, page: 0 })}
-              >
-                Held by {supplierName(holder) ?? holder}
-                <X className="size-4" strokeWidth={1.5} aria-hidden="true" />
-                <span className="sr-only">Clear holder filter</span>
-              </button>
+              <SupplierChip
+                prefix="Held by"
+                name={supplierName(holder) ?? holder}
+                clearLabel="Clear holder filter"
+                onClear={() => onChange({ holder: undefined, page: 0 })}
+              />
+            )}
+            {madeBy && (
+              <SupplierChip
+                prefix="Made by"
+                name={supplierName(madeBy) ?? madeBy}
+                clearLabel="Clear maker filter"
+                onClear={() => onChange({ madeBy: undefined, page: 0 })}
+              />
             )}
             <label className="flex h-9 w-64 items-center gap-2 rounded-control border border-hairline-strong bg-surface px-3 text-text-muted focus-within:border-focus focus-within:ring-2 focus-within:ring-focus/25">
               <Search className="size-4 shrink-0" strokeWidth={1.5} aria-hidden="true" />
@@ -117,5 +122,17 @@ export function AssetsPage({ filters, onChange }: Props) {
         </div>
       </section>
     </div>
+  );
+}
+
+type ChipProps = { prefix: string; name: string; clearLabel: string; onClear: () => void };
+
+function SupplierChip({ prefix, name, clearLabel, onClear }: ChipProps) {
+  return (
+    <button type="button" className={button.small} onClick={onClear}>
+      {prefix} {name}
+      <X className="size-4" strokeWidth={1.5} aria-hidden="true" />
+      <span className="sr-only">{clearLabel}</span>
+    </button>
   );
 }

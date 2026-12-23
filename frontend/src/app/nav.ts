@@ -4,6 +4,7 @@ import {
   GitMerge,
   Package,
   Sprout,
+  TriangleAlert,
   UserRound,
   type LucideIcon,
 } from "lucide-react";
@@ -14,6 +15,7 @@ export type NavItem = {
   to:
     | "/suppliers"
     | "/assets"
+    | "/alerts"
     | "/my/assets"
     | "/my/harvest"
     | "/my/transform"
@@ -32,7 +34,10 @@ export const NAV: NavGroup[] = [
   {
     label: "Oversight",
     roles: ["officer"],
-    items: [{ label: "Assets", to: "/assets", Icon: Package }],
+    items: [
+      { label: "Assets", to: "/assets", Icon: Package },
+      { label: "Alerts", to: "/alerts", Icon: TriangleAlert },
+    ],
   },
   {
     label: "My supply chain",

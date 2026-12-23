@@ -49,6 +49,7 @@ describe("Shell", () => {
       "page",
     );
     expect(within(nav).getByRole("link", { name: "Assets" })).toBeInTheDocument();
+    expect(within(nav).getByRole("link", { name: "Alerts" })).toBeInTheDocument();
     expect(within(nav).queryByRole("link", { name: "My assets" })).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Suppliers" })).toBeInTheDocument();
     expect(screen.getByRole("group", { name: "Theme" })).toBeInTheDocument();
