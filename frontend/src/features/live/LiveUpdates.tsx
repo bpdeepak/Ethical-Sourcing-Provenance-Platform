@@ -16,7 +16,7 @@ function touchedBy({ kind, subjectId }: NotificationResponse): QueryKey[] {
     case "AUDIT_CLOSED":
       return [["audits"], ["audit", subjectId]];
     case "SUPPLIER_BANNED":
-      return [["me"]];
+      return [["supplier"]];
     default:
       return [];
   }

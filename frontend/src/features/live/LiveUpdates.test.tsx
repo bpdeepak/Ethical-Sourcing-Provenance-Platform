@@ -87,7 +87,7 @@ describe("LiveUpdates", () => {
     ["AUDIT_ASSIGNED", "AUDIT", ["audits:[object Object]", "audit:x-1"]],
     ["AUDIT_SCHEDULED", "AUDIT", ["audits:[object Object]", "audit:x-1"]],
     ["AUDIT_CLOSED", "AUDIT", ["audits:[object Object]", "audit:x-1"]],
-    ["SUPPLIER_BANNED", "SUPPLIER", ["me"]],
+    ["SUPPLIER_BANNED", "SUPPLIER", ["supplier:SUP-002"]],
     ["CERTIFICATE_EXPIRING", "CERTIFICATE", []],
   ])("%s refreshes what it touches", async (kind, subjectType, extra) => {
     render(app());
