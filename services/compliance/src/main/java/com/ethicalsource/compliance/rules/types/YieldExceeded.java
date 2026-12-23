@@ -95,12 +95,16 @@ public class YieldExceeded implements RuleType<YieldExceeded.YieldParams> {
         }
         var inputs = new ArrayList<Line>();
         var outputs = new ArrayList<Line>();
+        var outputIds = new ArrayList<String>();
         for (JsonNode asset : payload.path("assets")) {
             var line = new Line(asset.path("material").asString(), new BigDecimal(asset.path("quantity").asString()),
                     asset.path("unit").asString());
             switch (asset.path("role").asString("")) {
                 case "INPUT" -> inputs.add(line);
-                case "OUTPUT" -> outputs.add(line);
+                case "OUTPUT" -> {
+                    outputs.add(line);
+                    outputIds.add(asset.path("id").asString());
+                }
                 default -> { }
             }
         }
@@ -123,6 +127,7 @@ public class YieldExceeded implements RuleType<YieldExceeded.YieldParams> {
         if (e.material() != null) {
             evidence.put("material", e.material());
         }
+        evidence.put("outputAssetIds", outputIds);
         return Optional.of(new RuleHit(supplierId, t.event().eventId().toString(),
                 "Output of " + supplierId + " exceeds the reference yield", evidence));
     }

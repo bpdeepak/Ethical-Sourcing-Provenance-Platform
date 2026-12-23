@@ -105,6 +105,11 @@ class RuleEvaluationIT extends ComplianceIT {
         assertThat(violated.get("subject").asString()).isEqualTo(sup);
         assertThat(violated.get("payload").get("affectsTrust").asBoolean()).isTrue();
         assertThat(violated.get("payload").get("sourceEventId").asString()).isEqualTo(eventId.toString());
+        var output = "33333333-3333-4333-8333-333333333333";
+        assertThat(violated.get("payload").get("evidence").get("outputAssetIds").values())
+                .extracting(n -> n.asString()).containsExactly(output);
+        assertThat(jdbc.sql("SELECT evidence -> 'outputAssetIds' ->> 0 FROM rule_violation WHERE supplier_id = :s")
+                .param("s", sup).query(String.class).single()).isEqualTo(output);
         assertThat(ofType(events, "AlertRaised").get("payload").get("title").asString())
                 .isEqualTo("Output exceeds expected yield on YARN transform");
     }

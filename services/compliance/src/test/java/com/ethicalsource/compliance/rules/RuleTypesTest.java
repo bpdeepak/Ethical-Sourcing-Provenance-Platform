@@ -84,6 +84,8 @@ class RuleTypesTest {
             assertThat(hit.supplierId()).isEqualTo("SUP-001");
             assertThat(hit.dedupeKey()).isEqualTo(EVENT_ID.toString());
             assertThat(hit.evidence()).containsEntry("inputTotal", "100").containsEntry("maxYield", "0.95");
+            assertThat(hit.evidence().get("outputAssetIds"))
+                    .isEqualTo(List.of("33333333-3333-4333-8333-333333333333"));
         });
     }
 
