@@ -17,10 +17,26 @@ const types: components["schemas"]["RuleTypeResponse"][] = [
   },
 ];
 
+export const conflict = () =>
+  HttpResponse.json({ title: "Rule changed", status: 409 }, { status: 409 });
+
+/** A write that stays in flight until released. */
+export function hold() {
+  let release = () => {};
+  const released = new Promise<void>((resolve) => (release = resolve));
+  return { release: () => release(), write: () => released.then(() => undefined) };
+}
+
 /** Serves `state.rules`; writes are recorded and answered by `write`. */
 export function stubRules(
   initial: Partial<Rule>[] = [{}],
-  { write, served = types }: { write?: () => Response | undefined; served?: typeof types } = {},
+  {
+    write,
+    served = types,
+  }: {
+    write?: () => Response | undefined | Promise<Response | undefined>;
+    served?: typeof types;
+  } = {},
 ) {
   const state = {
     rules: initial.map((over, i) => rule({ id: uuid(20 + i), ...over })),
@@ -30,7 +46,7 @@ export function stubRules(
     const body = (await request.json()) as Partial<Rule>;
     const path = new URL(request.url).pathname;
     state.writes.push({ method: request.method, path, body });
-    const refused = write?.();
+    const refused = await write?.();
     if (refused) return refused;
     const id = request.method === "POST" ? uuid(99) : path.split("/").pop()!;
     const old = state.rules.find((r) => r.id === id);

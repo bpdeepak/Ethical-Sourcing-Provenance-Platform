@@ -1,10 +1,12 @@
+import { focusManager } from "@tanstack/react-query";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { HttpResponse } from "msw";
+import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ruleTypes } from "@/test/complianceFixtures";
-import { stubRules } from "@/test/ruleStub";
+import { conflict, hold, stubRules } from "@/test/ruleStub";
 import { openAs, stubMatchMedia, type AuthHolder } from "@/test/session";
+import { server } from "@/test/setup";
 
 const current = vi.hoisted((): AuthHolder => ({ auth: {} }));
 vi.mock("react-oidc-context", () => ({ useAuth: () => current.auth }));
@@ -151,9 +153,87 @@ describe("RuleDialog", () => {
     await waitFor(() => expect(dialog.queryByRole("alert")).not.toBeInTheDocument());
     expect(name()).toHaveValue("My name");
     // What was not edited follows the other officer's change.
+    expect(dialog.getByRole("status")).toHaveTextContent("Severity is now Low.");
     expect(dialog.getByRole("combobox", { name: "Severity" })).toHaveValue("LOW");
     await submit();
     await closed();
     expect(state.writes[1]!.body).toMatchObject({ name: "My name", severity: "LOW", version: 3 });
+  });
+
+  it("aRefetchWhileOpenDoesNotSlipInTheNewerVersion", async () => {
+    const state = stubRules([{ version: 1 }]);
+    const { submit } = await open("Edit Yield tolerance");
+    state.rules = [{ ...state.rules[0]!, name: "Theirs", version: 2 }];
+    focusManager.setFocused(false);
+    focusManager.setFocused(true);
+    // The page behind the dialog has the colleague's rule by now.
+    await screen.findByText("Theirs", { selector: "span" });
+    await submit();
+    await closed();
+    expect(state.writes[0]!.body).toMatchObject({ name: "Yield tolerance", version: 1 });
+  });
+
+  it("theReloadShowsWhatTheColleagueChanged", async () => {
+    let stale = true;
+    const state = stubRules([{ version: 1 }], { write: () => (stale ? conflict() : undefined) });
+    const { user, dialog, field, submit } = await open("Edit Yield tolerance");
+    await user.clear(field("Tolerance"));
+    await user.type(field("Tolerance"), "7");
+    await submit();
+    await dialog.findByRole("alert");
+
+    stale = false;
+    state.rules = [
+      {
+        ...state.rules[0]!,
+        name: "Theirs",
+        params: { tolerancePercent: 10 },
+        enabled: false,
+        version: 2,
+      },
+    ];
+    await user.click(dialog.getByRole("button", { name: "Reload the rule" }));
+    const notice = await dialog.findByRole("status");
+    expect(notice).toHaveTextContent("Tolerance is now 10 %. You entered 7 %.");
+    expect(notice).toHaveTextContent("Name is now “Theirs”.");
+    expect(notice).toHaveTextContent("The rule is now disabled.");
+    expect(notice).not.toHaveTextContent("Severity");
+    expect(field("Tolerance")).toHaveValue(7);
+    await submit();
+    await closed();
+    expect(state.writes[1]!.body).toEqual({
+      name: "Theirs",
+      severity: "HIGH",
+      params: { tolerancePercent: 7 },
+      enabled: false,
+      version: 2,
+    });
+  });
+
+  it("saysSoWhenTheReloadFails", async () => {
+    const state = stubRules([{}], { write: conflict });
+    const { user, dialog, submit } = await open("Edit Yield tolerance");
+    await submit();
+    await dialog.findByRole("alert");
+    server.use(
+      http.get("*/api/compliance/rules", () =>
+        HttpResponse.json({ title: "Rules unavailable", status: 503 }, { status: 503 }),
+      ),
+    );
+    await user.click(dialog.getByRole("button", { name: "Reload the rule" }));
+    expect(await dialog.findByText("Rules unavailable")).toBeInTheDocument();
+    expect(dialog.getByRole("button", { name: "Reload the rule" })).toBeEnabled();
+    expect(state.writes).toHaveLength(1);
+  });
+
+  it("disablesSaveWhileSaving", async () => {
+    const held = hold();
+    stubRules([{}], { write: held.write });
+    const { dialog, submit } = await open("Edit Yield tolerance");
+    await submit();
+    const save = dialog.getByRole("button", { name: "Save rule" });
+    await waitFor(() => expect(save).toBeDisabled());
+    held.release();
+    await closed();
   });
 });

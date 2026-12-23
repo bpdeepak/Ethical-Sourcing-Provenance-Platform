@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { uuid } from "@/test/fixtures";
-import { stubRules } from "@/test/ruleStub";
+import { hold, stubRules } from "@/test/ruleStub";
 import { openAs, stubMatchMedia, type AuthHolder } from "@/test/session";
 
 const current = vi.hoisted((): AuthHolder => ({ auth: {} }));
@@ -69,5 +69,24 @@ describe("RulesPage", () => {
       within(await row("Renamed")).getByRole("button", { name: "Edit Renamed" }),
     ).toBeEnabled();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("disablesTheToggleWhileSaving", async () => {
+    const held = hold();
+    stubRules([{}], { write: held.write });
+    const user = userEvent.setup();
+    openRules();
+    const toggle = await screen.findByRole("button", { name: "Disable Yield tolerance" });
+    await user.click(toggle);
+    await waitFor(() => expect(toggle).toBeDisabled());
+    held.release();
+    await screen.findByRole("button", { name: "Enable Yield tolerance" });
+  });
+
+  it.each(["auditor", "supplier"] as const)("refusesA %s", async (role) => {
+    stubRules();
+    openAs(current, { roles: [role] }, "/rules");
+    expect(await screen.findByRole("heading", { name: "No access" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Create rule" })).not.toBeInTheDocument();
   });
 });

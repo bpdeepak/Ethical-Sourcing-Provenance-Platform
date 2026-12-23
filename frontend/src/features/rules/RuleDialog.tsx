@@ -23,7 +23,7 @@ type Props = {
   /** Absent when creating. */
   rule?: Rule;
   types: RuleType[];
-  reload: () => Promise<{ isError: boolean }>;
+  reload: () => Promise<{ data?: Rule[]; error: unknown }>;
   onClose: () => void;
 };
 
@@ -42,30 +42,83 @@ function paramError(p: Param, value: string, badInput: boolean) {
   return `Enter a ${whole ? "whole number" : "number"}${range}.`;
 }
 
+type Edits = {
+  type?: Rule["type"];
+  name?: string;
+  severity?: Rule["severity"];
+  params: Record<string, string>;
+};
+
+const word = (s: string) => s.charAt(0) + s.slice(1).toLowerCase();
+
+/** What differs between the rule first opened and the one now loaded, one sentence a field. */
+function changesBetween(before: Rule, now: Rule, params: Param[], edits: Edits) {
+  const lines: string[] = [];
+  const compare = (was: unknown, is: unknown, said: string, typed: string | undefined) => {
+    if (JSON.stringify(was) === JSON.stringify(is)) return;
+    const mine = typed === undefined ? "" : ` You ${typed ? `entered ${typed}` : "left it empty"}.`;
+    lines.push(said + mine);
+  };
+  compare(before.name, now.name, `Name is now “${now.name}”.`, edits.name && `“${edits.name}”`);
+  compare(
+    before.severity,
+    now.severity,
+    `Severity is now ${word(now.severity)}.`,
+    edits.severity && word(edits.severity),
+  );
+  for (const p of params) {
+    const unit = p.unit ? ` ${p.unit}` : "";
+    const is = now.params[p.key] ?? p.default;
+    const typed = edits.params[p.key];
+    compare(
+      before.params[p.key] ?? p.default,
+      is,
+      `${p.label} is now ${is === undefined ? "not set" : `${JSON.stringify(is)}${unit}`}.`,
+      typed && `${typed}${unit}`,
+    );
+  }
+  compare(
+    before.enabled,
+    now.enabled,
+    `The rule is now ${now.enabled ? "enabled" : "disabled"}.`,
+    undefined,
+  );
+  return lines;
+}
+
 export function RuleDialog({ rule, types, reload, onClose }: Props) {
+  // Copies, so a background refetch cannot slip a colleague's version under what is on screen.
+  const [opened] = useState(rule);
+  const [base, setBase] = useState(rule);
+  const [reloadError, setReloadError] = useState<unknown>();
   // Only what was typed is kept, so after a reload the untouched fields show the newer rule.
-  const [edits, setEdits] = useState<{
-    type?: Rule["type"];
-    name?: string;
-    severity?: Rule["severity"];
-    params: Record<string, string>;
-  }>({ params: {} });
+  const [edits, setEdits] = useState<Edits>({ params: {} });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const write = useRuleWrite();
   const stale = write.error instanceof ApiProblem && write.error.status === 409;
 
-  const type = rule?.type ?? edits.type;
+  const type = base?.type ?? edits.type;
   const ruleType = types.find((t) => t.code === type);
-  const name = edits.name ?? rule?.name ?? "";
-  const severity = edits.severity ?? rule?.severity ?? "MEDIUM";
+  const name = edits.name ?? base?.name ?? "";
+  const severity = edits.severity ?? base?.severity ?? "MEDIUM";
   const params = paramsOf(ruleType);
   const values = Object.fromEntries(
     params.map((p) => {
-      const saved = rule ? rule.params[p.key] : p.default;
+      const saved = base ? base.params[p.key] : p.default;
       return [p.key, edits.params[p.key] ?? String(saved ?? "")];
     }),
   );
   const unsupported = !params.every(editable);
+
+  const changes = opened && base ? changesBetween(opened, base, params, edits) : [];
+
+  async function reloadRule() {
+    const { data, error } = await reload();
+    setReloadError(error ?? undefined);
+    if (error) return;
+    setBase(data?.find((r) => r.id === base?.id) ?? base);
+    write.reset();
+  }
 
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -91,8 +144,8 @@ export function RuleDialog({ rule, types, reload, onClose }: Props) {
       ),
     };
     write.mutate(
-      rule
-        ? { id: rule.id, body: { ...body, enabled: rule.enabled, version: rule.version } }
+      base
+        ? { id: base.id, body: { ...body, enabled: base.enabled, version: base.version } }
         : { body: { ...body, type } },
       { onSuccess: onClose },
     );
@@ -156,7 +209,7 @@ export function RuleDialog({ rule, types, reload, onClose }: Props) {
             >
               {SEVERITIES.map((s) => (
                 <option key={s} value={s}>
-                  {s.charAt(0) + s.slice(1).toLowerCase()}
+                  {word(s)}
                 </option>
               ))}
             </select>
@@ -179,12 +232,23 @@ export function RuleDialog({ rule, types, reload, onClose }: Props) {
             </span>
           </p>
         )}
+        {changes.length > 0 && (
+          <div role="status" className="rounded-inner bg-bg-sunken px-4 py-3 text-sm text-text-2">
+            <p className="font-medium text-warning">This rule was changed while you had it open.</p>
+            <ul className="list-disc pl-5">
+              {changes.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {reloadError != null && <ProblemNotice problem={reloadError} />}
         {write.error && <ProblemNotice problem={write.error} />}
         {stale && (
           <button
             type="button"
             className={`${button.small} w-fit`}
-            onClick={() => void reload().then((r) => !r.isError && write.reset())}
+            onClick={() => void reloadRule()}
           >
             Reload the rule
           </button>
