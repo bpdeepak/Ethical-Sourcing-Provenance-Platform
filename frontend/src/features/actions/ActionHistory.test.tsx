@@ -1,6 +1,6 @@
 import { screen } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { action, paged } from "@/test/complianceFixtures";
 import { uuid } from "@/test/fixtures";
 import { makeAuth, type FakeAuthOptions } from "@/test/fakeAuth";
@@ -22,6 +22,8 @@ const open = (roles?: FakeAuthOptions) => {
 };
 
 describe("ActionHistory", () => {
+  afterEach(() => vi.useRealTimers());
+
   it("showsNamesShortIdsAndSystem", async () => {
     let url: URL | undefined;
     server.use(
@@ -52,6 +54,21 @@ describe("ActionHistory", () => {
     expect(rows[2]).toHaveTextContent("System");
     expect(url?.searchParams.get("subjectType")).toBe("ALERT");
     expect(url?.searchParams.get("subjectId")).toBe(uuid(1));
+  });
+
+  it("refetchesEveryFiveSecondsWhileShown", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let calls = 0;
+    server.use(
+      http.get("*/api/actions", () => {
+        calls += 1;
+        return HttpResponse.json(paged(calls > 1 ? [action({ action: "alert.resolve" })] : []));
+      }),
+    );
+    open();
+    await screen.findByText("Nothing recorded yet.");
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(await screen.findByText("Resolved")).toBeInTheDocument();
   });
 
   it("isForOfficersOnly", () => {

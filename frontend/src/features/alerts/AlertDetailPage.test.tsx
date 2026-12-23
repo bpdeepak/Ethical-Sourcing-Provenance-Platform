@@ -84,7 +84,9 @@ describe("AlertDetailPage", () => {
     await waitFor(() => expect(button(name)).not.toBeInTheDocument());
     expect(state.writes).toEqual([{ path, body: { version: 1, note: "Weighed again" } }]);
     expect(screen.getByText("Weighed again")).toBeInTheDocument();
-    expect(screen.getAllByText(word).length).toBeGreaterThan(0);
+    // The history also says it, so look at the badge under the title.
+    const header = screen.getByRole("heading", { level: 1 }).parentElement as HTMLElement;
+    expect(within(header).getByText(word)).toBeInTheDocument();
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
   });
 
