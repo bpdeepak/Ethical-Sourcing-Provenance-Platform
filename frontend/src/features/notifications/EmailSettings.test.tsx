@@ -51,8 +51,11 @@ describe("EmailSettings", () => {
     expect(screen.getByText("To asha@demo.esp")).toBeInTheDocument();
     expect(severity()!.value).toBe("HIGH");
     fireEvent.change(severity()!, { target: { value: "CRITICAL" } });
+    // Screen readers only announce what is put into a region that was already there.
+    const region = screen.getByRole("status");
+    expect(region).toBeEmptyDOMElement();
     fireEvent.click(save());
-    expect(await screen.findByText("Saved")).toBeInTheDocument();
+    await waitFor(() => expect(region).toHaveTextContent("Saved"));
     expect(sent).toEqual([{ emailEnabled: true, minSeverity: "CRITICAL" }]);
   });
 

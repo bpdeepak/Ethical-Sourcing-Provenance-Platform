@@ -47,8 +47,10 @@ const message = () => screen.queryByRole("button", { name: "Dismiss" });
 
 describe("ArrivalMessage", () => {
   it("appearsOnceInTheStatusRegionAndGoesAfter6Seconds", () => {
-    const region = screen.getByRole("status");
+    const before = screen.getAllByRole("status");
     arrive();
+    const region = message()!.closest<HTMLElement>('[role="status"]')!;
+    expect(before).toContain(region);
     expect(screen.getAllByText("Audit scheduled")).toHaveLength(1);
     expect(region).toHaveTextContent("Audit scheduled");
     wait(5_999);
@@ -77,6 +79,15 @@ describe("ArrivalMessage", () => {
     wait(60_000);
     expect(message()).toBeInTheDocument();
     stop(dismiss.parentElement!);
+    wait(6_000);
+    expect(message()).not.toBeInTheDocument();
+  });
+
+  it("aNewerArrivalLeavesEvenIfTheOneItReplacedHadFocus", () => {
+    arrive();
+    act(() => screen.getByRole("link", { name: "Open" }).focus());
+    arrive({ id: uuid(22), subjectType: "SOMETHING_NEW" });
+    expect(message()).toBeInTheDocument();
     wait(6_000);
     expect(message()).not.toBeInTheDocument();
   });

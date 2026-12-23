@@ -90,6 +90,7 @@ export function RuleDialog({ rule, types, reload, onClose }: Props) {
   // Copies, so a background refetch cannot slip a colleague's version under what is on screen.
   const [opened] = useState(rule);
   const [base, setBase] = useState(rule);
+  const [reloading, setReloading] = useState(false);
   const [reloadError, setReloadError] = useState<unknown>();
   // Only what was typed is kept, so after a reload the untouched fields show the newer rule.
   const [edits, setEdits] = useState<Edits>({ params: {} });
@@ -113,7 +114,9 @@ export function RuleDialog({ rule, types, reload, onClose }: Props) {
   const changes = opened && base ? changesBetween(opened, base, params, edits) : [];
 
   async function reloadRule() {
+    setReloading(true);
     const { data, error } = await reload();
+    setReloading(false);
     setReloadError(error ?? undefined);
     if (error) return;
     setBase(data?.find((r) => r.id === base?.id) ?? base);
@@ -232,16 +235,21 @@ export function RuleDialog({ rule, types, reload, onClose }: Props) {
             </span>
           </p>
         )}
-        {changes.length > 0 && (
-          <div role="status" className="rounded-inner bg-bg-sunken px-4 py-3 text-sm text-text-2">
-            <p className="font-medium text-warning">This rule was changed while you had it open.</p>
-            <ul className="list-disc pl-5">
-              {changes.map((line) => (
-                <li key={line}>{line}</li>
-              ))}
-            </ul>
-          </div>
-        )}
+        {/* Always there, or screen readers miss what is put into it; the margin hides the empty gap. */}
+        <div role="status" className="empty:-mt-4">
+          {changes.length > 0 && (
+            <div className="rounded-inner bg-bg-sunken px-4 py-3 text-sm text-text-2">
+              <p className="font-medium text-warning">
+                This rule was changed while you had it open.
+              </p>
+              <ul className="list-disc pl-5">
+                {changes.map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
         {reloadError != null && <ProblemNotice problem={reloadError} />}
         {write.error && <ProblemNotice problem={write.error} />}
         {stale && (
@@ -260,7 +268,7 @@ export function RuleDialog({ rule, types, reload, onClose }: Props) {
           <button
             type="submit"
             className={button.primary}
-            disabled={write.isPending || unsupported}
+            disabled={write.isPending || reloading || unsupported}
           >
             {rule ? "Save rule" : "Create rule"}
           </button>

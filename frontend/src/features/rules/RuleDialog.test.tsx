@@ -192,9 +192,12 @@ describe("RuleDialog", () => {
         version: 2,
       },
     ];
+    const notice = dialog.getByRole("status");
+    expect(notice).toBeEmptyDOMElement();
     await user.click(dialog.getByRole("button", { name: "Reload the rule" }));
-    const notice = await dialog.findByRole("status");
-    expect(notice).toHaveTextContent("Tolerance is now 10 %. You entered 7 %.");
+    await waitFor(() =>
+      expect(notice).toHaveTextContent("Tolerance is now 10 %. You entered 7 %."),
+    );
     expect(notice).toHaveTextContent("Name is now “Theirs”.");
     expect(notice).toHaveTextContent("The rule is now disabled.");
     expect(notice).not.toHaveTextContent("Severity");
@@ -235,5 +238,24 @@ describe("RuleDialog", () => {
     await waitFor(() => expect(save).toBeDisabled());
     held.release();
     await closed();
+  });
+
+  it("disablesSaveWhileReloading", async () => {
+    const held = hold();
+    const state = stubRules([{}], { write: conflict });
+    const { user, dialog, submit } = await open("Edit Yield tolerance");
+    await submit();
+    await dialog.findByRole("alert");
+    server.use(
+      http.get("*/api/compliance/rules", async () => {
+        await held.write();
+        return HttpResponse.json(state.rules);
+      }),
+    );
+    await user.click(dialog.getByRole("button", { name: "Reload the rule" }));
+    const save = dialog.getByRole("button", { name: "Save rule" });
+    expect(save).toBeDisabled();
+    held.release();
+    await waitFor(() => expect(save).toBeEnabled());
   });
 });

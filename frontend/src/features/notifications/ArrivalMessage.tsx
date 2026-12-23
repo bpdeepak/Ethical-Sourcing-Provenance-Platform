@@ -24,6 +24,7 @@ export function ArrivalMessage() {
     <div role="status" className="fixed right-6 bottom-6 z-10 w-86 max-w-[calc(100vw-3rem)]">
       {arrival && (
         <Message
+          key={arrival.id}
           notification={arrival}
           onOpen={() => markRead.mutate(arrival.id)}
           onClose={() => setArrival(undefined)}

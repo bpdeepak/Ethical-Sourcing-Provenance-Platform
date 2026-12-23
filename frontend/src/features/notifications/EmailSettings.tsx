@@ -81,7 +81,9 @@ function EmailForm({ initial }: { initial: Preference }) {
         <button type="submit" className={button.secondary} disabled={save.isPending}>
           Save
         </button>
-        {save.isSuccess && <span className="text-sm text-text-muted">Saved</span>}
+        <span role="status" className="text-sm text-text-muted">
+          {save.isSuccess && "Saved"}
+        </span>
       </div>
     </form>
   );
