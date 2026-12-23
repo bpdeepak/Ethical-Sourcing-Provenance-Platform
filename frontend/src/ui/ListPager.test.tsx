@@ -28,4 +28,13 @@ describe("ListPager", () => {
     fireEvent.click(screen.getByRole("button", { name: "Previous" }));
     expect(onPage).toHaveBeenCalledWith(lastPage);
   });
+
+  it("claimsNothingAndStaysCloseWhileTheTotalIsUnknown", () => {
+    const onPage = vi.fn();
+    render(<ListPager page={7} size={20} total={undefined} onPage={onPage} />);
+    expect(screen.queryByText(/Nothing on this page|results/)).not.toBeInTheDocument();
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Next" }).disabled).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Previous" }));
+    expect(onPage).toHaveBeenCalledWith(6);
+  });
 });

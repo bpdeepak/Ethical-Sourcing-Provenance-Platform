@@ -74,4 +74,12 @@ describe("AlertsPage", () => {
     openAs(current, { roles: ["auditor"] }, "/alerts");
     expect(await screen.findByRole("heading", { name: "No access" })).toBeInTheDocument();
   });
+
+  it("doesNotBlameTheFiltersPastTheLastPage", async () => {
+    stubList([]);
+    server.use(http.get("*/api/compliance/alerts", () => HttpResponse.json(paged([], 45))));
+    openAs(current, { roles: ["officer"] }, "/alerts?page=7");
+    expect(await screen.findByText("Nothing on this page")).toBeInTheDocument();
+    expect(screen.queryByText("No alerts match these filters.")).not.toBeInTheDocument();
+  });
 });

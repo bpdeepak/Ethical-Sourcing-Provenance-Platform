@@ -28,7 +28,6 @@ export function AssetsPage({ filters, onChange }: Props) {
   }, [draft, material, onChange]);
 
   const rows = data?.content ?? [];
-  const total = data?.total ?? 0;
 
   return (
     <div className="flex flex-col gap-6">
@@ -81,13 +80,13 @@ export function AssetsPage({ filters, onChange }: Props) {
           </div>
         )}
         <AssetTable assets={rows} />
-        {data && rows.length === 0 && (
+        {data?.total === 0 && (
           <p className="px-5 py-6 text-text-2">No assets match these filters.</p>
         )}
         <ListPager
           page={page}
           size={ASSET_PAGE_SIZE}
-          total={total}
+          total={data?.total}
           onPage={(next) => onChange({ page: next })}
         />
       </section>

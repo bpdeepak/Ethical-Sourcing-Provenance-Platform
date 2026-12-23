@@ -65,9 +65,9 @@ describe("ActionsPage", () => {
     const unknown = rowOf("thing.done");
     expect(unknown.getByText("Thing T-1")).toBeInTheDocument();
     expect(unknown.queryByRole("link")).not.toBeInTheDocument();
-    expect(unknown.getByRole("button", { name: "System" })).toBeInTheDocument();
+    expect(unknown.getByRole("button", { name: "Filter by System" })).toBeInTheDocument();
     const banned = rowOf("Supplier banned");
-    expect(banned.getByRole("button", { name: "abcdef12" })).toBeInTheDocument();
+    expect(banned.getByRole("button", { name: "Filter by abcdef12" })).toBeInTheDocument();
     expect(banned.getByText("Officer, Auditor")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Action log" })).toBeInTheDocument();
   });
@@ -93,7 +93,7 @@ describe("ActionsPage", () => {
     const queries = stub();
     const user = userEvent.setup();
     open();
-    await user.click(await screen.findByRole("button", { name: "Asha Rao" }));
+    await user.click(await screen.findByRole("button", { name: "Filter by Asha Rao" }));
     await waitFor(() => expect(queries.at(-1)).toBe("?actorId=u-1&page=0&size=20"));
     expect(await screen.findByText("Actions by Asha Rao")).toBeInTheDocument();
   });
@@ -110,5 +110,12 @@ describe("ActionsPage", () => {
   it("isForOfficersOnly", async () => {
     open("/actions", "auditor");
     expect(await screen.findByText("Your role cannot open this page.")).toBeInTheDocument();
+  });
+
+  it("doesNotBlameTheFiltersPastTheLastPage", async () => {
+    server.use(http.get("*/api/actions", () => HttpResponse.json(paged([], 45))));
+    open("/actions?page=7");
+    expect(await screen.findByText("Nothing on this page")).toBeInTheDocument();
+    expect(screen.queryByText("No actions match these filters.")).not.toBeInTheDocument();
   });
 });

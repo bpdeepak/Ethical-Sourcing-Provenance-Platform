@@ -132,4 +132,14 @@ describe("AssetsPage", () => {
       await screen.findByText("Supplier names could not be loaded, so ids are shown instead."),
     ).toBeVisible();
   });
+
+  it("doesNotBlameTheFiltersPastTheLastPage", async () => {
+    server.use(
+      http.get("*/api/suppliers/directory", () => HttpResponse.json([])),
+      http.get("*/api/provenance/assets", () => HttpResponse.json(assetPage([], 7, 20, 45))),
+    );
+    openAs(current, { roles: ["officer"] }, "/assets?page=7");
+    expect(await screen.findByText("Nothing on this page")).toBeInTheDocument();
+    expect(screen.queryByText("No assets match these filters.")).not.toBeInTheDocument();
+  });
 });

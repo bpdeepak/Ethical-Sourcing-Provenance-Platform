@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { DirectoryNotice } from "@/features/directory/DirectoryNotice";
 import { useDirectory } from "@/features/directory/useDirectory";
+import { cn } from "@/lib/utils";
 import { cardClass, inputClass } from "@/ui/controls";
 import { FilterTabs } from "@/ui/FilterTabs";
 import { formatWhen } from "@/ui/format";
@@ -43,7 +44,7 @@ export function AlertsPage({ filters, onChange }: Props) {
             aria-label="Supplier"
             value={supplierId ?? ""}
             onChange={(e) => onChange({ supplierId: e.target.value || undefined, page: 0 })}
-            className={`${inputClass} ml-auto w-64`}
+            className={cn(inputClass, "ml-auto w-64")}
           >
             <option value="">All suppliers</option>
             {unlisted && <option value={supplierId}>{supplierId}</option>}
@@ -97,13 +98,13 @@ export function AlertsPage({ filters, onChange }: Props) {
             ))}
           </tbody>
         </table>
-        {data && rows.length === 0 && (
+        {data?.page.totalElements === 0 && (
           <p className="px-5 py-6 text-text-2">No alerts match these filters.</p>
         )}
         <ListPager
           page={page}
           size={ALERT_PAGE_SIZE}
-          total={data?.page.totalElements ?? 0}
+          total={data?.page.totalElements}
           onPage={(next) => onChange({ page: next })}
         />
       </section>

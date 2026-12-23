@@ -60,4 +60,12 @@ describe("AuditsPage", () => {
     await user.click(screen.getByRole("button", { name: "Previous" }));
     await waitFor(() => expect(queries.at(-1)).toBe("?page=0&size=20"));
   });
+
+  it("doesNotBlameTheFiltersPastTheLastPage", async () => {
+    stub();
+    server.use(http.get("*/api/compliance/audits", () => HttpResponse.json(paged([], 45))));
+    open("officer", "/audits?page=7");
+    expect(await screen.findByText("Nothing on this page")).toBeInTheDocument();
+    expect(screen.queryByText("No audits match these filters.")).not.toBeInTheDocument();
+  });
 });

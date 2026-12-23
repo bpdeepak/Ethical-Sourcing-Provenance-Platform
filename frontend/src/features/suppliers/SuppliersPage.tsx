@@ -88,7 +88,6 @@ export function SuppliersPage() {
     rowCount: data?.page.totalElements,
   });
 
-  const total = data?.page.totalElements ?? 0;
   const filter = (next: SupplierStatus | undefined) => {
     setStatus(next);
     setPage(0);
@@ -170,10 +169,15 @@ export function SuppliersPage() {
             ))}
           </tbody>
         </table>
-        {data && rows.length === 0 && (
+        {data?.page.totalElements === 0 && (
           <p className="px-5 py-6 text-text-2">No suppliers match these filters.</p>
         )}
-        <ListPager page={page} size={data?.page.size ?? PAGE_SIZE} total={total} onPage={setPage} />
+        <ListPager
+          page={page}
+          size={data?.page.size ?? PAGE_SIZE}
+          total={data?.page.totalElements}
+          onPage={setPage}
+        />
       </section>
       {registering && <RegisterSupplierDialog onClose={() => setRegistering(false)} />}
     </div>

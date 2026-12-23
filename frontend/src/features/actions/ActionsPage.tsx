@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { cn } from "@/lib/utils";
 import { cardClass, inputClass } from "@/ui/controls";
 import { FilterChip } from "@/ui/FilterChip";
 import { formatWhen, materialLabel, shortId } from "@/ui/format";
@@ -82,6 +83,7 @@ export function ActionsPage({ filters, onChange }: Props) {
                   <button
                     type="button"
                     className="font-medium hover:text-accent-ink"
+                    aria-label={`Filter by ${actorLabel(a.actorId, a.actorName)}`}
                     onClick={() => onChange({ actorId: a.actorId, page: 0 })}
                   >
                     {actorLabel(a.actorId, a.actorName)}
@@ -96,13 +98,13 @@ export function ActionsPage({ filters, onChange }: Props) {
             ))}
           </tbody>
         </table>
-        {data && rows.length === 0 && (
+        {data?.page.totalElements === 0 && (
           <p className="px-5 py-6 text-text-2">No actions match these filters.</p>
         )}
         <ListPager
           page={page}
           size={ACTION_PAGE_SIZE}
-          total={data?.page.totalElements ?? 0}
+          total={data?.page.totalElements}
           onPage={(next) => onChange({ page: next })}
         />
       </section>
@@ -127,7 +129,7 @@ function CodeSelect({ label, all, options, name, value, onChange }: SelectProps)
       aria-label={label}
       value={value ?? ""}
       onChange={(e) => onChange(e.target.value || undefined)}
-      className={`${inputClass} w-56`}
+      className={cn(inputClass, "w-56")}
     >
       <option value="">{all}</option>
       {codes.map((code) => (
