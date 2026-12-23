@@ -126,6 +126,7 @@ public class YieldExceeded implements RuleType<YieldExceeded.YieldParams> {
         evidence.put("tolerancePercent", params.tolerancePercent().toPlainString());
         if (e.material() != null) {
             evidence.put("material", e.material());
+            evidence.put("materialTotal", e.materialTotal().toPlainString());
         }
         evidence.put("outputAssetIds", outputIds);
         return Optional.of(new RuleHit(supplierId, t.event().eventId().toString(),

@@ -40,7 +40,8 @@ class MassBalanceTest {
         assertThat(MassBalance.check(inputs, List.of(line("YARN", "99", "kg")), refs, FIVE_PERCENT))
                 .isInstanceOf(Within.class);
         assertThat(MassBalance.check(inputs, List.of(line("YARN", "100", "kg")), refs, FIVE_PERCENT))
-                .isEqualTo(new Exceeded(new BigDecimal("100"), new BigDecimal("100"), new BigDecimal("0.95"), "YARN", "kg", "kg"));
+                .isEqualTo(new Exceeded(new BigDecimal("100"), new BigDecimal("100"), new BigDecimal("0.95"), "YARN",
+                        new BigDecimal("100"), "kg", "kg"));
     }
 
     @Test

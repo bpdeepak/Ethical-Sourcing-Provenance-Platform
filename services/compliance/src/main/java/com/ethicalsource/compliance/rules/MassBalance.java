@@ -19,6 +19,7 @@ public final class MassBalance {
 
     /** {@code material} names the output over its own limit, or is null when only the total breaches. */
     public record Exceeded(BigDecimal inputTotal, BigDecimal outputTotal, BigDecimal maxYield, String material,
+            BigDecimal materialTotal,
             String inputUnit, String outputUnit) implements Result {}
 
     private record Side(BigDecimal total, String unit, Map<String, BigDecimal> byMaterial) {}
@@ -41,12 +42,14 @@ public final class MassBalance {
         for (var o : out.get().byMaterial().entrySet()) {
             var materialYield = largestYieldInto(o.getKey(), in.get(), out.get(), refs);
             if (o.getValue().compareTo(in.get().total().multiply(materialYield).multiply(factor)) > 0) {
-                return new Exceeded(in.get().total(), out.get().total(), materialYield, o.getKey(), in.get().unit(),
+                return new Exceeded(in.get().total(), out.get().total(), materialYield, o.getKey(), o.getValue(),
+                        in.get().unit(),
                         out.get().unit());
             }
         }
         if (out.get().total().compareTo(in.get().total().multiply(maxYield.get()).multiply(factor)) > 0) {
-            return new Exceeded(in.get().total(), out.get().total(), maxYield.get(), null, in.get().unit(),
+            return new Exceeded(in.get().total(), out.get().total(), maxYield.get(), null, null,
+                    in.get().unit(),
                     out.get().unit());
         }
         return new Within();
