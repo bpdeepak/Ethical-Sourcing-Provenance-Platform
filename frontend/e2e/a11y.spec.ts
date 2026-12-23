@@ -1,7 +1,9 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { recordedAssetId, uniqueQuantity } from "./ledger";
-import { signedInPage, USERS } from "./login";
+import { recordedAssetId, spunFrom, uniqueQuantity } from "./ledger";
+import { signedInPage, signIn, USERS } from "./login";
+import { waitUntilLive, watchStreams } from "./streams";
+import { addFinding, ban, registerApproved, scheduleAudit, uniqueName } from "./suppliers";
 
 const SHOT_DIR = "../docs/assets";
 
@@ -15,6 +17,13 @@ async function expectNoSeriousViolations(page: Page) {
       (v) => `${v.id} (${v.impact}): ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`,
     ),
   ).toEqual([]);
+}
+
+/** The arrival message would cover part of the page, and leaves by itself after 6 s. */
+async function dismissArrival(page: Page) {
+  const dismiss = page.getByRole("status").getByRole("button", { name: "Dismiss" });
+  await dismiss.click();
+  await expect(dismiss).toBeHidden();
 }
 
 test.describe("officer screens", () => {
@@ -48,6 +57,73 @@ test.describe("officer screens", () => {
       page.getByRole("heading", { level: 1, name: "Green Valley Cotton Co-op" }),
     ).toBeVisible();
     await expect(page.getByText("Green Valley Farm").first()).toBeVisible();
+    await expectNoSeriousViolations(page);
+    await page.context().close();
+  });
+
+  test("alert detail", async ({ browser, colorScheme }) => {
+    test.setTimeout(180_000);
+    const context = await browser.newContext({ colorScheme });
+    const streams = watchStreams(context);
+    const page = await context.newPage();
+    await signIn(page, USERS.officer, "/suppliers");
+    await waitUntilLive(streams);
+    const name = uniqueName("Harbour Knitwear");
+    await registerApproved(page, name);
+    await ban(page, "Certificate GOTS-4471 turned out to be forged");
+    await page.getByRole("link", { name: "Alerts for this supplier" }).click();
+    await page.getByRole("link", { name: `${name} was banned` }).click();
+    await expect(page.getByRole("heading", { name: "What happened" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "History" })).toContainText("Alert raised");
+    await dismissArrival(page);
+    await expectNoSeriousViolations(page);
+    if (process.env.SAVE_SCREENSHOTS) {
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await page.screenshot({
+        path: `${SHOT_DIR}/3c-alert-${colorScheme}.png`,
+        animations: "disabled",
+      });
+    }
+    await page.context().close();
+  });
+
+  test("rules with the dialog open", async ({ browser, colorScheme }) => {
+    const page = await signedInPage(browser, USERS.officer, "/rules", colorScheme);
+    await page.getByRole("button", { name: "Edit Yield exceeds reference" }).click();
+    await expect(page.getByRole("dialog", { name: "Edit rule" })).toBeVisible();
+    await expectNoSeriousViolations(page);
+    await page.context().close();
+  });
+
+  test("inbox", async ({ browser, colorScheme }) => {
+    const page = await signedInPage(browser, USERS.officer, "/notifications", colorScheme);
+    const inbox = page.getByRole("region", { name: "Inbox" });
+    // The alert test above left at least one.
+    await expect(inbox.getByRole("listitem").first()).toBeVisible();
+    await expect(page.getByLabel("Also send notifications by email")).toBeVisible();
+    await expectNoSeriousViolations(page);
+    await page.context().close();
+  });
+});
+
+test.describe("auditor screens", () => {
+  test("audit in progress", async ({ browser, colorScheme }) => {
+    const officer = await signedInPage(browser, USERS.officer, "/suppliers");
+    const name = uniqueName("Harbour Tannery");
+    const supplierId = await registerApproved(officer, name);
+    await scheduleAudit(officer, "Working conditions");
+    await officer.context().close();
+
+    const page = await signedInPage(
+      browser,
+      USERS.auditor,
+      `/audits?supplierId=${supplierId}`,
+      colorScheme,
+    );
+    await page.getByRole("link", { name: `Labour audit of ${name}` }).click();
+    await page.getByRole("button", { name: "Start audit" }).click();
+    await addFinding(page, "Critical", "The fire exit was locked during the shift.");
+    await expect(page.getByRole("radio", { name: "Passed" })).toBeDisabled();
     await expectNoSeriousViolations(page);
     await page.context().close();
   });
@@ -88,7 +164,7 @@ test.describe("supplier screens", () => {
     await tabTo(page.getByRole("combobox", { name: "Material" }));
     await page.keyboard.type("YARN");
     await tabTo(page.getByRole("textbox", { name: "Quantity" }));
-    await page.keyboard.type(String(kg - 1));
+    await page.keyboard.type(String(spunFrom(kg)));
     const submit = page.getByRole("button", { name: "Record transformation" });
     await tabTo(submit);
     await expect(submit).toBeFocused();

@@ -5,6 +5,9 @@ export function uniqueQuantity() {
   return 10_000 + (Date.now() % 900_000);
 }
 
+/** Yarn a mill may report for this much cotton; more raises an alert and costs the demo mill trust. */
+export const spunFrom = (cottonKg: number) => Math.floor(cottonKg * 0.9);
+
 export const formatKg = (n: number) => `${n.toLocaleString("en")} kg`;
 
 /** Records a harvest through the form and returns the new asset's full id. */
