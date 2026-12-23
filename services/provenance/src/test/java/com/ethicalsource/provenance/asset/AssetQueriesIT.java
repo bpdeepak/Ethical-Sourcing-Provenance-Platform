@@ -86,7 +86,12 @@ class AssetQueriesIT extends ProvenanceIT {
         assertThat(ids(list(officer(), "?madeBy=SUP-Q6&size=100"))).containsExactlyInAnyOrder(harvest, input, output);
         assertThat(ids(list(officer(), "?madeBy=SUP-Q7&size=100"))).isEmpty();
         assertThat(ids(list(officer(), "?madeBy=SUP-Q6&status=CONSUMED&size=100"))).containsExactly(input);
-        assertThat(ids(list(supplier("SUP-Q7"), "?madeBy=SUP-Q6&size=100"))).containsExactly(output);
+        // Own id: the filter would return nothing here if it applied to a supplier.
+        assertThat(ids(list(supplier("SUP-Q7"), "?madeBy=SUP-Q7&size=100"))).containsExactly(output);
+
+        String cloth = transform(mvc, json, supplier("SUP-Q7"), List.of(output), "fabric").get(0);
+
+        assertThat(ids(list(officer(), "?madeBy=SUP-Q7&size=100"))).containsExactly(cloth);
     }
 
     private static List<String> ids(JsonNode page) {
