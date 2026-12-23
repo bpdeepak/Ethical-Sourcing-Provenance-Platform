@@ -1,5 +1,5 @@
 import { expect, type Browser, type Page } from "@playwright/test";
-type ColorScheme = "light" | "dark" | "no-preference" | null;
+export type ColorScheme = "light" | "dark" | "no-preference" | null;
 
 // Demo realm users (deploy/keycloak/realm-esp.json); the password is the realm's committed demo value.
 const PASSWORD = "demo1234";

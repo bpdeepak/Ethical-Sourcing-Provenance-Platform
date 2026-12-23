@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Browser, type Page } from "@playwright/test";
 import { recordedAssetId, spunFrom, uniqueQuantity } from "./ledger";
-import { signedInPage, signIn, USERS } from "./login";
+import { signedInPage, signIn, USERS, type ColorScheme } from "./login";
 import { waitUntilLive, watchStreams } from "./streams";
 import { addFinding, ban, registerApproved, scheduleAudit, uniqueName } from "./suppliers";
 
@@ -19,11 +19,25 @@ async function expectNoSeriousViolations(page: Page) {
   ).toEqual([]);
 }
 
-/** The arrival message would cover part of the page, and leaves by itself after 6 s. */
+/** The arrival message would cover part of the page. */
 async function dismissArrival(page: Page) {
   const dismiss = page.getByRole("status").getByRole("button", { name: "Dismiss" });
-  await dismiss.click();
+  // It may have left by itself, which is just as good: only its absence matters.
+  await dismiss.click({ timeout: 10_000 }).catch(() => {});
   await expect(dismiss).toBeHidden();
+}
+
+/** An officer's page after banning a new supplier, which raises an alert and a notification. */
+async function officerWhoBanned(browser: Browser, supplier: string, colorScheme: ColorScheme) {
+  const context = await browser.newContext({ colorScheme });
+  const streams = watchStreams(context);
+  const page = await context.newPage();
+  await signIn(page, USERS.officer, "/suppliers");
+  await waitUntilLive(streams);
+  await registerApproved(page, supplier);
+  await ban(page, "Certificate GOTS-4471 turned out to be forged");
+  await dismissArrival(page);
+  return page;
 }
 
 test.describe("officer screens", () => {
@@ -63,19 +77,12 @@ test.describe("officer screens", () => {
 
   test("alert detail", async ({ browser, colorScheme }) => {
     test.setTimeout(180_000);
-    const context = await browser.newContext({ colorScheme });
-    const streams = watchStreams(context);
-    const page = await context.newPage();
-    await signIn(page, USERS.officer, "/suppliers");
-    await waitUntilLive(streams);
     const name = uniqueName("Harbour Knitwear");
-    await registerApproved(page, name);
-    await ban(page, "Certificate GOTS-4471 turned out to be forged");
+    const page = await officerWhoBanned(browser, name, colorScheme);
     await page.getByRole("link", { name: "Alerts for this supplier" }).click();
     await page.getByRole("link", { name: `${name} was banned` }).click();
     await expect(page.getByRole("heading", { name: "What happened" })).toBeVisible();
     await expect(page.getByRole("region", { name: "History" })).toContainText("Alert raised");
-    await dismissArrival(page);
     await expectNoSeriousViolations(page);
     if (process.env.SAVE_SCREENSHOTS) {
       await page.setViewportSize({ width: 1280, height: 900 });
@@ -96,10 +103,12 @@ test.describe("officer screens", () => {
   });
 
   test("inbox", async ({ browser, colorScheme }) => {
-    const page = await signedInPage(browser, USERS.officer, "/notifications", colorScheme);
+    test.setTimeout(180_000);
+    const name = uniqueName("Harbour Hosiery");
+    const page = await officerWhoBanned(browser, name, colorScheme);
+    await page.getByRole("link", { name: "Notifications" }).click();
     const inbox = page.getByRole("region", { name: "Inbox" });
-    // The alert test above left at least one.
-    await expect(inbox.getByRole("listitem").first()).toBeVisible();
+    await expect(inbox.getByRole("listitem").filter({ hasText: name })).toBeVisible();
     await expect(page.getByLabel("Also send notifications by email")).toBeVisible();
     await expectNoSeriousViolations(page);
     await page.context().close();
