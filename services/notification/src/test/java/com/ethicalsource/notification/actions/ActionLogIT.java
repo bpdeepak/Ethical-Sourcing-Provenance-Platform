@@ -1,6 +1,7 @@
 package com.ethicalsource.notification.actions;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -69,6 +70,21 @@ class ActionLogIT extends NotificationIT {
                 .andExpect(jsonPath("$.content[0].eventId").value(low))
                 .andExpect(jsonPath("$.page.totalElements").value(2));
         mvc.perform(get(API + "?size=101").with(officer())).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void namesThePersonBehindAnEntry() throws Exception {
+        publish(TOPIC, "k", action(UUID.randomUUID(), "2026-12-22T09:02:00Z",
+                "a2000000-0000-4000-8000-000000000002", "audit.close", "AUDIT", "A-1"));
+        publish(TOPIC, "k", action(UUID.randomUUID(), "2026-12-22T09:01:00Z", "system", "audit.close", "AUDIT", "A-2"));
+        publish(TOPIC, "k", action(UUID.randomUUID(), "2026-12-22T09:00:00Z", UUID.randomUUID().toString(),
+                "audit.close", "AUDIT", "A-3"));
+        awaitRows(3);
+
+        mvc.perform(get(API).with(officer()))
+                .andExpect(jsonPath("$.content[0].actorName").value("Olivia Officer"))
+                .andExpect(jsonPath("$.content[1].actorName").value(nullValue()))
+                .andExpect(jsonPath("$.content[2].actorName").value(nullValue()));
     }
 
     @Test

@@ -1,6 +1,7 @@
 package com.ethicalsource.notification.actions.web;
 
 import com.ethicalsource.notification.actions.ActionLog;
+import com.ethicalsource.notification.directory.UserNames;
 import com.ethicalsource.platform.security.CurrentUser;
 import com.ethicalsource.platform.security.Role;
 import jakarta.validation.constraints.Max;
@@ -18,8 +19,11 @@ class ActionController {
 
     private final ActionLog log;
 
-    ActionController(ActionLog log) {
+    private final UserNames names;
+
+    ActionController(ActionLog log, UserNames names) {
         this.log = log;
+        this.names = names;
     }
 
     @GetMapping
@@ -31,6 +35,8 @@ class ActionController {
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
         user.requireAny(Role.OFFICER);
-        return new PagedModel<>(log.list(actorId, action, subjectType, subjectId, page, size));
+        var entries = log.list(actorId, action, subjectType, subjectId, page, size);
+        var actorNames = names.of(entries.map(ActionResponse::actorId).getContent());
+        return new PagedModel<>(entries.map(e -> e.withActorName(actorNames.get(e.actorId()))));
     }
 }
