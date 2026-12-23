@@ -10,9 +10,10 @@ import { useEffect, useState } from "react";
 import { useSession } from "@/auth/useSession";
 import type { components } from "@/api/supplier";
 import { button, cardClass } from "@/ui/controls";
+import { FilterTabs } from "@/ui/FilterTabs";
+import { ListPager } from "@/ui/ListPager";
 import { ProblemNotice } from "@/ui/ProblemNotice";
 import { StatusBadge } from "@/ui/StatusBadge";
-import { materialLabel } from "@/ui/format";
 import { PAGE_SIZE, useSuppliers } from "./queries";
 import { RegisterSupplierDialog } from "./RegisterSupplierDialog";
 import { STATUS_FILTERS, type SupplierStatus } from "./model";
@@ -87,9 +88,7 @@ export function SuppliersPage() {
     rowCount: data?.page.totalElements,
   });
 
-  const first = (data?.page.number ?? 0) * (data?.page.size ?? PAGE_SIZE) + 1;
   const total = data?.page.totalElements ?? 0;
-  const totalPages = data?.page.totalPages ?? 0;
   const filter = (next: SupplierStatus | undefined) => {
     setStatus(next);
     setPage(0);
@@ -113,23 +112,7 @@ export function SuppliersPage() {
       </div>
       <section className={cardClass}>
         <div className="flex items-center justify-between gap-4 px-5 py-4">
-          <div
-            role="group"
-            aria-label="Status"
-            className="inline-flex gap-0.5 rounded-control border border-hairline-strong p-0.5"
-          >
-            {[undefined, ...STATUS_FILTERS].map((s) => (
-              <button
-                key={s ?? "all"}
-                type="button"
-                aria-pressed={status === s}
-                onClick={() => filter(s)}
-                className="h-8 rounded-control px-3 text-sm text-text-2 transition-colors duration-(--dur-fast) ease-(--ease) hover:text-text aria-pressed:bg-bg-sunken aria-pressed:text-text aria-pressed:shadow-[inset_0_0_0_1px_var(--hairline)]"
-              >
-                {s ? materialLabel(s) : "All"}
-              </button>
-            ))}
-          </div>
+          <FilterTabs label="Status" options={STATUS_FILTERS} value={status} onChange={filter} />
           <label className="flex h-9 w-80 items-center gap-2 rounded-control border border-hairline-strong bg-surface px-3 text-text-muted focus-within:border-focus focus-within:ring-2 focus-within:ring-focus/25">
             <Search className="size-4 shrink-0" strokeWidth={1.5} aria-hidden="true" />
             <span className="sr-only">Search suppliers</span>
@@ -190,29 +173,7 @@ export function SuppliersPage() {
         {data && rows.length === 0 && (
           <p className="px-5 py-6 text-text-2">No suppliers match these filters.</p>
         )}
-        <div className="flex items-center justify-between border-t border-hairline px-5 py-3 text-sm text-text-muted">
-          <span>
-            {total === 0 ? "0 results" : `${first} to ${first + rows.length - 1} of ${total}`}
-          </span>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              className={button.small}
-              disabled={page === 0}
-              onClick={() => setPage(page - 1)}
-            >
-              Previous
-            </button>
-            <button
-              type="button"
-              className={button.small}
-              disabled={page + 1 >= totalPages}
-              onClick={() => setPage(page + 1)}
-            >
-              Next
-            </button>
-          </div>
-        </div>
+        <ListPager page={page} size={data?.page.size ?? PAGE_SIZE} total={total} onPage={setPage} />
       </section>
       {registering && <RegisterSupplierDialog onClose={() => setRegistering(false)} />}
     </div>

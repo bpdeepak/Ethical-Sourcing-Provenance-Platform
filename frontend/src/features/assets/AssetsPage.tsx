@@ -2,16 +2,13 @@ import { Search, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useDirectory } from "@/features/directory/useDirectory";
 import { button, cardClass } from "@/ui/controls";
+import { FilterTabs } from "@/ui/FilterTabs";
+import { ListPager } from "@/ui/ListPager";
 import { ProblemNotice } from "@/ui/ProblemNotice";
 import { AssetTable } from "./AssetTable";
 import { ASSET_PAGE_SIZE, useAssets, type AssetFilters } from "./queries";
 
-const STATUSES = [
-  { value: undefined, label: "All" },
-  { value: "ACTIVE", label: "Held" },
-  { value: "IN_TRANSIT", label: "In transit" },
-  { value: "CONSUMED", label: "Consumed" },
-] as const;
+const STATUSES = ["ACTIVE", "IN_TRANSIT", "CONSUMED"] as const;
 
 type Props = { filters: AssetFilters; onChange: (patch: Partial<AssetFilters>) => void };
 
@@ -31,7 +28,6 @@ export function AssetsPage({ filters, onChange }: Props) {
 
   const rows = data?.content ?? [];
   const total = data?.total ?? 0;
-  const first = page * ASSET_PAGE_SIZE + 1;
 
   return (
     <div className="flex flex-col gap-6">
@@ -41,23 +37,13 @@ export function AssetsPage({ filters, onChange }: Props) {
       </div>
       <section className={cardClass}>
         <div className="flex flex-wrap items-center justify-between gap-4 px-5 py-4">
-          <div
-            role="group"
-            aria-label="Status"
-            className="inline-flex gap-0.5 rounded-control border border-hairline-strong p-0.5"
-          >
-            {STATUSES.map((s) => (
-              <button
-                key={s.label}
-                type="button"
-                aria-pressed={status === s.value}
-                onClick={() => onChange({ status: s.value, page: 0 })}
-                className="h-8 rounded-control px-3 text-sm text-text-2 transition-colors duration-(--dur-fast) ease-(--ease) hover:text-text aria-pressed:bg-bg-sunken aria-pressed:text-text aria-pressed:shadow-[inset_0_0_0_1px_var(--hairline)]"
-              >
-                {s.label}
-              </button>
-            ))}
-          </div>
+          <FilterTabs
+            label="Status"
+            options={STATUSES}
+            labels={{ ACTIVE: "Held" }}
+            value={status}
+            onChange={(next) => onChange({ status: next, page: 0 })}
+          />
           <div className="flex items-center gap-3">
             {holder && (
               <SupplierChip
@@ -97,29 +83,12 @@ export function AssetsPage({ filters, onChange }: Props) {
         {data && rows.length === 0 && (
           <p className="px-5 py-6 text-text-2">No assets match these filters.</p>
         )}
-        <div className="flex items-center justify-between border-t border-hairline px-5 py-3 text-sm text-text-muted">
-          <span>
-            {total === 0 ? "0 results" : `${first} to ${first + rows.length - 1} of ${total}`}
-          </span>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              className={button.small}
-              disabled={page === 0}
-              onClick={() => onChange({ page: page - 1 })}
-            >
-              Previous
-            </button>
-            <button
-              type="button"
-              className={button.small}
-              disabled={(page + 1) * ASSET_PAGE_SIZE >= total}
-              onClick={() => onChange({ page: page + 1 })}
-            >
-              Next
-            </button>
-          </div>
-        </div>
+        <ListPager
+          page={page}
+          size={ASSET_PAGE_SIZE}
+          total={total}
+          onPage={(next) => onChange({ page: next })}
+        />
       </section>
     </div>
   );
