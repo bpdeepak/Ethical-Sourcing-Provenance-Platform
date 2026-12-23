@@ -24,6 +24,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -38,6 +39,7 @@ class GatewayStreamIT {
     private static final String EVENT = "event: sync";
     // WireMock sends whole bodies only, so the open streams need a hand-written upstream.
     private static final HttpServer UPSTREAM = startUpstream();
+    private static final AtomicInteger REFUSALS = new AtomicInteger();
     private static volatile CountDownLatch streamsMayEnd;
 
     @LocalServerPort int port;
@@ -83,6 +85,15 @@ class GatewayStreamIT {
         }
     }
 
+    @Test
+    void aRefusalIsPassedOnInsteadOfRetried() throws Exception {
+        var refused = send("/api/notifications/refused", Duration.ofSeconds(10), BodyHandlers.discarding());
+
+        assertThat(refused.statusCode()).isEqualTo(429);
+        assertThat(refused.headers().firstValue("Retry-After")).hasValue("30");
+        assertThat(REFUSALS).hasValue(1);
+    }
+
     // Long enough for the cold first request, which also fetches the signing keys.
     private HttpResponse<InputStream> openStream() throws Exception {
         return send("/api/notifications/stream", Duration.ofSeconds(10), BodyHandlers.ofInputStream());
@@ -110,6 +121,12 @@ class GatewayStreamIT {
             server.createContext("/api/notifications/unread-count", exchange -> {
                 exchange.sendResponseHeaders(200, 2);
                 exchange.getResponseBody().write("{}".getBytes(StandardCharsets.UTF_8));
+                exchange.close();
+            });
+            server.createContext("/api/notifications/refused", exchange -> {
+                REFUSALS.incrementAndGet();
+                exchange.getResponseHeaders().set("Retry-After", "30");
+                exchange.sendResponseHeaders(429, -1);
                 exchange.close();
             });
             server.start();
