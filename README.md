@@ -39,7 +39,7 @@ Most of the domain is not built yet. This is what exists today:
 - Thirty-one ADRs ([index](docs/adr/README.md)) and GitHub Actions workflows for build, tests,
   a Compose smoke test, chart checks and a kind smoke test.
 
-Not used yet: MinIO runs, and so do two of the six service databases, but no service talks to them.
+Not used yet: MinIO (off by default) and two of the six service databases; no service talks to them.
 Document-AI and risk-ML services, and all ML and LLM features are planned for later phases.
 
 The CI workflow files are committed but have not run on GitHub yet, so there are no badges and
@@ -179,10 +179,10 @@ make down    # stops the stack AND deletes its volumes (databases, MinIO data)
 
 The first `make up` takes a few minutes. `make seed` creates the demo suppliers `SUP-001` to `SUP-004` (approved, each with a site and a verified certificate) and builds the chain cotton to yarn to fabric to garment across them;
 it is idempotent (fixed request ids, so a second run is a set of replays) and `make smoke` runs it too. Other targets: `make logs`, `make up-full` (adds
-Grafana and OpenTelemetry export), `make token TOKEN_USER=officer@demo.esp` (prints an access
+Grafana, OpenTelemetry export and MinIO), `make token TOKEN_USER=officer@demo.esp` (prints an access
 token).
 
-The Keycloak admin console (http://localhost:8180) and the MinIO console log in with the values you
+The Keycloak admin console (http://localhost:8180) and the MinIO console (`make up-full` only) log in with the values you
 set in `.env`: `KEYCLOAK_ADMIN_USER` (default `admin`) and `KEYCLOAK_ADMIN_PASSWORD`, and `MINIO_ROOT_USER`
 and `MINIO_ROOT_PASSWORD`. On kind the Keycloak admin user is `admin` with the same
 `KEYCLOAK_ADMIN_PASSWORD`.
@@ -307,7 +307,7 @@ All ports bind to `127.0.0.1`.
 | Gateway (API) | http://localhost:8080 | `GATEWAY_HOST_PORT` |
 | Keycloak | http://localhost:8180 | `KEYCLOAK_HOST_PORT` (see note below) |
 | Mailpit UI | http://localhost:8025 | `MAILPIT_HOST_PORT` |
-| MinIO console | http://localhost:9001 | `MINIO_CONSOLE_HOST_PORT` |
+| MinIO console (`make up-full` only) | http://localhost:9001 | `MINIO_CONSOLE_HOST_PORT` |
 | Grafana (`make up-full` only) | http://localhost:3000 | `GRAFANA_HOST_PORT` |
 | PostgreSQL | `localhost:5432` | `POSTGRES_HOST_PORT` |
 | Kafka (from the host) | `localhost:29092` | `KAFKA_HOST_PORT` |
@@ -323,8 +323,10 @@ Things a new user may trip over:
   the public URL as issuer, and the services check it.
 - **`make down` deletes volumes**, so all database and MinIO data is lost. Use
   `docker compose down` to keep it.
-- **Memory:** `docker stats` right after startup showed about 2.1 GB across the Compose core containers
-  (Keycloak about 1.1 GB, gateway and supplier about 230 MB each). Grafana (`make up-full`) adds more; not re-measured.
+- **Memory:** `docker stats` showed about 2.9 GB across the Compose core containers after startup and 3.2 GB after
+  the browser tests (Keycloak about 650 MB, each Java service 280 to 410 MB). Grafana and MinIO (`make up-full`) add more.
+- **Restarting only Keycloak** gives it new signing keys, so services get 401 from each other until their cached
+  tokens expire. Restart the whole stack instead.
 
 ## Kubernetes (kind)
 
@@ -340,11 +342,13 @@ make kind-smoke    # the same checks, through Envoy Gateway
 make kind-down     # deletes the cluster
 ```
 
+`KIND_FULL=1 make kind-deploy` (or `KIND_FULL=1 make dev`) adds Grafana, OpenTelemetry export and MinIO.
+
 `make kind-deploy` reads secrets from `.env` (`cp .env.example .env` if you have not run
 `make up`). Entry points: API at http://esp.localhost:8088, Keycloak at
 http://auth.esp.localhost:8088. Same demo logins. `*.localhost` names resolve to loopback in most browsers and on many systems; if `curl` or your
 OS does not resolve them, add `127.0.0.1 esp.localhost auth.esp.localhost` to `/etc/hosts`. Measured memory of the
-whole cluster: about 5.3 GiB.
+whole cluster: about 5.5 GiB, without Grafana and MinIO.
 
 Inner loop with [Tilt](https://tilt.dev):
 
@@ -362,8 +366,12 @@ make dev     # tilt up, pinned to context kind-esp; needs make kind-up first
 ## Tests
 
 ```bash
-make test    # ./gradlew check; needs JDK 25 and Docker (Testcontainers)
+make test    # ./gradlew check; needs Docker (Testcontainers) and a JDK 17 or newer to start Gradle
 ```
+
+The build uses JDK 25 and downloads it to `~/.gradle/jdks` if the machine has none.
+
+On a 16 GB machine, including WSL2, stop the Compose stack before the backend tests or kind.
 
 Frontend tests: `cd frontend && npm run lint && npm test` (see [`frontend/README.md`](frontend/README.md)).
 
