@@ -94,8 +94,8 @@ kafka:
   version: 4.3.2
   storage: 5Gi
   resources:
-    requests: {cpu: 200m, memory: 768Mi}
-    limits: {memory: 1280Mi}
+    requests: {cpu: 200m, memory: 512Mi}
+    limits: {memory: 1Gi}
 
 keycloak:
   image: quay.io/keycloak/keycloak:26.8.2
@@ -104,14 +104,14 @@ keycloak:
   # Realm JSON, passed with --set-file keycloak.realm=deploy/keycloak/realm-esp.json.
   realm: ""
   resources:
-    requests: {cpu: 200m, memory: 768Mi}
-    limits: {memory: 1280Mi}
+    requests: {cpu: 200m, memory: 512Mi}
+    limits: {memory: 1Gi}
 
 gatewayApi:
   className: eg
   nodePort: 30080
 
-# Simple single-container infrastructure rendered by templates/infra.yaml.
+# Simple single-container infrastructure rendered by templates/infra.yaml; KIND_FULL=1 enables the optional ones.
 infra:
   redis:
     image: redis:8-alpine
@@ -121,6 +121,7 @@ infra:
       requests: {cpu: 50m, memory: 32Mi}
       limits: {memory: 128Mi}
   minio:
+    enabled: false # no service uses it yet
     image: coollabsio/minio:RELEASE.2025-10-15T17-29-55Z
     args: [minio, server, /data, --console-address, ":9001"]
     ports: [{name: s3, port: 9000}, {name: console, port: 9001}]
@@ -137,6 +138,7 @@ infra:
       requests: {cpu: 25m, memory: 32Mi}
       limits: {memory: 128Mi}
   otel-lgtm:
+    enabled: false
     image: grafana/otel-lgtm:0.43.0
     ports: [{name: grafana, port: 3000}, {name: otlp-grpc, port: 4317}, {name: otlp-http, port: 4318}]
     probe: {httpGet: {path: /api/health, port: grafana}}

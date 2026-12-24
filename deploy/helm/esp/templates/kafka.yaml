@@ -16,8 +16,8 @@ spec:
   resources:
     {{- toYaml .Values.kafka.resources | nindent 4 }}
   jvmOptions:
-    "-Xms": 384m
-    "-Xmx": 640m
+    "-Xms": 128m
+    "-Xmx": 384m
 ---
 apiVersion: kafka.strimzi.io/v1
 kind: Kafka

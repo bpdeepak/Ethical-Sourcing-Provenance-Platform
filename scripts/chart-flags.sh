@@ -15,3 +15,9 @@ for pair in \
   keycloak.realm=deploy/keycloak/realm-esp.json; do
   echo "--set-file=${pair%%=*}=${base}${pair#*=}"
 done
+
+# KIND_FULL=1 adds Grafana (with OTel export) and MinIO.
+if [[ "${KIND_FULL:-0}" == 1 ]]; then
+  echo "--set=infra.otel-lgtm.enabled=true"
+  echo "--set=infra.minio.enabled=true"
+fi

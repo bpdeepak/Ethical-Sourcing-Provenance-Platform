@@ -20,7 +20,7 @@ up:
 	test -f .env || cp .env.example .env
 	docker compose up -d --build --wait
 
-# Adds Grafana/Tempo and turns on OTel export in the services
+# Adds Grafana/Tempo and MinIO, and turns on OTel export in the services
 up-full:
 	test -f .env || cp .env.example .env
 	ESP_OTEL_ENABLED=true docker compose --profile full up -d --build --wait
@@ -47,7 +47,7 @@ down:
 token:
 	@./scripts/get-token.sh "$(TOKEN_USER)"
 
-# kind: ENV_FILE=<path> overrides the secrets file (default .env)
+# kind: ENV_FILE=<path> overrides the secrets file (default .env); KIND_FULL=1 adds Grafana and MinIO
 kind-up:
 	./scripts/kind-up.sh
 
