@@ -1,0 +1,12 @@
+{
+  // build-logic has no wrapper: importing it on its own starts a second Gradle version.
+  "java.import.exclusions": [
+    "**/node_modules/**",
+    "**/.metadata/**",
+    "**/archetype-resources/**",
+    "**/META-INF/maven/**",
+    "**/build-logic/**"
+  ],
+  // No Python here, and Pylance holds over 600 MB.
+  "python.languageServer": "None"
+}
