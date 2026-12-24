@@ -124,7 +124,7 @@ public class AssetQueries {
     }
 
     public AssetPage list(CurrentUser user, @Nullable String holder, @Nullable String status,
-            @Nullable String material, int page, int size) {
+            @Nullable String material, @Nullable String madeBy, int page, int size) {
         requireReader(user);
         if (page < 0 || size < 1 || size > MAX_PAGE_SIZE) {
             throw new InvalidRequestException("page must be >= 0 and size between 1 and " + MAX_PAGE_SIZE);
@@ -146,6 +146,14 @@ public class AssetQueries {
         if (material != null && !material.isBlank()) {
             where.add("material = :material");
             params.put("material", Material.normalise(material));
+        }
+        // Unlike holder, this still finds goods the supplier has since passed on.
+        if (officer && madeBy != null && !madeBy.isBlank()) {
+            where.add("""
+                    id IN (SELECT ea.asset_id FROM ledger_event e JOIN ledger_event_asset ea ON ea.event_id = e.id
+                        WHERE e.actor_supplier_id = :madeBy
+                        AND (e.type = 'CREATE' OR (e.type = 'TRANSFORM' AND ea.role = 'OUTPUT')))""");
+            params.put("madeBy", madeBy);
         }
         String clause = where.isEmpty() ? "" : " WHERE " + String.join(" AND ", where);
         long total = bind(jdbc.sql("SELECT count(*) FROM asset" + clause), params).query(Long.class).single();

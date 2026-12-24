@@ -3,6 +3,7 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { problem, refocus } from "@/test/auditStub";
 import { edge, node, uuid } from "@/test/fixtures";
 import { asset } from "@/test/fixtures";
 import { openAs, stubMatchMedia, type AuthHolder } from "@/test/session";
@@ -52,6 +53,21 @@ const trace = (direction: string[]) =>
   });
 
 describe("AssetDetailPage", () => {
+  it("keepsAnOpenDialogWhenARefreshFails", async () => {
+    stubAsset({ holderSupplierId: "SUP-002" });
+    server.use(trace([]));
+    const user = userEvent.setup();
+    openAs(current, { roles: ["supplier"], supplierId: "SUP-002" }, `/assets/${id}`);
+    await user.click(await screen.findByRole("button", { name: "Ship" }));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    server.use(
+      http.get("*/api/provenance/assets/:id", () => problem(502, "Bad gateway", "Try again.")),
+    );
+    refocus();
+    expect(await screen.findByText("Bad gateway")).toBeInTheDocument();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
   it("forwardTabOnlyForOfficer", async () => {
     stubAsset();
     const asked: string[] = [];

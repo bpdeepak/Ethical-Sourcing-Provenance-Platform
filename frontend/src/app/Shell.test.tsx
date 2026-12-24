@@ -22,6 +22,12 @@ beforeEach(() => {
 async function openAs(opts: FakeAuthOptions, path: string) {
   current.auth = makeAuth(opts);
   server.use(
+    http.get("*/api/compliance/audits", () =>
+      HttpResponse.json({
+        content: [],
+        page: { number: 0, size: 20, totalElements: 0, totalPages: 0 },
+      }),
+    ),
     http.get("*/api/suppliers", () =>
       HttpResponse.json({
         content: [],
@@ -49,6 +55,8 @@ describe("Shell", () => {
       "page",
     );
     expect(within(nav).getByRole("link", { name: "Assets" })).toBeInTheDocument();
+    expect(within(nav).getByRole("link", { name: "Alerts" })).toBeInTheDocument();
+    expect(within(nav).getByRole("link", { name: "Audits" })).toBeInTheDocument();
     expect(within(nav).queryByRole("link", { name: "My assets" })).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Suppliers" })).toBeInTheDocument();
     expect(screen.getByRole("group", { name: "Theme" })).toBeInTheDocument();
@@ -63,14 +71,37 @@ describe("Shell", () => {
     );
     expect(navLinks()).not.toContain("Suppliers");
     expect(navLinks()).not.toContain("Assets");
+    expect(within(nav).getByRole("link", { name: "My audits" })).toBeInTheDocument();
   });
 
-  it("auditorSeesSuppliersOnly", async () => {
+  it("auditorLandsOnMyAudits", async () => {
     const nav = await openAs({ roles: ["auditor"] }, "/");
-    expect(within(nav).getByRole("link", { name: "Suppliers" })).toBeInTheDocument();
-    expect(within(nav).queryByRole("link", { name: "Assets" })).not.toBeInTheDocument();
-    expect(within(nav).queryByRole("link", { name: "My assets" })).not.toBeInTheDocument();
+    const links = within(nav).getAllByRole("link");
+    expect(links.map((a) => a.textContent)).toEqual(["My audits", "Suppliers"]);
+    expect(links[0]).toHaveAttribute("aria-current", "page");
   });
+
+  it("officerWhoIsAlsoAnAuditorStillLandsOnSuppliers", async () => {
+    const nav = await openAs({ roles: ["officer", "auditor"] }, "/");
+    expect(within(nav).getByRole("link", { name: "Suppliers" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(within(nav).getByRole("link", { name: "Audits" })).toBeInTheDocument();
+    expect(within(nav).queryByRole("link", { name: "My audits" })).not.toBeInTheDocument();
+  });
+
+  it.each([["officer"], ["auditor"], ["supplier"]])(
+    "%s has the bell in the top bar",
+    async (role) => {
+      await openAs({ roles: [role], supplierId: "SUP-001" }, "/");
+      expect(screen.getByRole("link", { name: "Notifications" })).toHaveAttribute(
+        "href",
+        "/notifications",
+      );
+      expect(screen.getByRole("status")).toBeEmptyDOMElement();
+    },
+  );
 
   it("wrongRoleGets403Page", async () => {
     await openAs({ roles: ["supplier"], supplierId: "SUP-001" }, "/suppliers");

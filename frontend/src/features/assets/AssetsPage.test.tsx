@@ -37,6 +37,21 @@ describe("AssetsPage", () => {
     await waitFor(() => expect(urls.at(-1)?.searchParams.get("holder")).toBe("SUP-003"));
   });
 
+  it("madeByAndHolderFiltersClearOneAtATime", async () => {
+    const urls: URL[] = [];
+    stubList(urls);
+    const user = userEvent.setup();
+    openAs(current, { roles: ["officer"] }, "/assets?madeBy=SUP-002&holder=SUP-003");
+    await screen.findByRole("link", { name: "Cotton" });
+    expect(urls.at(-1)?.searchParams.get("madeBy")).toBe("SUP-002");
+    expect(urls.at(-1)?.searchParams.get("holder")).toBe("SUP-003");
+
+    await user.click(screen.getByRole("button", { name: /Made by SUP-002/ }));
+    await waitFor(() => expect(urls.at(-1)?.searchParams.get("madeBy")).toBeNull());
+    expect(urls.at(-1)?.searchParams.get("holder")).toBe("SUP-003");
+    expect(screen.getByRole("button", { name: /Held by SUP-003/ })).toBeInTheDocument();
+  });
+
   it("filtersByStatusAndMaterialAndPages", async () => {
     const urls: URL[] = [];
     stubList(urls, 45);
@@ -116,5 +131,15 @@ describe("AssetsPage", () => {
     expect(
       await screen.findByText("Supplier names could not be loaded, so ids are shown instead."),
     ).toBeVisible();
+  });
+
+  it("doesNotBlameTheFiltersPastTheLastPage", async () => {
+    server.use(
+      http.get("*/api/suppliers/directory", () => HttpResponse.json([])),
+      http.get("*/api/provenance/assets", () => HttpResponse.json(assetPage([], 7, 20, 45))),
+    );
+    openAs(current, { roles: ["officer"] }, "/assets?page=7");
+    expect(await screen.findByText("Nothing on this page")).toBeInTheDocument();
+    expect(screen.queryByText("No assets match these filters.")).not.toBeInTheDocument();
   });
 });

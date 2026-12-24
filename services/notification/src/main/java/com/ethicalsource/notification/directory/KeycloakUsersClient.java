@@ -2,12 +2,13 @@ package com.ethicalsource.notification.directory;
 
 import java.util.List;
 import java.util.Map;
+import org.jspecify.annotations.Nullable;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.service.annotation.GetExchange;
 import org.springframework.web.service.annotation.HttpExchange;
 
-/** The slice of the Keycloak Admin REST API that finds recipients. */
+/** The slice of the Keycloak Admin REST API that finds recipients and names. */
 @HttpExchange
 interface KeycloakUsersClient {
 
@@ -20,5 +21,6 @@ interface KeycloakUsersClient {
     KeycloakUser user(@PathVariable("realm") String realm, @PathVariable("id") String id);
 
     record KeycloakUser(String id, boolean enabled, boolean emailVerified, String email,
-            Map<String, List<String>> attributes) {}
+            Map<String, List<String>> attributes, String username, @Nullable String firstName,
+            @Nullable String lastName) {}
 }

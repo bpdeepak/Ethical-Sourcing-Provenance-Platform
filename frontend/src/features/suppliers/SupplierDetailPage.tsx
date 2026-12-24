@@ -1,7 +1,10 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
+import { useState } from "react";
 import { useSession } from "@/auth/useSession";
-import { cardClass } from "@/ui/controls";
+import { ActionHistory } from "@/features/actions/ActionHistory";
+import { ScheduleAuditDialog } from "@/features/audits/ScheduleAuditDialog";
+import { button, cardClass } from "@/ui/controls";
 import { ProblemNotice } from "@/ui/ProblemNotice";
 import { StatusBadge } from "@/ui/StatusBadge";
 import { CertificatesPanel } from "./CertificatesPanel";
@@ -10,16 +13,23 @@ import { useSupplier } from "./queries";
 import { SitesPanel } from "./SitesPanel";
 import { TrustHistory } from "./TrustHistory";
 
+const linkClass =
+  "inline-flex items-center gap-2 font-medium text-accent-ink hover:underline hover:underline-offset-4";
+const arrow = <ArrowRight className="size-4" strokeWidth={1.5} aria-hidden="true" />;
+
 export function SupplierDetailPage({ supplierId }: { supplierId: string }) {
   const { user } = useSession();
   const canReview = user.roles.includes("officer");
+  const canSeeAudits = canReview || user.roles.includes("auditor");
   const { data: s, error, refetch } = useSupplier(supplierId);
+  const [scheduling, setScheduling] = useState(false);
 
-  if (error) return <ProblemNotice problem={error} onRetry={() => void refetch()} />;
-  if (!s) return <p className="text-text-2">Loading supplier</p>;
+  const notice = error && <ProblemNotice problem={error} onRetry={() => void refetch()} />;
+  if (!s) return notice || <p className="text-text-2">Loading supplier</p>;
 
   return (
     <div className="flex flex-col gap-6">
+      {notice}
       <div className="flex items-start justify-between gap-6">
         <div>
           <div className="flex items-center gap-3">
@@ -53,24 +63,51 @@ export function SupplierDetailPage({ supplierId }: { supplierId: string }) {
               <dt className="text-text-muted">Trust score</dt>
               <dd className="font-mono text-sm">{s.trustScore}</dd>
             </dl>
-            {canReview && (
+            {canSeeAudits && (
               <>
                 <hr className="border-hairline" />
-                <Link
-                  to="/assets"
-                  search={{ holder: s.id }}
-                  className="inline-flex items-center gap-2 font-medium text-accent-ink hover:underline hover:underline-offset-4"
-                >
-                  Assets held by this supplier
-                  <ArrowRight className="size-4" strokeWidth={1.5} aria-hidden="true" />
-                </Link>
+                <div className="flex flex-col items-start gap-3">
+                  {canReview && (
+                    <>
+                      <Link to="/assets" search={{ holder: s.id }} className={linkClass}>
+                        Assets held by this supplier
+                        {arrow}
+                      </Link>
+                      <Link to="/assets" search={{ madeBy: s.id }} className={linkClass}>
+                        Batches this supplier made
+                        {arrow}
+                      </Link>
+                      <Link to="/alerts" search={{ supplierId: s.id }} className={linkClass}>
+                        Alerts for this supplier
+                        {arrow}
+                      </Link>
+                    </>
+                  )}
+                  <Link to="/audits" search={{ supplierId: s.id }} className={linkClass}>
+                    Audits of this supplier
+                    {arrow}
+                  </Link>
+                  {canReview && s.status !== "REJECTED" && (
+                    <button
+                      type="button"
+                      className={button.small}
+                      onClick={() => setScheduling(true)}
+                    >
+                      Schedule audit
+                    </button>
+                  )}
+                </div>
               </>
             )}
           </section>
           <SitesPanel supplierId={s.id} sites={s.sites} canEdit={false} />
         </div>
-        <TrustHistory supplierId={s.id} />
+        <div className="flex flex-col gap-6">
+          <TrustHistory supplierId={s.id} />
+          <ActionHistory subjectType="SUPPLIER" subjectId={s.id} />
+        </div>
       </div>
+      {scheduling && <ScheduleAuditDialog supplierId={s.id} onClose={() => setScheduling(false)} />}
     </div>
   );
 }

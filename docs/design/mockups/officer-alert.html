@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yield alert for SUP-002 - officer</title>
+<meta name="color-scheme" content="light dark">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="mockup.css">
+<script>
+(function () {
+  var q = new URLSearchParams(location.search).get("theme");
+  var t = q || localStorage.getItem("esp-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  document.documentElement.dataset.theme = t;
+})();
+</script>
+<style>
+.lead { font-size: var(--text-md); line-height: 24px; max-width: 60ch; }
+.batches li { display: flex; align-items: center; justify-content: space-between; min-height: 44px; border-top: 1px solid var(--hairline); }
+.batches li:first-child { border-top: 0; }
+.pairs .total { padding-top: 12px; border-top: 1px solid var(--hairline); }
+.pairs.sums { gap: 12px 0; }
+.log { display: flex; flex-direction: column; gap: 12px; }
+.log li { display: flex; justify-content: space-between; gap: 16px; }
+.log li:not(:last-child) { padding-bottom: 12px; border-bottom: 1px solid var(--hairline); }
+.meta-row [data-when] { display: inline-flex; }
+/* ?state=acknowledged shows the next step of the same alert */
+body:not([data-state="acknowledged"]) [data-when="acknowledged"], body[data-state="acknowledged"] [data-when="open"] { display: none; }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"></span>Provenance</div>
+    <div class="nav-group"><div class="nav-label">Oversight</div><nav class="nav" aria-label="Oversight">
+      <a href="#"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 12h4"/><path d="M10 8h4"/><path d="M14 21v-3a2 2 0 0 0-4 0v3"/><path d="M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2"/><path d="M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16"/></svg><span>Suppliers</span></a>
+      <a href="#"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><polyline points="3.29 7 12 12 20.71 7"/><path d="m7.5 4.27 9 5.15"/></svg><span>Assets</span></a>
+      <a href="#" aria-current="page"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg><span>Alerts</span></a>
+      <a href="#"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></svg><span>Audits</span></a>
+      <a href="#"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5H3"/><path d="M12 19H3"/><path d="M14 3v4"/><path d="M16 17v4"/><path d="M21 12h-9"/><path d="M21 19h-5"/><path d="M21 5h-7"/><path d="M8 10v4"/><path d="M8 12H3"/></svg><span>Rules</span></a>
+      <a href="#"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 12h-5"/><path d="M15 8h-5"/><path d="M19 17V5a2 2 0 0 0-2-2H4"/><path d="M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3"/></svg><span>Action log</span></a>
+    </nav></div>
+    <div class="sidebar-foot">Officer</div>
+  </aside>
+  <div class="content">
+    <header class="topbar">
+      <div class="crumbs"><a href="#">Alerts</a><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg><span aria-current="page">Output of SUP-002 exceeds the reference yield</span></div>
+      <div class="top-actions">
+        <a class="icon-btn bell" href="notifications.html" aria-label="Notifications, 1 unread"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg><span class="count" aria-hidden="true">1</span></a>
+        <button class="icon-btn theme-toggle" type="button" aria-label="Switch theme"><svg class="i sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg><svg class="i moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg></button>
+        <div class="user"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>Officer</span><small>officer@demo.esp</small></div>
+      </div>
+    </header>
+    <main>
+<div class="page-head"><div>
+        <h1>Output of SUP-002 exceeds the reference yield</h1>
+        <div class="meta-row"><span class="status warning"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>Medium</span><span data-when="open"><span class="status warning"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="12" cy="12" r="10"/></svg>Open</span></span><span data-when="acknowledged"><span class="status neutral"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>Acknowledged</span></span>
+          <span><a class="text-link" href="officer-supplier-detail.html">Deccan Spinning Mills</a> <span class="mono muted">SUP-002</span></span>
+          <span>Raised 22 Dec 2026, 14:05</span></div>
+      </div></div>
+      <div class="split">
+        <div class="stack">
+          <section class="card panel" aria-labelledby="w-h">
+            <h2 id="w-h">What happened</h2>
+            <!-- The evidence names the output material only; when the input is unknown, write "1,000 kg of inputs" -->
+            <p class="lead">1,000 kg of cotton became 1,020 kg of yarn, 22.5 kg more than the 997.5 kg this rule allows.</p>
+            <dl class="pairs sums">
+              <dt>Reference yield, at most 0.95 kg per kg</dt><dd class="qty">950 kg</dd>
+              <dt>Tolerance, 5 %</dt><dd class="qty">47.5 kg</dd>
+              <dt class="total">Allowed</dt><dd class="qty total">997.5 kg</dd>
+              <dt>Recorded</dt><dd class="qty">1,020 kg</dd>
+            </dl>
+          </section>
+          <section class="card panel" aria-labelledby="b-h">
+            <div class="panel-head"><h2 id="b-h">Affected batches</h2><span class="muted small">2 batches</span></div>
+            <ul class="batches"><li><a class="text-link" href="officer-asset.html">Yarn batch <span class="mono">5e1c07ab</span></a><span class="aid"><code class="sr-only" title="5e1c07ab-92d4-4f3b-8a16-c07d52e9b341">5e1c07ab-92d4-4f3b-8a16-c07d52e9b341</code><button class="copy" type="button" aria-label="Copy batch id 5e1c07ab"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button></span></li><li><a class="text-link" href="officer-asset.html">Yarn batch <span class="mono">c48f2d90</span></a><span class="aid"><code class="sr-only" title="c48f2d90-1b6e-4a75-b3f8-6d21e0a7954c">c48f2d90-1b6e-4a75-b3f8-6d21e0a7954c</code><button class="copy" type="button" aria-label="Copy batch id c48f2d90"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button></span></li></ul>
+            <p class="hint">Open a batch to see where it went next.</p>
+            <a class="text-link" href="#">All batches made by this supplier</a>
+          </section>
+        </div>
+        <div class="stack">
+          <section class="card panel" aria-labelledby="a-h">
+            <h2 id="a-h">Decide</h2>
+            <div class="btn-row" data-when="open"><button class="btn" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>Acknowledge</button></div>
+            <p class="hint" data-when="open">Acknowledge to show that you are looking into it. No note needed.</p>
+            <hr class="divider" data-when="open">
+            <form class="panel" style="padding:0" onsubmit="return false">
+              <div class="form-field"><label for="note">Note</label>
+                <div class="field area"><textarea id="note" maxlength="2000" required aria-describedby="note-h"></textarea></div>
+                <p class="hint" id="note-h">Needed to resolve or dismiss. Stays with the alert.</p></div>
+              <div class="btn-row"><button class="btn primary" type="submit"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Resolve</button><button class="btn" type="submit"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>Dismiss</button></div>
+            </form>
+          </section>
+          <section class="card panel" aria-labelledby="h-h">
+            <h2 id="h-h">History</h2>
+            <ul class="log">
+              <li data-when="acknowledged"><div><div>Acknowledged</div><div class="muted small">Olivia Officer</div></div><span class="muted small">22 Dec 2026, 15:20</span></li>
+              <li><div><div>Alert raised</div><div class="muted small">System</div></div><span class="muted small">22 Dec 2026, 14:05</span></li>
+            </ul>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+<script>
+document.querySelector(".theme-toggle").addEventListener("click", function () {
+  var next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  document.documentElement.dataset.theme = next;
+  localStorage.setItem("esp-theme", next);
+});
+var state = new URLSearchParams(location.search).get("state");
+if (state) document.body.dataset.state = state;
+document.querySelectorAll(".copy").forEach(function (b) {
+  b.addEventListener("click", function () {
+    var id = b.closest(".aid").querySelector("code").title;
+    if (navigator.clipboard) navigator.clipboard.writeText(id);
+  });
+});
+</script>
+</body>
+</html>

@@ -28,13 +28,14 @@ export function AssetDetailPage({ assetId }: { assetId: string }) {
       </div>
     );
   }
-  if (error) return <ProblemNotice problem={error} onRetry={() => void refetch()} />;
-  if (!data) return <p className="text-text-2">Loading asset</p>;
+  const notice = error && <ProblemNotice problem={error} onRetry={() => void refetch()} />;
+  if (!data) return notice || <p className="text-text-2">Loading asset</p>;
 
   const { asset, events } = data;
   const holder = asset.holderSupplierId;
   return (
     <div className="flex flex-col gap-6">
+      {notice}
       <div className="flex flex-wrap items-start justify-between gap-6">
         <div>
           <h1 className="text-xl leading-9 font-medium tracking-[-0.01em]">

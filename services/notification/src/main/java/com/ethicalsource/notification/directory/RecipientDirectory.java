@@ -28,7 +28,7 @@ public class RecipientDirectory {
             // The inbox needs the role as well, and listing it takes fewer calls than a role check per match
             case SUPPLIER -> allPages((first, max) -> client.usersWithRole(realm, "supplier", first, max))
                     .stream().filter(u -> belongsTo(u, audience.key())).toList();
-            case USER -> byId(audience.key());
+            case USER -> byId(client, realm, audience.key());
         };
         return users.stream()
                 .filter(u -> u.enabled() && u.emailVerified() && u.email() != null && !u.email().isBlank())
@@ -41,7 +41,8 @@ public class RecipientDirectory {
                 && user.attributes().getOrDefault("supplier_id", List.of()).contains(supplierId);
     }
 
-    private List<KeycloakUser> byId(String userId) {
+    /** The user, or nothing if Keycloak says there is no such user. */
+    static List<KeycloakUser> byId(KeycloakUsersClient client, String realm, String userId) {
         try {
             return List.of(client.user(realm, userId));
         } catch (HttpClientErrorException.NotFound e) {

@@ -24,9 +24,12 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -38,7 +41,9 @@ class GatewayStreamIT {
     private static final String EVENT = "event: sync";
     // WireMock sends whole bodies only, so the open streams need a hand-written upstream.
     private static final HttpServer UPSTREAM = startUpstream();
+    private static final AtomicInteger REFUSALS = new AtomicInteger();
     private static volatile CountDownLatch streamsMayEnd;
+    private static volatile CountDownLatch upstreamLostItsReader;
 
     @LocalServerPort int port;
     private HttpClient client;
@@ -52,6 +57,7 @@ class GatewayStreamIT {
     @BeforeEach
     void open() {
         streamsMayEnd = new CountDownLatch(1);
+        upstreamLostItsReader = new CountDownLatch(1);
         client = HttpClient.newHttpClient();
     }
 
@@ -83,6 +89,28 @@ class GatewayStreamIT {
         }
     }
 
+    @Test
+    void aClosedClientEndsTheUpstreamStream() throws Exception {
+        var stream = send("/api/notifications/heartbeats", Duration.ofSeconds(10), BodyHandlers.ofInputStream());
+        assertThat(firstLine(stream)).isEqualTo(EVENT);
+
+        stream.body().close();
+
+        assertThat(upstreamLostItsReader.await(5, TimeUnit.SECONDS)).isTrue();
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {429, 503})
+    void aRefusalIsPassedOnInsteadOfRetried(int status) throws Exception {
+        REFUSALS.set(0);
+
+        var refused = send("/api/notifications/refused/" + status, Duration.ofSeconds(10), BodyHandlers.discarding());
+
+        assertThat(refused.statusCode()).isEqualTo(status);
+        assertThat(refused.headers().firstValue("Retry-After")).hasValue("30");
+        assertThat(REFUSALS).hasValue(1);
+    }
+
     // Long enough for the cold first request, which also fetches the signing keys.
     private HttpResponse<InputStream> openStream() throws Exception {
         return send("/api/notifications/stream", Duration.ofSeconds(10), BodyHandlers.ofInputStream());
@@ -112,6 +140,14 @@ class GatewayStreamIT {
                 exchange.getResponseBody().write("{}".getBytes(StandardCharsets.UTF_8));
                 exchange.close();
             });
+            server.createContext("/api/notifications/heartbeats", GatewayStreamIT::streamUntilReaderLeaves);
+            server.createContext("/api/notifications/refused", exchange -> {
+                REFUSALS.incrementAndGet();
+                exchange.getResponseHeaders().set("Retry-After", "30");
+                var path = exchange.getRequestURI().getPath();
+                exchange.sendResponseHeaders(Integer.parseInt(path.substring(path.lastIndexOf('/') + 1)), -1);
+                exchange.close();
+            });
             server.start();
             return server;
         } catch (IOException e) {
@@ -131,5 +167,24 @@ class GatewayStreamIT {
             Thread.currentThread().interrupt();
         }
         exchange.close();
+    }
+
+    private static void streamUntilReaderLeaves(HttpExchange exchange) throws IOException {
+        exchange.getResponseHeaders().set("Content-Type", "text/event-stream");
+        exchange.sendResponseHeaders(200, 0);
+        var body = exchange.getResponseBody();
+        try {
+            while (streamsMayEnd.getCount() > 0) {
+                body.write((EVENT + "\n\n").getBytes(StandardCharsets.UTF_8));
+                body.flush();
+                streamsMayEnd.await(100, TimeUnit.MILLISECONDS);
+            }
+        } catch (IOException e) {
+            upstreamLostItsReader.countDown();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } finally {
+            exchange.close();
+        }
     }
 }

@@ -84,7 +84,26 @@ class RuleTypesTest {
             assertThat(hit.supplierId()).isEqualTo("SUP-001");
             assertThat(hit.dedupeKey()).isEqualTo(EVENT_ID.toString());
             assertThat(hit.evidence()).containsEntry("inputTotal", "100").containsEntry("maxYield", "0.95");
+            assertThat(hit.evidence().get("outputAssetIds"))
+                    .isEqualTo(List.of("33333333-3333-4333-8333-333333333333"));
         });
+    }
+
+    @Test
+    void yieldEvidenceRecordsHowMuchOfTheOffendingMaterialCameOut() {
+        var refs = YieldReferences.of(List.of(
+                new YieldReference("COTTON", "YARN", "kg", "kg", new BigDecimal("0.85"), new BigDecimal("0.95")),
+                new YieldReference("COTTON", "COTTON", "kg", "kg", new BigDecimal("0.95"), new BigDecimal("1.0"))));
+        var assets = """
+                [{"id":"11111111-1111-4111-8111-111111111111","role":"INPUT","material":"COTTON","quantity":"1000","unit":"kg"},
+                 {"id":"33333333-3333-4333-8333-333333333333","role":"OUTPUT","material":"YARN","quantity":"1020","unit":"kg"},
+                 {"id":"44444444-4444-4444-8444-444444444444","role":"OUTPUT","material":"COTTON","quantity":"50","unit":"kg"}]""";
+
+        var hit = new YieldExceeded(() -> refs).evaluate(new YieldParams(new BigDecimal("5")),
+                new LedgerTransform(event("TRANSFORM", assets)));
+
+        assertThat(hit).hasValueSatisfying(h -> assertThat(h.evidence()).containsEntry("material", "YARN")
+                .containsEntry("materialTotal", "1020").containsEntry("outputTotal", "1070"));
     }
 
     @Test

@@ -29,16 +29,19 @@ class ComplianceEventsKafkaIT extends SupplierOutboxIT {
     }
 
     private void publish(String type, UUID eventId, String supplierId, String payload) {
+        send(supplierId, """
+                {"eventId":"%s","type":"%s","version":1,"occurredAt":"%s","producer":"compliance-service",
+                 "subject":"%s","payload":%s}""".formatted(eventId, type, Instant.now(), supplierId, payload));
+    }
+
+    private void send(String key, String value) {
         // The app's own template carries byte[] values, so the test produces with a plain String producer
         var props = Map.<String, Object>of(
                 ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, KAFKA.getBootstrapServers(),
                 ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, StringSerializer.class,
                 ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, StringSerializer.class);
-        String value = """
-                {"eventId":"%s","type":"%s","version":1,"occurredAt":"%s","producer":"compliance-service",
-                 "subject":"%s","payload":%s}""".formatted(eventId, type, Instant.now(), supplierId, payload);
         try (var producer = new KafkaProducer<String, String>(props)) {
-            producer.send(new ProducerRecord<>(COMPLIANCE_TOPIC, supplierId, value));
+            producer.send(new ProducerRecord<>(COMPLIANCE_TOPIC, key, value));
             producer.flush();
         }
     }
@@ -118,12 +121,26 @@ class ComplianceEventsKafkaIT extends SupplierOutboxIT {
             consumer.subscribe(List.of(COMPLIANCE_TOPIC + ".supplier-service-dlt"));
             await().atMost(Duration.ofSeconds(30)).until(() -> {
                 for (var r : consumer.poll(Duration.ofMillis(500))) {
-                    if (r.value().contains(eventId.toString())) {
+                    if (r.value() != null && r.value().contains(eventId.toString())) {
                         return true;
                     }
                 }
                 return false;
             });
         }
+    }
+
+    @Test
+    void emptyRecordIsDeadLetteredWithoutRetryingAndTheNextEventIsProcessed() throws Exception {
+        String id = supplierAt70();
+        send(id, null);
+        publish("compliance.RuleViolated", UUID.randomUUID(), id, ruleViolated(id, "MEDIUM", true));
+
+        await().atMost(Duration.ofSeconds(30)).untilAsserted(() -> assertThat(score(id)).isEqualTo(65));
+        assertThat(KafkaOutboxITSupport.consume(KAFKA, COMPLIANCE_TOPIC + ".supplier-service-dlt", id, 1,
+                Duration.ofSeconds(30))).hasSize(1);
+        // every retried record passes through the first retry topic
+        assertThat(KafkaOutboxITSupport.consume(KAFKA, COMPLIANCE_TOPIC + ".supplier-service-retry-0", id, 1,
+                Duration.ofSeconds(5))).isEmpty();
     }
 }

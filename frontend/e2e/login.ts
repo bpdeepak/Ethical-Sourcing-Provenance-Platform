@@ -1,5 +1,5 @@
 import { expect, type Browser, type Page } from "@playwright/test";
-type ColorScheme = "light" | "dark" | "no-preference" | null;
+export type ColorScheme = "light" | "dark" | "no-preference" | null;
 
 // Demo realm users (deploy/keycloak/realm-esp.json); the password is the realm's committed demo value.
 const PASSWORD = "demo1234";
@@ -9,7 +9,17 @@ export const USERS = {
   cotton: "supplier.cotton@demo.esp",
   spinning: "supplier.spinning@demo.esp",
   weaving: "supplier.weaving@demo.esp",
+  auditor: "auditor@demo.esp",
 } as const;
+
+/** Opens `path` and signs in as `username` on the Keycloak page it redirects to. */
+export async function signIn(page: Page, username: string, path: string) {
+  await page.goto(path);
+  await page.locator("#username").fill(username);
+  await page.locator("#password").fill(PASSWORD);
+  await page.locator("#kc-login").click();
+  await expect(page.getByRole("button", { name: /Account menu/ })).toBeVisible();
+}
 
 /** Opens `path` in a fresh context (own Keycloak session) and signs in as `username`. */
 export async function signedInPage(
@@ -20,10 +30,6 @@ export async function signedInPage(
 ): Promise<Page> {
   const context = await browser.newContext({ colorScheme });
   const page = await context.newPage();
-  await page.goto(path);
-  await page.locator("#username").fill(username);
-  await page.locator("#password").fill(PASSWORD);
-  await page.locator("#kc-login").click();
-  await expect(page.getByRole("button", { name: /Account menu/ })).toBeVisible();
+  await signIn(page, username, path);
   return page;
 }

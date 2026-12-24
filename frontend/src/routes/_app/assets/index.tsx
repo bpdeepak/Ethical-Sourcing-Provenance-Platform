@@ -17,6 +17,7 @@ export const Route = createFileRoute("/_app/assets/")({
       status: text(s.status),
       material: text(s.material),
       holder: text(s.holder),
+      madeBy: text(s.madeBy),
       page: Number.isInteger(page) && page > 0 ? page : undefined,
     };
   },

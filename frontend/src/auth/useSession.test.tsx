@@ -11,9 +11,16 @@ describe("useSession", () => {
     current.auth = makeAuth({ roles: ["supplier", "auditor"], supplierId: "SUP-001" });
     const { result } = renderHook(() => useSession());
     expect(result.current.user).toEqual({
+      id: "u-1",
       name: "Asha Rao",
       roles: ["supplier", "auditor"],
       supplierId: "SUP-001",
     });
+  });
+
+  it("idIsTheTokenSubject", () => {
+    current.auth = makeAuth({ roles: ["auditor"], id: "aud-7" });
+    const { result } = renderHook(() => useSession());
+    expect(result.current.user.id).toBe("aud-7");
   });
 });

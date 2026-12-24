@@ -2,6 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { problem, refocus } from "@/test/auditStub";
 import { asset, assetPage, uuid, writeResult } from "@/test/fixtures";
 import { openAs, stubMatchMedia, type AuthHolder } from "@/test/session";
 import { server } from "@/test/setup";
@@ -182,5 +183,17 @@ describe("RecordTransformPage", () => {
     );
     openAs(current, { roles: ["supplier"], supplierId: "SUP-002" }, "/my/transform");
     expect(await screen.findByText("Showing the newest 5 of 340")).toBeVisible();
+  });
+
+  it("keepsTheFormWhenARefreshFails", async () => {
+    const user = await openForm();
+    await fillValid(user);
+    server.use(
+      http.get("*/api/provenance/assets", () => problem(502, "Bad gateway", "Try again.")),
+    );
+    refocus();
+    expect(await screen.findByText("Bad gateway")).toBeInTheDocument();
+    expect(pick("00000001")).toBeChecked();
+    expect(screen.getByLabelText("Quantity")).toHaveValue("900");
   });
 });

@@ -1,12 +1,19 @@
 import { expect, test } from "@playwright/test";
-import { formatKg, openAsset, recordedAssetId, recordHarvest, uniqueQuantity } from "./ledger";
+import {
+  formatKg,
+  openAsset,
+  recordedAssetId,
+  recordHarvest,
+  spunFrom,
+  uniqueQuantity,
+} from "./ledger";
 import { signedInPage, USERS } from "./login";
 
 test("cotton is harvested, spun into yarn, shipped on, and the officer traces it back", async ({
   browser,
 }) => {
   const cottonKg = uniqueQuantity();
-  const yarnKg = cottonKg - 1;
+  const yarnKg = spunFrom(cottonKg);
   let cottonId = "";
   let yarnId = "";
 

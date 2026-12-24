@@ -11,9 +11,18 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/_app'
+import { Route as AppAlertsRouteRouteImport } from './routes/_app/alerts/route'
+import { Route as AppAuditsRouteRouteImport } from './routes/_app/audits/route'
 import { Route as AppSuppliersRouteRouteImport } from './routes/_app/suppliers/route'
+import { Route as AppActionsIndexRouteImport } from './routes/_app/actions/index'
+import { Route as AppAlertsIndexRouteImport } from './routes/_app/alerts/index'
+import { Route as AppAlertsAlertIdRouteImport } from './routes/_app/alerts/$alertId'
 import { Route as AppAssetsIndexRouteImport } from './routes/_app/assets/index'
 import { Route as AppAssetsAssetIdRouteImport } from './routes/_app/assets/$assetId'
+import { Route as AppAuditsIndexRouteImport } from './routes/_app/audits/index'
+import { Route as AppAuditsAuditIdRouteImport } from './routes/_app/audits/$auditId'
+import { Route as AppNotificationsIndexRouteImport } from './routes/_app/notifications/index'
+import { Route as AppRulesIndexRouteImport } from './routes/_app/rules/index'
 import { Route as AppSuppliersIndexRouteImport } from './routes/_app/suppliers/index'
 import { Route as AppSuppliersSupplierIdRouteImport } from './routes/_app/suppliers/$supplierId'
 import { Route as AppMyAssetsIndexRouteImport } from './routes/_app/my/assets/index'
@@ -31,10 +40,35 @@ const AppRoute = AppRouteImport.update({
   id: '/_app',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppAlertsRouteRoute = AppAlertsRouteRouteImport.update({
+  id: '/alerts',
+  path: '/alerts',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppAuditsRouteRoute = AppAuditsRouteRouteImport.update({
+  id: '/audits',
+  path: '/audits',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppSuppliersRouteRoute = AppSuppliersRouteRouteImport.update({
   id: '/suppliers',
   path: '/suppliers',
   getParentRoute: () => AppRoute,
+} as any)
+const AppActionsIndexRoute = AppActionsIndexRouteImport.update({
+  id: '/actions/',
+  path: '/actions/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppAlertsIndexRoute = AppAlertsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppAlertsRouteRoute,
+} as any)
+const AppAlertsAlertIdRoute = AppAlertsAlertIdRouteImport.update({
+  id: '/$alertId',
+  path: '/$alertId',
+  getParentRoute: () => AppAlertsRouteRoute,
 } as any)
 const AppAssetsIndexRoute = AppAssetsIndexRouteImport.update({
   id: '/assets/',
@@ -44,6 +78,26 @@ const AppAssetsIndexRoute = AppAssetsIndexRouteImport.update({
 const AppAssetsAssetIdRoute = AppAssetsAssetIdRouteImport.update({
   id: '/assets/$assetId',
   path: '/assets/$assetId',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppAuditsIndexRoute = AppAuditsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppAuditsRouteRoute,
+} as any)
+const AppAuditsAuditIdRoute = AppAuditsAuditIdRouteImport.update({
+  id: '/$auditId',
+  path: '/$auditId',
+  getParentRoute: () => AppAuditsRouteRoute,
+} as any)
+const AppNotificationsIndexRoute = AppNotificationsIndexRouteImport.update({
+  id: '/notifications/',
+  path: '/notifications/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppRulesIndexRoute = AppRulesIndexRouteImport.update({
+  id: '/rules/',
+  path: '/rules/',
   getParentRoute: () => AppRoute,
 } as any)
 const AppSuppliersIndexRoute = AppSuppliersIndexRouteImport.update({
@@ -84,10 +138,19 @@ const AppMyTransformIndexRoute = AppMyTransformIndexRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/alerts': typeof AppAlertsRouteRouteWithChildren
+  '/audits': typeof AppAuditsRouteRouteWithChildren
   '/suppliers': typeof AppSuppliersRouteRouteWithChildren
+  '/alerts/$alertId': typeof AppAlertsAlertIdRoute
   '/assets/$assetId': typeof AppAssetsAssetIdRoute
+  '/audits/$auditId': typeof AppAuditsAuditIdRoute
   '/suppliers/$supplierId': typeof AppSuppliersSupplierIdRoute
+  '/actions/': typeof AppActionsIndexRoute
+  '/alerts/': typeof AppAlertsIndexRoute
   '/assets/': typeof AppAssetsIndexRoute
+  '/audits/': typeof AppAuditsIndexRoute
+  '/notifications/': typeof AppNotificationsIndexRoute
+  '/rules/': typeof AppRulesIndexRoute
   '/suppliers/': typeof AppSuppliersIndexRoute
   '/my/assets/': typeof AppMyAssetsIndexRoute
   '/my/certificates/': typeof AppMyCertificatesIndexRoute
@@ -97,9 +160,16 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/alerts/$alertId': typeof AppAlertsAlertIdRoute
   '/assets/$assetId': typeof AppAssetsAssetIdRoute
+  '/audits/$auditId': typeof AppAuditsAuditIdRoute
   '/suppliers/$supplierId': typeof AppSuppliersSupplierIdRoute
+  '/actions': typeof AppActionsIndexRoute
+  '/alerts': typeof AppAlertsIndexRoute
   '/assets': typeof AppAssetsIndexRoute
+  '/audits': typeof AppAuditsIndexRoute
+  '/notifications': typeof AppNotificationsIndexRoute
+  '/rules': typeof AppRulesIndexRoute
   '/suppliers': typeof AppSuppliersIndexRoute
   '/my/assets': typeof AppMyAssetsIndexRoute
   '/my/certificates': typeof AppMyCertificatesIndexRoute
@@ -111,10 +181,19 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_app': typeof AppRouteWithChildren
+  '/_app/alerts': typeof AppAlertsRouteRouteWithChildren
+  '/_app/audits': typeof AppAuditsRouteRouteWithChildren
   '/_app/suppliers': typeof AppSuppliersRouteRouteWithChildren
+  '/_app/alerts/$alertId': typeof AppAlertsAlertIdRoute
   '/_app/assets/$assetId': typeof AppAssetsAssetIdRoute
+  '/_app/audits/$auditId': typeof AppAuditsAuditIdRoute
   '/_app/suppliers/$supplierId': typeof AppSuppliersSupplierIdRoute
+  '/_app/actions/': typeof AppActionsIndexRoute
+  '/_app/alerts/': typeof AppAlertsIndexRoute
   '/_app/assets/': typeof AppAssetsIndexRoute
+  '/_app/audits/': typeof AppAuditsIndexRoute
+  '/_app/notifications/': typeof AppNotificationsIndexRoute
+  '/_app/rules/': typeof AppRulesIndexRoute
   '/_app/suppliers/': typeof AppSuppliersIndexRoute
   '/_app/my/assets/': typeof AppMyAssetsIndexRoute
   '/_app/my/certificates/': typeof AppMyCertificatesIndexRoute
@@ -126,10 +205,19 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/alerts'
+    | '/audits'
     | '/suppliers'
+    | '/alerts/$alertId'
     | '/assets/$assetId'
+    | '/audits/$auditId'
     | '/suppliers/$supplierId'
+    | '/actions/'
+    | '/alerts/'
     | '/assets/'
+    | '/audits/'
+    | '/notifications/'
+    | '/rules/'
     | '/suppliers/'
     | '/my/assets/'
     | '/my/certificates/'
@@ -139,9 +227,16 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/alerts/$alertId'
     | '/assets/$assetId'
+    | '/audits/$auditId'
     | '/suppliers/$supplierId'
+    | '/actions'
+    | '/alerts'
     | '/assets'
+    | '/audits'
+    | '/notifications'
+    | '/rules'
     | '/suppliers'
     | '/my/assets'
     | '/my/certificates'
@@ -152,10 +247,19 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/_app'
+    | '/_app/alerts'
+    | '/_app/audits'
     | '/_app/suppliers'
+    | '/_app/alerts/$alertId'
     | '/_app/assets/$assetId'
+    | '/_app/audits/$auditId'
     | '/_app/suppliers/$supplierId'
+    | '/_app/actions/'
+    | '/_app/alerts/'
     | '/_app/assets/'
+    | '/_app/audits/'
+    | '/_app/notifications/'
+    | '/_app/rules/'
     | '/_app/suppliers/'
     | '/_app/my/assets/'
     | '/_app/my/certificates/'
@@ -185,12 +289,47 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app/alerts': {
+      id: '/_app/alerts'
+      path: '/alerts'
+      fullPath: '/alerts'
+      preLoaderRoute: typeof AppAlertsRouteRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/audits': {
+      id: '/_app/audits'
+      path: '/audits'
+      fullPath: '/audits'
+      preLoaderRoute: typeof AppAuditsRouteRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/suppliers': {
       id: '/_app/suppliers'
       path: '/suppliers'
       fullPath: '/suppliers'
       preLoaderRoute: typeof AppSuppliersRouteRouteImport
       parentRoute: typeof AppRoute
+    }
+    '/_app/actions/': {
+      id: '/_app/actions/'
+      path: '/actions'
+      fullPath: '/actions/'
+      preLoaderRoute: typeof AppActionsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/alerts/': {
+      id: '/_app/alerts/'
+      path: '/'
+      fullPath: '/alerts/'
+      preLoaderRoute: typeof AppAlertsIndexRouteImport
+      parentRoute: typeof AppAlertsRouteRoute
+    }
+    '/_app/alerts/$alertId': {
+      id: '/_app/alerts/$alertId'
+      path: '/$alertId'
+      fullPath: '/alerts/$alertId'
+      preLoaderRoute: typeof AppAlertsAlertIdRouteImport
+      parentRoute: typeof AppAlertsRouteRoute
     }
     '/_app/assets/': {
       id: '/_app/assets/'
@@ -204,6 +343,34 @@ declare module '@tanstack/react-router' {
       path: '/assets/$assetId'
       fullPath: '/assets/$assetId'
       preLoaderRoute: typeof AppAssetsAssetIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/audits/': {
+      id: '/_app/audits/'
+      path: '/'
+      fullPath: '/audits/'
+      preLoaderRoute: typeof AppAuditsIndexRouteImport
+      parentRoute: typeof AppAuditsRouteRoute
+    }
+    '/_app/audits/$auditId': {
+      id: '/_app/audits/$auditId'
+      path: '/$auditId'
+      fullPath: '/audits/$auditId'
+      preLoaderRoute: typeof AppAuditsAuditIdRouteImport
+      parentRoute: typeof AppAuditsRouteRoute
+    }
+    '/_app/notifications/': {
+      id: '/_app/notifications/'
+      path: '/notifications'
+      fullPath: '/notifications/'
+      preLoaderRoute: typeof AppNotificationsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/rules/': {
+      id: '/_app/rules/'
+      path: '/rules'
+      fullPath: '/rules/'
+      preLoaderRoute: typeof AppRulesIndexRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/suppliers/': {
@@ -258,6 +425,34 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AppAlertsRouteRouteChildren {
+  AppAlertsAlertIdRoute: typeof AppAlertsAlertIdRoute
+  AppAlertsIndexRoute: typeof AppAlertsIndexRoute
+}
+
+const AppAlertsRouteRouteChildren: AppAlertsRouteRouteChildren = {
+  AppAlertsAlertIdRoute: AppAlertsAlertIdRoute,
+  AppAlertsIndexRoute: AppAlertsIndexRoute,
+}
+
+const AppAlertsRouteRouteWithChildren = AppAlertsRouteRoute._addFileChildren(
+  AppAlertsRouteRouteChildren,
+)
+
+interface AppAuditsRouteRouteChildren {
+  AppAuditsAuditIdRoute: typeof AppAuditsAuditIdRoute
+  AppAuditsIndexRoute: typeof AppAuditsIndexRoute
+}
+
+const AppAuditsRouteRouteChildren: AppAuditsRouteRouteChildren = {
+  AppAuditsAuditIdRoute: AppAuditsAuditIdRoute,
+  AppAuditsIndexRoute: AppAuditsIndexRoute,
+}
+
+const AppAuditsRouteRouteWithChildren = AppAuditsRouteRoute._addFileChildren(
+  AppAuditsRouteRouteChildren,
+)
+
 interface AppSuppliersRouteRouteChildren {
   AppSuppliersSupplierIdRoute: typeof AppSuppliersSupplierIdRoute
   AppSuppliersIndexRoute: typeof AppSuppliersIndexRoute
@@ -272,9 +467,14 @@ const AppSuppliersRouteRouteWithChildren =
   AppSuppliersRouteRoute._addFileChildren(AppSuppliersRouteRouteChildren)
 
 interface AppRouteChildren {
+  AppAlertsRouteRoute: typeof AppAlertsRouteRouteWithChildren
+  AppAuditsRouteRoute: typeof AppAuditsRouteRouteWithChildren
   AppSuppliersRouteRoute: typeof AppSuppliersRouteRouteWithChildren
   AppAssetsAssetIdRoute: typeof AppAssetsAssetIdRoute
+  AppActionsIndexRoute: typeof AppActionsIndexRoute
   AppAssetsIndexRoute: typeof AppAssetsIndexRoute
+  AppNotificationsIndexRoute: typeof AppNotificationsIndexRoute
+  AppRulesIndexRoute: typeof AppRulesIndexRoute
   AppMyAssetsIndexRoute: typeof AppMyAssetsIndexRoute
   AppMyCertificatesIndexRoute: typeof AppMyCertificatesIndexRoute
   AppMyHarvestIndexRoute: typeof AppMyHarvestIndexRoute
@@ -283,9 +483,14 @@ interface AppRouteChildren {
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppAlertsRouteRoute: AppAlertsRouteRouteWithChildren,
+  AppAuditsRouteRoute: AppAuditsRouteRouteWithChildren,
   AppSuppliersRouteRoute: AppSuppliersRouteRouteWithChildren,
   AppAssetsAssetIdRoute: AppAssetsAssetIdRoute,
+  AppActionsIndexRoute: AppActionsIndexRoute,
   AppAssetsIndexRoute: AppAssetsIndexRoute,
+  AppNotificationsIndexRoute: AppNotificationsIndexRoute,
+  AppRulesIndexRoute: AppRulesIndexRoute,
   AppMyAssetsIndexRoute: AppMyAssetsIndexRoute,
   AppMyCertificatesIndexRoute: AppMyCertificatesIndexRoute,
   AppMyHarvestIndexRoute: AppMyHarvestIndexRoute,

@@ -9,6 +9,9 @@
           "actorId" : {
             "type" : "string"
           },
+          "actorName" : {
+            "type" : [ "string", "null" ]
+          },
           "actorRoles" : {
             "items" : {
               "type" : "string"

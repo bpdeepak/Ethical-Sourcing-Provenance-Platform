@@ -6,9 +6,10 @@ const ROLE_LABEL = { officer: "Officer", auditor: "Auditor", supplier: "Supplier
 
 export function Sidebar({ user }: { user: SessionUser }) {
   // One "Oversight" label even when the officer matches two groups.
-  const groups = NAV.filter((g) => g.roles.some((r) => user.roles.includes(r))).reduce<
-    { label: string; items: (typeof NAV)[number]["items"] }[]
-  >((acc, g) => {
+  const groups = NAV.filter(
+    (g) =>
+      g.roles.some((r) => user.roles.includes(r)) && !(g.unless && user.roles.includes(g.unless)),
+  ).reduce<{ label: string; items: (typeof NAV)[number]["items"] }[]>((acc, g) => {
     const same = acc.find((a) => a.label === g.label);
     if (same) same.items = [...same.items, ...g.items];
     else acc.push({ label: g.label, items: [...g.items] });

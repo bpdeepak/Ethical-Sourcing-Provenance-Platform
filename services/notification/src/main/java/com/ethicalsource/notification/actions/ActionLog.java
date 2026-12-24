@@ -91,6 +91,6 @@ public class ActionLog {
                 List.of((String[]) rs.getArray("actor_roles").getArray()), rs.getString("actor_supplier_id"),
                 rs.getString("action"), rs.getString("subject_type"), rs.getString("subject_id"),
                 rs.getObject("occurred_at", OffsetDateTime.class).toInstant(),
-                rs.getObject("recorded_at", OffsetDateTime.class).toInstant());
+                rs.getObject("recorded_at", OffsetDateTime.class).toInstant(), null);
     }
 }

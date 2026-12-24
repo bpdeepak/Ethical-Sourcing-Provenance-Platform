@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rules - officer</title>
+<meta name="color-scheme" content="light dark">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="mockup.css">
+<script>
+(function () {
+  var q = new URLSearchParams(location.search).get("theme");
+  var t = q || localStorage.getItem("esp-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  document.documentElement.dataset.theme = t;
+})();
+</script>
+<style>
+.rule-name { font-weight: 500; }
+.nowrap { white-space: nowrap; }
+td { padding-top: 12px; padding-bottom: 12px; }
+.row-actions { display: flex; justify-content: flex-end; gap: 8px; }
+dialog { width: calc(100vw - 32px); max-width: 448px; max-height: 90vh; padding: 24px; border: 1px solid var(--hairline); border-radius: var(--radius-card); background: var(--surface-raised); color: var(--text); box-shadow: var(--shadow-pop); }
+dialog::backdrop { background: rgb(0 0 0 / 0.4); }
+dialog form { display: flex; flex-direction: column; gap: 16px; }
+.dialog-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.dialog-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+.unit { color: var(--text-muted); }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"></span>Provenance</div>
+    <div class="nav-group"><div class="nav-label">Oversight</div><nav class="nav" aria-label="Oversight">
+      <a href="#"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 12h4"/><path d="M10 8h4"/><path d="M14 21v-3a2 2 0 0 0-4 0v3"/><path d="M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2"/><path d="M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16"/></svg><span>Suppliers</span></a>
+      <a href="#"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><polyline points="3.29 7 12 12 20.71 7"/><path d="m7.5 4.27 9 5.15"/></svg><span>Assets</span></a>
+      <a href="#"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg><span>Alerts</span></a>
+      <a href="#"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></svg><span>Audits</span></a>
+      <a href="#" aria-current="page"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5H3"/><path d="M12 19H3"/><path d="M14 3v4"/><path d="M16 17v4"/><path d="M21 12h-9"/><path d="M21 19h-5"/><path d="M21 5h-7"/><path d="M8 10v4"/><path d="M8 12H3"/></svg><span>Rules</span></a>
+      <a href="#"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 12h-5"/><path d="M15 8h-5"/><path d="M19 17V5a2 2 0 0 0-2-2H4"/><path d="M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3"/></svg><span>Action log</span></a>
+    </nav></div>
+    <div class="sidebar-foot">Officer</div>
+  </aside>
+  <div class="content">
+    <header class="topbar">
+      <div class="crumbs"><span aria-current="page">Rules</span></div>
+      <div class="top-actions">
+        <a class="icon-btn bell" href="notifications.html" aria-label="Notifications, 1 unread"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg><span class="count" aria-hidden="true">1</span></a>
+        <button class="icon-btn theme-toggle" type="button" aria-label="Switch theme"><svg class="i sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg><svg class="i moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg></button>
+        <div class="user"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>Officer</span><small>officer@demo.esp</small></div>
+      </div>
+    </header>
+    <main>
+<div class="page-head"><div><h1>Rules</h1><p class="sub">Decide what raises an alert and how serious it is.</p></div>
+        <button class="btn primary" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Create rule</button></div>
+      <section class="card">
+        <table>
+          <thead><tr><th scope="col">Rule</th><th scope="col">Severity</th><th scope="col">Limit</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+          <tbody><tr>
+            <td><div class="name"><span class="rule-name">Yield exceeds reference</span><span class="muted small">A transformation outputs more than its inputs can yield, beyond the tolerance</span></div></td>
+            <td><span class="status warning"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>Medium</span></td><td class="nowrap">Tolerance <span class="qty">5 %</span></td>
+            <td><span class="status positive"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m16 9-5.5 5.5L8 12"/></svg>Enabled</span></td>
+            <td><div class="row-actions"><button class="btn sm" type="button" aria-label="Disable Yield exceeds reference">Disable</button><button class="btn sm" type="button" data-edit aria-label="Edit Yield exceeds reference"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg>Edit</button></div></td></tr><tr>
+            <td><div class="name"><span class="rule-name">Trust score below 50</span><span class="muted small">A supplier's trust score drops below the threshold</span></div></td>
+            <td><span class="status negative"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>High</span></td><td class="nowrap">Threshold <span class="qty">50</span></td>
+            <td><span class="status positive"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m16 9-5.5 5.5L8 12"/></svg>Enabled</span></td>
+            <td><div class="row-actions"><button class="btn sm" type="button" aria-label="Disable Trust score below 50">Disable</button><button class="btn sm" type="button" data-edit aria-label="Edit Trust score below 50"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg>Edit</button></div></td></tr><tr>
+            <td><div class="name"><span class="rule-name">Supplier banned</span><span class="muted small">A supplier is banned</span></div></td>
+            <td><span class="status negative"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 9-6 6"/><path d="M2.586 16.726A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2h6.624a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586z"/><path d="m9 9 6 6"/></svg>Critical</span></td><td class="nowrap"><span class="muted">None</span></td>
+            <td><span class="status positive"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m16 9-5.5 5.5L8 12"/></svg>Enabled</span></td>
+            <td><div class="row-actions"><button class="btn sm" type="button" aria-label="Disable Supplier banned">Disable</button><button class="btn sm" type="button" data-edit aria-label="Edit Supplier banned"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg>Edit</button></div></td></tr><tr>
+            <td><div class="name"><span class="rule-name">Certificate expiring soon</span><span class="muted small">A valid certificate expires within the given number of days</span></div></td>
+            <td><span class="status neutral"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>Low</span></td><td class="nowrap">Within <span class="qty">30 days</span></td>
+            <td><span class="status neutral"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m2 2 20 20"/><path d="M8.35 2.69A10 10 0 0 1 21.3 15.65"/><path d="M19.08 19.08A10 10 0 1 1 4.92 4.92"/></svg>Disabled</span></td>
+            <td><div class="row-actions"><button class="btn sm" type="button" aria-label="Enable Certificate expiring soon">Enable</button><button class="btn sm" type="button" data-edit aria-label="Edit Certificate expiring soon"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg>Edit</button></div></td></tr></tbody>
+        </table>
+      </section>
+    </main>
+  </div>
+</div>
+<dialog id="edit" aria-labelledby="d-h" aria-describedby="d-d">
+  <form method="dialog">
+    <div class="dialog-head"><div><h2 id="d-h">Edit rule</h2><p class="text-2" id="d-d">Changes apply to new events only.</p></div>
+      <button class="icon-btn" type="button" data-close aria-label="Close"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+    <dl class="pairs"><dt>Type</dt><dd>Yield exceeded</dd></dl>
+    <div class="form-field"><label for="r-name">Name</label><div class="field"><input id="r-name" autofocus value="Yield exceeds reference" required></div></div>
+    <div class="form-field"><label for="r-sev">Severity</label><div class="field"><select id="r-sev"><option>Low</option><option selected>Medium</option><option>High</option><option>Critical</option></select><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div></div>
+    <div class="form-field"><label for="r-tol">Tolerance</label><div class="field num"><input id="r-tol" type="number" min="0" max="100" step="any" value="5" required aria-describedby="r-tol-h"><span class="unit">%</span></div>
+      <p class="hint" id="r-tol-h">From 0 to 100. The default is 5.</p></div>
+    <p class="note-line"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg><span>A violation of this rule lowers the supplier's trust score.</span></p>
+    <div class="dialog-foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn primary" type="submit">Save rule</button></div>
+  </form>
+</dialog>
+<script>
+document.querySelector(".theme-toggle").addEventListener("click", function () {
+  var next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  document.documentElement.dataset.theme = next;
+  localStorage.setItem("esp-theme", next);
+});
+// ?dialog=closed shows the list on its own
+var edit = document.getElementById("edit");
+document.querySelector("[data-edit]").addEventListener("click", function () { edit.showModal(); });
+edit.querySelectorAll("[data-close]").forEach(function (b) { b.addEventListener("click", function () { edit.close(); }); });
+if (new URLSearchParams(location.search).get("dialog") !== "closed") edit.showModal();
+</script>
+</body>
+</html>
