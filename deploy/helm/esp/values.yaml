@@ -137,7 +137,7 @@ infra:
       requests: {cpu: 25m, memory: 32Mi}
       limits: {memory: 128Mi}
   otel-lgtm:
-    image: grafana/otel-lgtm:0.43.0
+    image: grafana/otel-lgtm:0.44.0
     ports: [{name: grafana, port: 3000}, {name: otlp-grpc, port: 4317}, {name: otlp-http, port: 4318}]
     probe: {httpGet: {path: /api/health, port: grafana}}
     startupSeconds: 300
