@@ -127,7 +127,7 @@ services:
       retries: 20
 
   otel-lgtm:
-    image: grafana/otel-lgtm:0.43.0
+    image: grafana/otel-lgtm:0.44.0
     profiles: [full]
     ports:
       - "127.0.0.1:${GRAFANA_HOST_PORT:-3000}:3000"
