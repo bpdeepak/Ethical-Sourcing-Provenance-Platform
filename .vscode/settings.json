@@ -1,0 +1,12 @@
+{
+  // The root build already includes build-logic: importing it on its own starts a second Gradle build.
+  "java.import.exclusions": [
+    "**/node_modules/**",
+    "**/.metadata/**",
+    "**/archetype-resources/**",
+    "**/META-INF/maven/**",
+    "**/build-logic/**"
+  ],
+  // No Python here, and Pylance holds over 600 MB.
+  "python.languageServer": "None"
+}

@@ -10,4 +10,8 @@ metadata:
     app.kubernetes.io/part-of: esp
 data:
   {{- include "service.envData" $text | nindent 2 }}
+  {{- if eq $name "esp-env" }}
+  # Export only when the collector is deployed.
+  ESP_OTEL_ENABLED: {{ (index $.Values.infra "otel-lgtm").enabled | quote }}
+  {{- end }}
 {{- end }}

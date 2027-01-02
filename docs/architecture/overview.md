@@ -60,13 +60,13 @@ flowchart LR
 
     kafka[("Kafka")]
 
-    subgraph idle["Running, not used by any service yet"]
+    subgraph idle["Not used by any service yet"]
         direction TB
-        minio[("MinIO")]
+        minio[("MinIO<br/>(optional, off by default)")]
         pg5[("2 other databases<br/>(empty, same Postgres)")]
     end
 
-    lgtm["Grafana LGTM<br/>Compose: make up-full only<br/>kind: always on"]
+    lgtm["Grafana LGTM<br/>Compose: make up-full only<br/>kind: KIND_FULL=1 only"]
     gw -. "OTel traces (when enabled)" .-> lgtm
     sup -. "OTel traces (when enabled)" .-> lgtm
     comp -. "OTel traces (when enabled)" .-> lgtm
@@ -182,8 +182,8 @@ Notes on the picture:
 - Keycloak runs in `start-dev` mode with its own embedded database, not the Postgres above.
 - Compose and kind differ in places: Compose runs Kafka 4.4.0 and plain containers; kind runs
   Kafka 4.3.2 through Strimzi and Postgres through CloudNativePG
-  ([ADR 0010](../adr/0010-operators-strimzi-cloudnativepg.md)). Grafana LGTM is always deployed on
-  kind but only in the `full` profile on Compose, and it has no host port on kind.
+  ([ADR 0010](../adr/0010-operators-strimzi-cloudnativepg.md)). Grafana LGTM and MinIO are
+  optional: the `full` profile on Compose, `KIND_FULL=1` on kind. Grafana has no host port on kind.
 - The Compose Postgres image is `pgvector/pgvector:pg18`, but no `vector` extension is created
   yet. The CloudNativePG image on kind does not include pgvector at all. Both matter in phase 6.
 

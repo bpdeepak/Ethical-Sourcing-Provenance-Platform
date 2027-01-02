@@ -4,6 +4,11 @@ pluginManagement {
     includeBuild("build-logic")
 }
 
+// Downloads the JDK the build needs when the machine has none.
+plugins {
+    id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
+}
+
 dependencyResolutionManagement {
     repositories { mavenCentral() }
 }

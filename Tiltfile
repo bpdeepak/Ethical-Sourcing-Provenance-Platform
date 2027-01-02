@@ -10,7 +10,7 @@ ROOT = os.getcwd()
 CHART = ROOT + '/deploy/helm/esp'
 
 # Dockerfile COPY inputs; settings.gradle.kts only includes modules that exist, so one service dir is enough.
-SHARED_INPUTS = ['gradlew', 'settings.gradle.kts', 'gradle', 'build-logic', 'libs']
+SHARED_INPUTS = ['gradlew', 'settings.gradle.kts', 'gradle.properties', 'gradle', 'build-logic', 'libs']
 
 for svc in SERVICES:
     docker_build(
@@ -52,7 +52,7 @@ watch_file('deploy/config/common.env')
 watch_file('deploy/config/env/kind.env')
 # Same checksum as kind-deploy.sh: rolls pods when the shared env files change.
 shared_sum = str(local(
-    'cat deploy/config/common.env deploy/config/env/kind.env | sha256sum | cut -c1-16',
+    '{ cat deploy/config/common.env deploy/config/env/kind.env; echo "full=${KIND_FULL:-0}"; } | sha256sum | cut -c1-16',
     quiet=True,
 )).strip()
 
