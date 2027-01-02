@@ -1,5 +1,5 @@
 {
-  // build-logic has no wrapper: importing it on its own starts a second Gradle version.
+  // The root build already includes build-logic: importing it on its own starts a second Gradle build.
   "java.import.exclusions": [
     "**/node_modules/**",
     "**/.metadata/**",
